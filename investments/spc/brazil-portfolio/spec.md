@@ -211,8 +211,10 @@ confirmed against current rules before it is specified further:
   plan's insurer, and charges only the transaction tax in the first thirty days. The tax that
   matters is the plan's, chosen between the regressive and progressive tables in the plan contract,
   not in the fund's rules, so it needs the plan certificate.
-- The private pension plan has its own table, chosen at purchase, applying only to the gain on
-  redemption.
+- The private pension plan has its own table, applying only to the gain on redemption. The operator's
+  plan uses the regressive table, which public sources describe as 35% for contributions up to two
+  years old, then 30%, 25%, 20%, 15% in two year steps, and 10% above ten years, counted per
+  contribution. The table itself is unverified against the plan's terms.
 
 The tool shows net value and the estimated tax due if a lot were redeemed on a date. Where
 a product has an unknown or changed rule, the net figure is withheld and the gross is shown.
@@ -276,9 +278,10 @@ corporate bond marked above accrual.
 - Tax for the listed ETF and the private pension plan. Public sources disagree and were not
   authoritative. For the ETF, the sources split between a flat 15% and a rate tied to the fund's
   portfolio, and on whether there is an advance withholding; the fund's own page or the broker's
-  yearly report settles it. For the pension plan, the fund rules show no tax at the fund level,
-  so the answer is in the plan contract: which table, regressive or progressive, was chosen. Until
-  then the net value of these is withheld and gross is shown.
+  yearly report settles it. For the pension plan, the regressive table is the operator's choice and the fund
+  rules show no tax at the fund level; the table's steps and the contribution dates, needed because
+  the rate depends on each contribution's age, are still to be confirmed from the plan's terms or
+  statements. Until then the net value of these is withheld and gross is shown.
 - How come-cotas events enter the ledger: the app shows the withholding as a reduction in units, so
   either the operator enters each one or the tool derives it from the fund's quota history and
   the rate, to be checked against the app twice a year.
