@@ -93,7 +93,9 @@ What was found, with what was verified live.
   must split. The daily and annualized CDI agree over 252 business days a year.
 - **Investment funds, verified.** The CVM open data daily report files, one zip per month with
   an older history back to 2000, carry the quota value per fund by CNPJ as exact decimal text,
-  published with a one business day lag. The November 2026 file was downloaded and read.
+  published with a one business day lag. The November 2026 file was downloaded and read, and a fund's monthly return computed from the
+  quota series (September 30 to October 30, 2026) matched the figure on the manager's own fact
+  sheet to two decimals.
   Funds are registered after the 2025 rule change as classes and subclasses, so the lookup
   key and the handling of a subclass need a design decision. Whether the pension plan funds
   appear in this file is unverified.
