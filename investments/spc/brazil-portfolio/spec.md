@@ -201,8 +201,16 @@ confirmed against current rules before it is specified further:
   charged (22.5% up to 180 days, 20% to 360, 17.5% to 720, 15% above for long term; 22.5% up to
   180 days and 20% above for short term). A transaction tax applies in the first thirty days, up to
   96% of the gain on day one and falling to zero on day thirty. The fund's own portfolio is
-  exempt. The fund does not guarantee long term status. Funds of other kinds, such as equity
-  funds, are not covered by this document and stay unconfirmed.
+  exempt. The fund does not guarantee long term status. - Equity funds, from the rules of one equity fund of funds: no advance withholding; income tax of
+  15% is charged only on redemption, on the gain; the transaction tax is currently zero and may
+  be raised by decree up to 1.5% a day. Such a fund can also charge an exit fee, here 10% of the
+  amount for an early redemption, a performance fee over a benchmark, and converts a normal
+  redemption weeks after the request, so what a redemption would fetch today is less than the
+  value shown.
+- Funds held inside the private pension plan: the fund itself withholds no income tax for the
+  plan's insurer, and charges only the transaction tax in the first thirty days. The tax that
+  matters is the plan's, chosen between the regressive and progressive tables in the plan contract,
+  not in the fund's rules, so it needs the plan certificate.
 - The private pension plan has its own table, chosen at purchase, applying only to the gain on
   redemption.
 
@@ -265,13 +273,12 @@ corporate bond marked above accrual.
 
 ## Open questions
 
-- Tax for the listed ETF, equity funds and the private pension plan. Public sources disagree and
-  were not authoritative. For the ETF, the sources split between a flat 15% and a rate tied to the
-  fund's portfolio, and on whether there is an advance withholding. For equity funds, one reading is
-  no advance withholding and 15% on redemption, and the sources disagree. For the pension plan,
-  the regressive or progressive table is chosen at the first redemption, per one source. Each
-  fund's own rules, available in the app, settle it, as they did for the fixed income fund, and the
-  app's own net figures test it. Until then the net value of these is withheld and gross is shown.
+- Tax for the listed ETF and the private pension plan. Public sources disagree and were not
+  authoritative. For the ETF, the sources split between a flat 15% and a rate tied to the fund's
+  portfolio, and on whether there is an advance withholding; the fund's own page or the broker's
+  yearly report settles it. For the pension plan, the fund rules show no tax at the fund level,
+  so the answer is in the plan contract: which table, regressive or progressive, was chosen. Until
+  then the net value of these is withheld and gross is shown.
 - How come-cotas events enter the ledger: the app shows the withholding as a reduction in units, so
   either the operator enters each one or the tool derives it from the fund's quota history and
   the rate, to be checked against the app twice a year.
