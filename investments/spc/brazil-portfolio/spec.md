@@ -209,6 +209,12 @@ confirmed against current rules before it is specified further:
   amount for an early redemption, a performance fee over a benchmark, and converts a normal
   redemption weeks after the request, so what a redemption would fetch today is less than the
   value shown.
+- Checked against the app's own gain figures, which are net of estimated tax: an equity fund's
+  gain is exactly 15% below the gross gain, a second equity fund is within three reais of that, a
+  fund in loss shows no tax, and a fixed income fund with come-cotas shows, as the tax still to be
+  paid, 15% of the gain since the last come-cotas (within 30 centavos); a second fixed income fund
+  shows more than that, as expected if part of its money is under 720 days old. An incentivized
+  infrastructure fund shows net equal to gross.
 - Gap, accepted for now: the other equity funds are assumed to follow the same rule (15% on
   redemption, no advance withholding) and other fixed income funds the same rule as the fixed
   income fund above, without their own documents having been read. A fund of a different kind,
