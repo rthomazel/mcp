@@ -5,6 +5,7 @@ summary: Separate BRL portfolio server for a fragmented Brazilian portfolio, wit
 author: Thom
 created: 2026-11-29
 agents: claude
+updated: 2026-11-29
 ---
 
 # Brazil portfolio
@@ -74,7 +75,12 @@ subclasses, each with its own quota, so a fund is keyed by CNPJ and subclass.
 before tax; the operator's understanding, to confirm, is that nothing is taxed until
 redemption.
 
-**Structured note.** A bank structured note, illiquid until a fixed date. Manual value.
+**Structured note.** A bank structured note, illiquid until a fixed date, tracking an index that
+no free source publishes. Manual value, with the index named as its reference.
+
+**Credit line.** A bank credit line taken against the structured note, costing a share of the CDI
+rate, repaid in part over time and due on the note's date. It is a liability: a negative holding
+that accrues like cash at a bank, and it belongs with the note when judging the outcome.
 
 ## Data sources
 
@@ -108,9 +114,11 @@ What was found, with what was verified live.
   It is only needed for the combined view.
 - **Government bonds.** No holdings today. The Treasury's daily rates and unit price file was
   downloaded and works, for later.
-- **Corporate fixed income, found none.** No free secondary market price source for CRAs,
-  debentures, CDBs or LCAs. Valuation is accrual from terms plus a weekly manual check of the bank
-  app.
+- **Corporate fixed income, no price source.** No free secondary market price source for CRAs,
+  debentures, CDBs or LCAs. The bank app shows two values for each CRA and debenture: a curve value
+  and a market value, and both are entered by the operator. Contract terms (index, spread, payment
+  dates, whether principal is repaid at the end) can be read from public debenture listings and the
+  issuance deed; the listings are secondary sources and the deed is the authority.
 - **Sources that are not usable.** The Treasury's commercial site and the main B3 site return a
   bot challenge. Yahoo Finance and Stooq are not reachable from the current environment and
   are unofficial.
@@ -136,6 +144,25 @@ deliberate difference from the USD spec.
 
 **Rates.** Index rate history is stored like prices, one row per index per date.
 
+**Curve value and market value.** For CRAs and debentures the app shows a curve value, which is
+what the position is worth on its own terms, and a market value, which is what a sale would
+fetch and can sit far below the curve. The curve value, not the market value, is the basis for
+accrual; the market value is entered by the operator and shown beside it, because the operator
+plans to sell some of these before maturity and the gap is what a sale would cost.
+
+**Purchase yield and contract terms.** A holding bought after issue, on the secondary market, is
+shown in the app with the yield at purchase, which differs from the contract rate when it was
+bought above or below face value. Coupons follow the contract; the curve value is the price paid
+grown at the purchase yield less the coupons received. Both sets of figures are kept.
+
+**Coupons and principal.** Periodic payments follow a schedule of dates, normally the same day
+each month or half year; a payment due on a non business day is made on the next business day,
+and interest accrues up to the payment date. The principal is repaid at the end unless the terms
+say it amortizes. Coupons are cash events, so the value of the holding does not rise along its
+curve and total return counts the coupons received.
+
+**Liabilities.** A debt is a holding with a negative value that accrues, with dated repayments.
+
 ## Behavior
 
 ### Valuation and snapshots
@@ -155,8 +182,13 @@ period, so the purchase date is required for every lot. Recollection, unverified
 confirmed against current rules before it is specified further:
 
 - Bank fixed income and ordinary funds use a regressive table with higher rates for shorter
-  holding periods, plus a transaction tax in the first thirty days.
-- Some products, such as the LCA and certain CRAs and debentures, are exempt for individuals.
+  holding periods, plus a transaction tax in the first thirty days. The table was reproduced from
+  the bank app's own figures at all four steps, with the holding counted in calendar days from
+  purchase: 22.5% up to 180 days, 20% from 181 to 360, 17.5% from 361 to 720, 15% above. The
+  structured note falls under the same table.
+- Some products, such as the LCA, CRAs and incentivized debentures, are exempt for individuals;
+  the operator's bank and broker apps show no tax on these, and public listings mark the
+  debentures as incentivized.
 - Open funds have a semiannual advance withholding on gains.
 - The private pension plan has its own table, chosen at purchase, applying only to the gain on
   redemption.
@@ -192,17 +224,30 @@ corporate bond marked above accrual.
   quotas, and a repeated daily row is flagged as carried forward.
 - Personal positions, amounts and dates are data, not documentation, and stay out of the
   public repository.
+- Accrual follows the business day convention: 252 business days a year, the daily factor taken
+  from the published CDI or from the contract's fixed rate, valued through the last business day.
+  Checked against the bank app on bank fixed income, an LCA, CRAs and a debenture: matches to the
+  cent or within 0.5%, with the remaining differences in how the app indexes inflation.
+- The value of a CRA or debenture is entered as a pair, curve and market, as the app shows them;
+  the tool derives the curve from the contract terms and compares it with the app's.
+- A debt is recorded as a liability with its own accrual and dated repayments, and shown with the
+  asset it was taken against.
 
 ## Open questions
 
 - The tax rule for the ETF: sources disagree between a flat rate and a rate set by the
   fund's average portfolio duration, and on whether there is an advance withholding.
 - Whether brapi's ETF prices are adjusted, and how to validate them without a second source.
-- Exact tax rules and tables for each product, to confirm in a separate step.
+- Tax for the remaining products: funds with semiannual withholding, the private pension plan, and
+  the listed ETF. The bank fixed income table is confirmed.
+- How a debenture's inflation indexing is replicated: the app appears to pro rate the monthly index
+  between payment dates, which leaves small differences against a whole month approach.
+- Whether the net worth view subtracts liabilities automatically.
 - Single server or two, for the combined view; and whether the two portfolios share a Go
   module for the common design elements.
 - Whether the combined view is needed before the Brazil portfolio is useful alone.
-- How to record accrual terms for CRAs and debentures whose index is IPCA or a prefixed rate.
+- How to record the schedule of a CRA or debenture: index, spread, payment dates, face value,
+  amortization, with the purchase price and yield kept apart from the contract.
 
 ## Refs
 
