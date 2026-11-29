@@ -215,6 +215,14 @@ confirmed against current rules before it is specified further:
   paid, 15% of the gain since the last come-cotas (within 30 centavos); a second fixed income fund
   shows more than that, as expected if part of its money is under 720 days old. An incentivized
   infrastructure fund shows net equal to gross.
+- The listed fixed income ETF, from the manager's own page: income tax is charged only on a
+  distribution or on a redemption or sale, withheld at source, with no advance withholding. The
+  rate follows the average repricing term of the fund's portfolio: 25% up to 180 days, 20% from 181
+  to 720 and 15% above 720, on the condition that the portfolio holds at least 75% of the assets
+  of the reference index, otherwise 30%. The base is the sale value minus the acquisition cost,
+  excluding the transaction tax and the costs of the operations. A long maturity index ETF is
+  expected to sit in the 15% band, which the page does not state. The holding period does not
+  matter. The operator's app shows a net that implies a higher rate, which stays unexplained.
 - Gap, accepted for now: the other equity funds are assumed to follow the same rule (15% on
   redemption, no advance withholding) and other fixed income funds the same rule as the fixed
   income fund above, without their own documents having been read. A fund of a different kind,
@@ -289,13 +297,14 @@ corporate bond marked above accrual.
 
 ## Open questions
 
-- Tax for the listed ETF and the private pension plan. Public sources disagree and were not
-  authoritative. For the ETF, the sources split between a flat 15% and a rate tied to the fund's
-  portfolio, and on whether there is an advance withholding; the fund's own page or the broker's
-  yearly report settles it. For the pension plan, the regressive table is the operator's choice and the fund
-  rules show no tax at the fund level; the table's steps and the contribution dates, needed because
-  the rate depends on each contribution's age, are still to be confirmed from the plan's terms or
-  statements. Until then the net value of these is withheld and gross is shown.
+- Tax for the private pension plan: the table is the regressive one and the layers match the
+  contributions, and the net of the larger plan fits it. The other plan's cost is unknown and shows
+  a loss (a recent fund switch is the likely cause), so its tax stays unconfirmed.
+- The listed ETF's net: the manager's rule gives 15% on the gain, and the app shows more. The tool
+  shows the figure from the rule and notes the difference.
+- Whether a fund's unit count in the app falls at each advance withholding: the app's value for
+  one fixed income fund equals its original unit count times the quota, which does not show the
+  reduction the fund's rules describe. To be checked after the next withholding.
 - How come-cotas events enter the ledger: the app shows the withholding as a reduction in units, so
   either the operator enters each one or the tool derives it from the fund's quota history and
   the rate, to be checked against the app twice a year.
