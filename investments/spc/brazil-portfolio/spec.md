@@ -296,8 +296,14 @@ corporate bond marked above accrual.
   hidden. Matching the app's pro rata of the monthly index is deferred.
 - Liabilities are shown as their own line with the asset they were taken against, and a net
   position line subtracts them, so the gross assets stay visible.
-- Two servers, one per currency, and no shared storage. Code common to both is extracted into a
-  shared module only after the Brazil server exists and the duplication is real.
+- Two servers, one per taxing country, and no shared storage: the existing server is renamed
+  to the US server and the new one is the Brazil server. Code common to both is extracted into
+  a shared module, the aggregator for shared packages, only after the Brazil server has shown
+  where the duplication is real. Top level directories hold servers, the shared module holds
+  flat, descriptively named packages. There is no wrapper server over both; the agent reads
+  each server and summarizes.
+- The rename of the existing server, including its released package, is its own change made
+  before any Brazil code, and is kept out of the documentation change that carries this spec.
 - The Brazil server is useful alone: the combined view comes after it, as a later read only
   capability, and does not block the first build.
 
