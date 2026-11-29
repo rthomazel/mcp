@@ -138,6 +138,10 @@ with its date, and is shown as stale after a period.
 **Gross and net.** Every value has a gross figure and a net figure after estimated tax and
 fees, so the app's two numbers can be compared with the tool's.
 
+**Units and come-cotas.** A fund holding is units times the quota, and the unit count falls twice a
+year when the advance withholding is charged, so the ledger records those reductions as events;
+a unit count taken from an old purchase would overstate the holding.
+
 **Tax lots.** Where the USD portfolio uses average cost, tax here depends on how long each
 investment has been held, so each purchase keeps its own date and amount. This is a
 deliberate difference from the USD spec.
@@ -189,7 +193,16 @@ confirmed against current rules before it is specified further:
 - Some products, such as the LCA, CRAs and incentivized debentures, are exempt for individuals;
   the operator's bank and broker apps show no tax on these, and public listings mark the
   debentures as incentivized.
-- Open funds have a semiannual advance withholding on gains.
+- Fixed income funds have a semiannual advance withholding on gains (come-cotas), confirmed
+  from the rules of one such fund, taken from the operator's app. The tax is charged on the last
+  business day of May and November at 15% for a fund classified as long term (average portfolio
+  maturity above 365 days) or 20% for short term, by reducing the number of units held, not by
+  taking cash. On redemption the difference to the regressive rate for the holding period is
+  charged (22.5% up to 180 days, 20% to 360, 17.5% to 720, 15% above for long term; 22.5% up to
+  180 days and 20% above for short term). A transaction tax applies in the first thirty days, up to
+  96% of the gain on day one and falling to zero on day thirty. The fund's own portfolio is
+  exempt. The fund does not guarantee long term status. Funds of other kinds, such as equity
+  funds, are not covered by this document and stay unconfirmed.
 - The private pension plan has its own table, chosen at purchase, applying only to the gain on
   redemption.
 
@@ -252,14 +265,16 @@ corporate bond marked above accrual.
 
 ## Open questions
 
-- Tax for the listed ETF, the open funds and the private pension plan. Public sources disagree and
+- Tax for the listed ETF, equity funds and the private pension plan. Public sources disagree and
   were not authoritative. For the ETF, the sources split between a flat 15% and a rate tied to the
-  fund's portfolio, and on whether there is an advance withholding. For funds, one reading is a
-  semiannual advance on fixed income and multimercado funds and none on equity funds, with 15% on
-  redemption, and the sources disagree on equity funds. For the pension plan, the regressive or
-  progressive table is chosen at the first redemption, per one source. Until each is checked
-  against the operator's app figures, as was done for the bank fixed income, the net value of these
-  is withheld and gross is shown.
+  fund's portfolio, and on whether there is an advance withholding. For equity funds, one reading is
+  no advance withholding and 15% on redemption, and the sources disagree. For the pension plan,
+  the regressive or progressive table is chosen at the first redemption, per one source. Each
+  fund's own rules, available in the app, settle it, as they did for the fixed income fund, and the
+  app's own net figures test it. Until then the net value of these is withheld and gross is shown.
+- How come-cotas events enter the ledger: the app shows the withholding as a reduction in units, so
+  either the operator enters each one or the tool derives it from the fund's quota history and
+  the rate, to be checked against the app twice a year.
 
 ## Refs
 
