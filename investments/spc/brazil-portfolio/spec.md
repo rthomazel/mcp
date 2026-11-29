@@ -209,6 +209,12 @@ confirmed against current rules before it is specified further:
   amount for an early redemption, a performance fee over a benchmark, and converts a normal
   redemption weeks after the request, so what a redemption would fetch today is less than the
   value shown.
+- Gap, accepted for now: the other equity funds are assumed to follow the same rule (15% on
+  redemption, no advance withholding) and other fixed income funds the same rule as the fixed
+  income fund above, without their own documents having been read. A fund of a different kind,
+  such as a multimercado or an incentivized infrastructure fund, has no assumed rule and shows
+  gross only. Each assumption is to be closed by reading that fund's rules, and each fund's record
+  notes which rule is assumed and which is read.
 - Funds held inside the private pension plan: the fund itself withholds no income tax for the
   plan's insurer, and charges only the transaction tax in the first thirty days. The tax that
   matters is the plan's, chosen between the regressive and progressive tables in the plan contract,
