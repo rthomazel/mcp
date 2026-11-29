@@ -209,6 +209,12 @@ confirmed against current rules before it is specified further:
   amount for an early redemption, a performance fee over a benchmark, and converts a normal
   redemption weeks after the request, so what a redemption would fetch today is less than the
   value shown.
+- Tax on a fund is worked out lot by lot: a purchase that has lost value does not reduce the tax
+  on another purchase that has gained. Shown by the app on an equity fund with four purchases, two
+  of them in loss: the tax equals 15% of the gains of the two winning lots alone, to the centavo,
+  while the net gain over all four is only a few hundred reais. So the net value of a fund is its
+  gross value minus the tax of each lot with a gain, and the ledger keeps each purchase with its
+  date, amount and quota.
 - Checked against the app's own gain figures, which are net of estimated tax: an equity fund's
   gain is exactly 15% below the gross gain, a second equity fund is within three reais of that, a
   fund in loss shows no tax, and a fixed income fund with come-cotas shows, as the tax still to be
