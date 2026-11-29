@@ -11,6 +11,7 @@ agents: claude
 
 ## Status
 
+Superseded by the draft spec 2026-11-29-brazil-portfolio (spc/brazil-portfolio/spec.md).
 Idea only, not part of v1. The Investments MCP spec excludes Brazilian assets,
 non-USD instruments and FX. This captures the intent to integrate them later with
 an appropriate design, not by bolting them onto the v1 model.
