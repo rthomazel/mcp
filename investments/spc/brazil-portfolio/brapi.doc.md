@@ -108,7 +108,9 @@ With the real token, on 2026-11-29.
 
 ## Open points
 
-- Whether IMAB11 history is adjusted, and how to validate it.
+- Adjusted prices: settled for the daily close. The operator's purchase prices for the holding
+  fall inside the high and low of their days, so the close, not the adjusted close, is the figure
+  to use; the adjusted close stays unused.
 - The cause of the 2022 to 2025 gap, and whether it affects other tickers.
 
 ## Refs

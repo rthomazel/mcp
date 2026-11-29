@@ -219,7 +219,8 @@ corporate bond marked above accrual.
   its fee, and the average cost is derived from them.
 - The brokerage app is a reference to compare against, not the source of truth; where its
   figures cannot be reproduced from the fills, the fills win and the difference is noted.
-- Net value of the ETF is withheld until its tax rule is confirmed.
+- Net value of the ETF, the open funds and the pension plan is withheld until their tax rules are
+  confirmed against the operator's app.
 - Funds are keyed by CNPJ and subclass, since a class can have subclasses with their own
   quotas, and a repeated daily row is flagged as carried forward.
 - Personal positions, amounts and dates are data, not documentation, and stay out of the
@@ -232,22 +233,33 @@ corporate bond marked above accrual.
   the tool derives the curve from the contract terms and compares it with the app's.
 - A debt is recorded as a liability with its own accrual and dated repayments, and shown with the
   asset it was taken against.
+- The ETF's prices use the daily close, not the adjusted close. The operator's purchase prices
+  all fell inside brapi's high and low for their days, which validates the unadjusted figures
+  without a second source.
+- A holding's schedule is recorded as terms separate from the purchase: index, spread or rate,
+  face value, payment frequency and day, whether and how principal amortizes, and maturity, plus
+  per lot the purchase date, price paid and yield at purchase. The contract terms drive coupons;
+  the purchase yield drives the curve value.
+- Inflation indexing starts with whole month index figures and the operator's entered curve value
+  stays the reference; the difference against the app, a few hundredths of a percent, is shown, not
+  hidden. Matching the app's pro rata of the monthly index is deferred.
+- Liabilities are shown as their own line with the asset they were taken against, and a net
+  position line subtracts them, so the gross assets stay visible.
+- Two servers, one per currency, and no shared storage. Code common to both is extracted into a
+  shared module only after the Brazil server exists and the duplication is real.
+- The Brazil server is useful alone: the combined view comes after it, as a later read only
+  capability, and does not block the first build.
 
 ## Open questions
 
-- The tax rule for the ETF: sources disagree between a flat rate and a rate set by the
-  fund's average portfolio duration, and on whether there is an advance withholding.
-- Whether brapi's ETF prices are adjusted, and how to validate them without a second source.
-- Tax for the remaining products: funds with semiannual withholding, the private pension plan, and
-  the listed ETF. The bank fixed income table is confirmed.
-- How a debenture's inflation indexing is replicated: the app appears to pro rate the monthly index
-  between payment dates, which leaves small differences against a whole month approach.
-- Whether the net worth view subtracts liabilities automatically.
-- Single server or two, for the combined view; and whether the two portfolios share a Go
-  module for the common design elements.
-- Whether the combined view is needed before the Brazil portfolio is useful alone.
-- How to record the schedule of a CRA or debenture: index, spread, payment dates, face value,
-  amortization, with the purchase price and yield kept apart from the contract.
+- Tax for the listed ETF, the open funds and the private pension plan. Public sources disagree and
+  were not authoritative. For the ETF, the sources split between a flat 15% and a rate tied to the
+  fund's portfolio, and on whether there is an advance withholding. For funds, one reading is a
+  semiannual advance on fixed income and multimercado funds and none on equity funds, with 15% on
+  redemption, and the sources disagree on equity funds. For the pension plan, the regressive or
+  progressive table is chosen at the first redemption, per one source. Until each is checked
+  against the operator's app figures, as was done for the bank fixed income, the net value of these
+  is withheld and gross is shown.
 
 ## Refs
 
