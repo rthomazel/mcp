@@ -6,7 +6,7 @@ tool mvdan.cc/gofumpt
 
 require (
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/mark3labs/mcp-go v1.5.0
+	github.com/mark3labs/mcp-go v1.6.0
 	github.com/samber/lo v1.53.0
 )
 
