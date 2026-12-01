@@ -2,7 +2,7 @@
 
 ## ErrInvalidInput = "invalid input"
 
-Wrapped with the specific reason for any validation failure, so callers match with errors.Is and show the detail.
+The same error as apperr.ErrInvalidInput in pkg/apperr, shared with the other servers: wrapped with the specific reason for any validation failure, so callers match with errors.Is and show the detail.
 
 ## ErrInstrumentNotFound = "instrument not found"
 

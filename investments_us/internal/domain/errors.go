@@ -4,11 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/rthomazel/mcp/pkg/apperr"
 )
 
 var (
-	// ErrInvalidInput is wrapped with the specific reason for any validation failure.
-	ErrInvalidInput = errors.New("invalid input")
+	// ErrInvalidInput is shared with the other servers, see pkg/apperr.
+	ErrInvalidInput = apperr.ErrInvalidInput
 	// ErrInstrumentNotFound is returned for an unknown instrument reference.
 	ErrInstrumentNotFound = errors.New("instrument not found")
 	// ErrInstrumentExists is returned when the symbol and exchange pair already exists.

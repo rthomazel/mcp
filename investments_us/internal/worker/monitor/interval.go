@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
-	"github.com/rthomazel/mcp/investments_us/internal/duration"
+	"github.com/rthomazel/mcp/pkg/duration"
 )
 
 // lastEventDate is the date field of the payload of the latest event of the

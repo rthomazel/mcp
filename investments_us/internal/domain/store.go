@@ -3,7 +3,7 @@ package domain
 import (
 	"context"
 
-	"github.com/rthomazel/mcp/investments_us/internal/duration"
+	"github.com/rthomazel/mcp/pkg/duration"
 )
 
 // GenericStore is the generic persistence interface: instruments, the ledger and the

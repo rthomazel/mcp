@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Unreleased
+
+### build
+
+- **(pkg)** decimal numbers, the invalid-input error and durations move to the shared module `pkg`, which the new `investments_br` server also uses. The image is built from the repository root (`context: .`, `file: investments_us/Dockerfile`) with only this server and `pkg` in the context. No behaviour change.
+
 ## [0.6.2](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.6.2) fix: log the version at startup
 
 ### fix

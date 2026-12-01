@@ -1,8 +1,11 @@
 # ── Stage 1: build ──────────────────────────────────────────────────────────────────────────────
 FROM golang:1.27.4-alpine AS builder
 
+# the build context is the repository root: the server replaces github.com/rthomazel/mcp/pkg with ../pkg
 WORKDIR /build
-COPY . .
+COPY pkg pkg
+COPY investments_us investments_us
+WORKDIR /build/investments_us
 RUN go mod download
 
 ARG VERSION
@@ -26,8 +29,8 @@ RUN pip install mcp-proxy==0.15.0 "mcp<2.0.0" --break-system-packages
 
 RUN groupadd -g 9999 investments && useradd -u 9999 -g 9999 -s /sbin/nologin -r investments
 
-COPY --from=builder /build/investments-mcp /usr/local/bin/investments-mcp
-COPY ./bin/investmentsmcphttp /usr/local/bin/investmentsmcphttp
+COPY --from=builder /build/investments_us/investments-mcp /usr/local/bin/investments-mcp
+COPY investments_us/bin/investmentsmcphttp /usr/local/bin/investmentsmcphttp
 RUN chmod +x /usr/local/bin/investmentsmcphttp
 
 USER investments

@@ -1,0 +1,8 @@
+# the build context is the repository root; keep only this server and the shared module
+*
+!pkg
+!investments_us
+investments_us/.env
+investments_us/.env-default
+investments_us/*.log
+**/.git

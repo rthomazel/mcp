@@ -21,7 +21,7 @@ build_arch() {
   docker buildx build --platform "$1" \
     --build-arg VERSION="${version}_${commit}_$date" \
     -t ghcr.io/rthomazel/mcp/investments_us:latest \
-    --load .
+    --load -f investments_us/Dockerfile ..
 }
 
 case "$cmd" in
