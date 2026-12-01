@@ -3,7 +3,7 @@
 supportedVersion = 1, the only format version this build reads.
 implementationTelegram = "telegram".
 implementationStub = "stub".
-defaultFormat = "plain".
+DefaultFormat = "plain".
 defaultCategory = "default", the name of the one category of a channel written without a categories map.
 
 # Types
@@ -24,7 +24,7 @@ Written either as a categories map or as the settings of one category given inli
 
 ## Notification
 
-1. Format string, required, defaultFormat
+1. Format string, required, DefaultFormat
 2. Channels map[string]string, the category of each channel the event is delivered to; an empty category means the channel's only category
 
 The file holds no credentials, so it can be versioned and reviewed. Credentials are server configuration, read from environment variables into config.Config.
@@ -40,7 +40,7 @@ Build the loader of the notifications file: fileloader.New with path and Config.
 1. if Version is not supportedVersion, return an error naming the version.
 2. if a channel key is not a known implementation, or has an empty categories map, or a blank category name, return an error naming it.
 3. if a Telegram category has no chat_id, return an error naming the category.
-4. if a notification names an event type that does not start with domain.NotificationPrefix, has a format other than defaultFormat, or has no channels, return an error naming it.
+4. if a notification names an event type that does not start with Prefix, has a format other than DefaultFormat, or has no channels, return an error naming it.
 5. if a notification names a channel that is not declared, or a category the channel does not have, or omits the category of a channel with more than one, return an error naming the notification and channel.
 6. Return nil.
 

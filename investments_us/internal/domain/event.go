@@ -1,8 +1,7 @@
 package domain
 
 import (
-	"strings"
-
+	"github.com/rthomazel/mcp/pkg/notify"
 	"github.com/rthomazel/mcp/pkg/outbox"
 )
 
@@ -37,12 +36,10 @@ var Events = EventTypes{
 // NotificationPrefix starts the type of every event that produces a notification.
 // The convention replaces a list: the events worker selects by it, and the
 // notifications file may configure only types that have it.
-const NotificationPrefix = "notification."
+const NotificationPrefix = notify.Prefix
 
 // IsNotification reports whether the event type produces a notification.
-func IsNotification(eventType string) bool {
-	return strings.HasPrefix(eventType, NotificationPrefix)
-}
+func IsNotification(eventType string) bool { return notify.IsNotification(eventType) }
 
 // SnapshotIncompleteData is the payload of Events.SnapshotIncomplete.
 type SnapshotIncompleteData struct {

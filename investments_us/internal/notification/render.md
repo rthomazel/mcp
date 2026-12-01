@@ -2,9 +2,7 @@
 
 ## Renderer
 
-1. RenderPlainText(ctx Context, event domain.Event) (string, error)
-
-Turns an event into plain, channel-neutral text, with no markup, so no handler is written for one service's formatting. A renderer may read current system state. Renderers are registered per event type and format; defaultFormat, plain, is the only format today.
+Alias of Renderer in pkg/notify; see its model. A renderer may read current system state, and writes no markup, so no handler is written for one service's formatting. Renderers are registered per event type and format; defaultFormat, plain, is the only format today.
 
 # Types
 

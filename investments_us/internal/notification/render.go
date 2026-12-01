@@ -11,11 +11,6 @@ import (
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
 )
 
-// Renderer turns an event into plain, channel-neutral text.
-type Renderer interface {
-	RenderPlainText(ctx context.Context, event domain.Event) (string, error)
-}
-
 // SnapshotIncompleteRenderer describes the incomplete snapshot run for the event's date.
 type SnapshotIncompleteRenderer struct {
 	updates domain.UpdateStore

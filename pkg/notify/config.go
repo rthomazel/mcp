@@ -1,4 +1,4 @@
-package notification
+package notify
 
 import (
 	"errors"
@@ -7,7 +7,6 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/rthomazel/mcp/investments_us/internal/domain"
 	"github.com/rthomazel/mcp/pkg/fileloader"
 )
 
@@ -15,7 +14,7 @@ const (
 	supportedVersion       = 1
 	implementationTelegram = "telegram"
 	implementationStub     = "stub"
-	defaultFormat          = "plain"
+	DefaultFormat          = "plain"
 	defaultCategory        = "default"
 	categoriesKey          = "categories"
 )
@@ -137,12 +136,12 @@ func (c Config) Validate() error {
 	}
 
 	for eventType, notification := range c.Notifications {
-		if !domain.IsNotification(eventType) {
+		if !IsNotification(eventType) {
 			return fmt.Errorf("notification for unknown event type %q", eventType)
 		}
 
-		if notification.Format != defaultFormat {
-			return fmt.Errorf("notification %q has format %q, expected %q", eventType, notification.Format, defaultFormat)
+		if notification.Format != DefaultFormat {
+			return fmt.Errorf("notification %q has format %q, expected %q", eventType, notification.Format, DefaultFormat)
 		}
 
 		if len(notification.Channels) == 0 {
