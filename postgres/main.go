@@ -28,6 +28,7 @@ func run() error {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{
 		Level: slog.LevelInfo,
 	})))
+	slog.Info("postgres-mcp starting", "version", version)
 
 	cfg, err := internal.LoadConfig()
 	if err != nil {
@@ -216,7 +217,7 @@ func run() error {
 		), h.HandleExplainAnalyze)
 	}
 
-	slog.Info("postgres-mcp starting", "version", version)
+	slog.Info("serving on stdio")
 	if err := server.ServeStdio(s); err != nil {
 		return fmt.Errorf("server: %w", err)
 	}

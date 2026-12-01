@@ -12,7 +12,7 @@ Run run(); on error print the fatal message to stderr and exit with status 1.
 
 ## run() error
 
-1. Install a text slog handler on stderr at info level.
+1. Install a text slog handler on stderr at info level, and log at info level that "investments-mcp" is starting with its version.
 2. Load the configuration with config.Load.
 3. Open the stores with postgres.Open and the store settings taken from the configuration, defer its cleanup.
 4. Apply pending migrations with migrate.

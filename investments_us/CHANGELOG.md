@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.6.2](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.6.2) fix: log the version at startup
+
+### fix
+
+- **(logging)** the server logs `investments-mcp starting` with its `version` as the first line, before the configuration is loaded, as the `bench`, `keys` and `postgres` servers do. The version was only reported to MCP clients.
+
 ## [0.6.1](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.6.1) misc: rename to investments_us
 
 ### misc
