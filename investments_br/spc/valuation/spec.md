@@ -13,8 +13,9 @@ agents: claude
 
 The value of each holding on a date, in reais, by the method of its instrument. Stage 6 of the plan
 2026-11-29-brazil-portfolio-plan, under the spec 2026-11-29-brazil-portfolio, on the core spec 2026-12-01-brazil-core
-and the rates spec 2026-12-01-brazil-rates. It values gross: tax and the net figure are stage 8. Calculations run
-in the database in exact numbers; Go carries and compares the figures as text.
+and the rates spec 2026-12-01-brazil-rates. It values gross: tax and the net figure are stage 8. The growth of accrual holdings is
+worked out in Go in exact decimals, from the business days and rates the database holds; the rest of the
+figures are read as text.
 
 ## Concepts
 

@@ -52,7 +52,7 @@ workflows, and is a separate change before any Brazil code.
    cut, tax), lots, and liabilities as negative holdings with dated repayments.
 5. **Rates (done).** CDI and IPCA series from BCB, stored with ingestion and gap checks.
 6. **Valuation (done, gross).** Marked, accrual and manual methods, curve and market pairs, coupons,
-   gross and net values. Calculations run in SQL; tests reproduce the verified figures.
+   gross and net values. Accrual growth is computed in Go in exact decimals; tests reproduce the verified figures.
 7. **Market data.** brapi client for the ETF and CVM daily quota files for funds, behind
    the provider boundary.
 8. **Tax.** Regressive table, IOF, per-lot fund rules, come-cotas, pension layers and the
@@ -84,4 +84,4 @@ through the tools. Stages 5 to 9 then add each valuation method behind that same
   pulls them follows.
 - Whether the terms of each class live in typed tables or one flexible column. The
   recommendation is typed tables, since amounts and dates must stay exact and calculations
-  run in SQL.
+  must be exact.

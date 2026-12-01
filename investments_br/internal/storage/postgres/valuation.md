@@ -23,14 +23,14 @@ The marked value is the units times the price, in the database. With no units th
 
 The manual value is the latest report: none is incomplete "no reported value on or before the date"; the value date is its date, carried forward when older than the date; older than StaleReportDays is incomplete "the reported value is N days old". The market value is the report's.
 
-The accrual value is one query over the lots of the holding opened by the date:
+The accrual value is worked out in Go (accrual.go) over the lots of the holding opened by the date, read in one query, with the flows out of them in another and, per holding, its business days and index figures covering its lots:
 
 1. The principal of a lot is the absolute cash of its opening event; its start is that event's effective date; its end is the date, or the due date of the terms when earlier.
-2. Its growth is accrual_growth over the terms' index and percent, with the lot's yield at purchase in place of the spread when it has one, from the start to the end.
+2. Its growth is Curve.Growth over the terms' index and percent, with the lot's yield at purchase in place of the spread when it has one, from the start to the end.
 3. Every AMORTIZATION, REDEMPTION, REPAYMENT or COUPON of the holding on or before the date that names the lot, by the absolute cash, grown from its own date to the end, is taken off. A coupon naming no lot counts for the lot when the holding had only one lot on the coupon's date, and counts as unplaced otherwise.
 4. The value of the lot is the principal grown less those, negated for a liability; the holding's is their sum.
 5. The value date is the last business day before the end, or the start when there is none.
-6. The missing rates are the sum of accrual_gaps over the lots: incomplete "N rates are missing". Unplaced coupons are incomplete "N coupons name no lot and the holding has several".
+6. The missing rates are the sum of the gaps of the growth of each lot itself, not of its flows: incomplete "N rates are missing". Unplaced coupons are incomplete "N coupons name no lot and the holding has several".
 
 A holding with no terms row has no accrual value: incomplete "no contract terms to accrue from". For an accrual holding with a report, the market value is the report's, and the accrual value is taken again on the report's date, giving the curve check beside the reported figure.
 

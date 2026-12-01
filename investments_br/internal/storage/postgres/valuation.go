@@ -48,45 +48,38 @@ JOIN LATERAL (
 ) r ON true
 WHERE ($2::int IS NULL OR i.id = $2)`
 
-	// accrualSQL values the accrual holdings lot by lot: the principal grown over the business days
-	// from the opening date to the date (or the due date when earlier), less each amortization,
-	// redemption, repayment and coupon grown from its date. A coupon without a lot goes to the only
-	// lot open at its date; one that cannot be placed is counted, not guessed.
-	accrualSQL = `
-WITH scope AS (
-	SELECT l.id AS lot_id, l.instrument_id, o.effective_date AS start_date, abs(o.cash_amount) AS principal,
-	       t.index_name, t.index_percent, COALESCE(l.yield_at_purchase, t.spread_rate) AS spread,
-	       LEAST($1::date, COALESCE(t.maturity_date, $1::date)) AS end_date,
-	       CASE WHEN i.class = 'LIABILITY' THEN -1 ELSE 1 END AS sign
-	FROM lots l
-	JOIN transactions o ON o.id = l.opening_transaction_id
-	JOIN instruments i ON i.id = l.instrument_id
-	JOIN accrual_terms t ON t.instrument_id = i.id
-	WHERE i.valuation_method = 'ACCRUAL' AND o.effective_date <= $1 AND ($2::int IS NULL OR i.id = $2)
-), valued AS (
-	SELECT s.*,
-	       (s.principal * accrual_growth(s.index_name, s.index_percent, s.spread, s.start_date, s.end_date)
-	        - COALESCE((
-	            SELECT sum(abs(x.cash_amount) * accrual_growth(s.index_name, s.index_percent, s.spread, x.effective_date, s.end_date))
-	            FROM transactions x
-	            WHERE x.instrument_id = s.instrument_id AND x.effective_date <= $1
-	              AND x.event_type IN ('AMORTIZATION', 'REDEMPTION', 'REPAYMENT', 'COUPON')
-	              AND (x.lot_id = s.lot_id
-	                   OR (x.lot_id IS NULL AND x.event_type = 'COUPON' AND x.effective_date >= s.start_date
-	                       AND (SELECT count(*) FROM lots l2 JOIN transactions o2 ON o2.id = l2.opening_transaction_id
-	                            WHERE l2.instrument_id = s.instrument_id AND o2.effective_date <= x.effective_date) = 1))
-	        ), 0)) * s.sign AS lot_value,
-	       accrual_gaps(s.index_name, s.start_date, s.end_date) AS gaps,
-	       COALESCE((SELECT max(b.date) FROM business_days b WHERE b.date >= s.start_date AND b.date < s.end_date), s.start_date) AS value_date
-	FROM scope s
-)
-SELECT v.instrument_id, sum(v.lot_value)::text, sum(v.gaps)::int, max(v.value_date),
-       (SELECT count(*) FROM transactions c
-         WHERE c.instrument_id = v.instrument_id AND c.event_type = 'COUPON' AND c.lot_id IS NULL AND c.effective_date <= $1
-           AND (SELECT count(*) FROM lots l3 JOIN transactions o3 ON o3.id = l3.opening_transaction_id
-                WHERE l3.instrument_id = v.instrument_id AND o3.effective_date <= c.effective_date) <> 1)::int
-FROM valued v
-GROUP BY v.instrument_id`
+	// lotsSQL reads the lots of the accrual holdings: what each was opened with, the terms it grows
+	// under and the date it is valued to, the due date when earlier than the date asked.
+	lotsSQL = `
+SELECT l.id, l.instrument_id, o.effective_date, abs(o.cash_amount)::text, t.index_name, t.index_percent::text,
+       COALESCE(l.yield_at_purchase, t.spread_rate)::text, LEAST($1::date, COALESCE(t.maturity_date, $1::date)),
+       i.class = 'LIABILITY'
+FROM lots l
+JOIN transactions o ON o.id = l.opening_transaction_id
+JOIN instruments i ON i.id = l.instrument_id
+JOIN accrual_terms t ON t.instrument_id = i.id
+WHERE i.valuation_method = 'ACCRUAL' AND o.effective_date <= $1 AND ($2::int IS NULL OR i.id = $2)
+ORDER BY l.instrument_id, l.id`
+
+	// flowsSQL reads the money paid out of the accrual holdings: amortizations, redemptions,
+	// repayments and coupons, each with its lot. A coupon without a lot goes to the only lot open
+	// at its date; one that cannot be placed comes back with no lot, counted, not guessed.
+	flowsSQL = `
+SELECT x.instrument_id, x.event_type, x.effective_date, abs(x.cash_amount)::text,
+       COALESCE(x.lot_id, CASE WHEN x.event_type = 'COUPON' THEN (
+           SELECT min(l2.id) FROM lots l2 JOIN transactions o2 ON o2.id = l2.opening_transaction_id
+           WHERE l2.instrument_id = x.instrument_id AND o2.effective_date <= x.effective_date
+           HAVING count(*) = 1) END)
+FROM transactions x
+JOIN instruments i ON i.id = x.instrument_id
+WHERE i.valuation_method = 'ACCRUAL' AND x.effective_date <= $1 AND ($2::int IS NULL OR i.id = $2)
+  AND x.event_type IN ('AMORTIZATION', 'REDEMPTION', 'REPAYMENT', 'COUPON')
+ORDER BY x.instrument_id, x.effective_date, x.id`
+
+	// daysSQL and ratesSQL read the curve of a window: its business days, and the figures of an index
+	// from the month before the window's first month, which is as far back as IPCA reaches.
+	daysSQL  = `SELECT date FROM business_days WHERE date >= $1 AND date < $2 ORDER BY date`
+	ratesSQL = `SELECT date, value::text FROM index_rates WHERE index_name = $1 AND date >= $2 AND date <= $3`
 
 	upsertReportSQL = `
 INSERT INTO reported_values (instrument_id, as_of, gross_value, market_value, notes)
@@ -115,13 +108,6 @@ type reportedRow struct {
 	asOf   time.Time
 	gross  string
 	market sql.NullString
-}
-
-type accrualRow struct {
-	gross      string
-	gaps       int
-	valueDate  time.Time
-	unresolved int
 }
 
 // GetValuations values every holding opened on or before asOf, ordered by name then id.
@@ -265,31 +251,6 @@ func (s *Store) reportedOn(ctx context.Context, asOf time.Time, instrumentID *in
 	}
 
 	return reported, rows.Err()
-}
-
-func (s *Store) accrualOn(ctx context.Context, asOf time.Time, instrumentID *int) (map[int]accrualRow, error) {
-	rows, err := s.db.QueryxContext(ctx, accrualSQL, asOf, instrumentID)
-	if err != nil {
-		return nil, fmt.Errorf("valuing accrual holdings: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	accrual := map[int]accrualRow{}
-
-	for rows.Next() {
-		var (
-			id  int
-			row accrualRow
-		)
-
-		if err := rows.Scan(&id, &row.gross, &row.gaps, &row.valueDate, &row.unresolved); err != nil {
-			return nil, fmt.Errorf("scanning accrual value: %w", err)
-		}
-
-		accrual[id] = row
-	}
-
-	return accrual, rows.Err()
 }
 
 func (s *Store) valueMarked(valuation *domain.Valuation, row markedRow) {
