@@ -12,7 +12,7 @@ The valuation's tunables, taken from the server configuration; the packages hold
 1. InstrumentID int
 2. Class string
 3. Method string
-4. AsOf Date
+4. Date Date
 5. Units Decimal, for a marked holding, empty for the others
 6. GrossValue Decimal, empty when there is no source value at all, negative for a liability
 7. ValueDate Date, the date of the price, quota, rate or report the value rests on

@@ -141,7 +141,7 @@ func (s *Store) GetValuations(ctx context.Context, asOf decimal.Date, filter dom
 	}
 
 	for _, holding := range holdings {
-		valuation := domain.Valuation{InstrumentID: holding.id, Class: holding.class, Method: holding.method, AsOf: asOf}
+		valuation := domain.Valuation{InstrumentID: holding.id, Class: holding.class, Method: holding.method, Date: asOf}
 
 		switch holding.method {
 		case domain.MethodMarked:
@@ -258,7 +258,7 @@ func (s *Store) valueMarked(valuation *domain.Valuation, row markedRow) {
 
 	if row.units == "0" {
 		valuation.GrossValue = "0"
-		valuation.ValueDate = valuation.AsOf
+		valuation.ValueDate = valuation.Date
 
 		return
 	}
@@ -271,9 +271,9 @@ func (s *Store) valueMarked(valuation *domain.Valuation, row markedRow) {
 
 	valuation.GrossValue = decimal.Decimal(row.value.String)
 	valuation.ValueDate = row.priceDate.Time
-	valuation.CarriedForward = row.priceDate.Time.Before(valuation.AsOf) || row.carried.Bool
+	valuation.CarriedForward = row.priceDate.Time.Before(valuation.Date) || row.carried.Bool
 
-	if age := ageDays(valuation.AsOf, row.priceDate.Time); age > s.settings.StalePriceDays {
+	if age := ageDays(valuation.Date, row.priceDate.Time); age > s.settings.StalePriceDays {
 		valuation.Incomplete = append(valuation.Incomplete, fmt.Sprintf("the price is %d days old", age))
 	}
 }
@@ -289,9 +289,9 @@ func (s *Store) valueManual(valuation *domain.Valuation, reported map[int]report
 	valuation.GrossValue = decimal.Decimal(row.gross)
 	valuation.MarketValue = decimal.Decimal(row.market.String)
 	valuation.ValueDate = row.asOf
-	valuation.CarriedForward = row.asOf.Before(valuation.AsOf)
+	valuation.CarriedForward = row.asOf.Before(valuation.Date)
 
-	if age := ageDays(valuation.AsOf, row.asOf); age > s.settings.StaleReportDays {
+	if age := ageDays(valuation.Date, row.asOf); age > s.settings.StaleReportDays {
 		valuation.Incomplete = append(valuation.Incomplete, fmt.Sprintf("the reported value is %d days old", age))
 	}
 }

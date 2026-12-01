@@ -22,7 +22,7 @@ type Valuation struct {
 	InstrumentID int
 	Class        string
 	Method       string
-	AsOf         decimal.Date
+	Date         decimal.Date
 	// Units held, for a marked holding; empty for the others.
 	Units decimal.Decimal
 	// GrossValue is empty when there is no source value at all.
