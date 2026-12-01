@@ -33,6 +33,7 @@ func main() {
 
 func run() error {
 	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})))
+	slog.Info("investments-mcp starting", "version", version)
 
 	cfg, err := config.Load()
 	if err != nil {
