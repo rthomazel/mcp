@@ -35,6 +35,7 @@ func run() error {
 		os.Stderr,
 		&slog.HandlerOptions{Level: slog.LevelInfo},
 	)))
+	slog.Info("keys starting", "version", version)
 
 	cfg, err := config.Load(*configPath)
 	if err != nil {
@@ -54,8 +55,7 @@ func run() error {
 	}
 
 	slog.Info(
-		"keys starting",
-		"version", version,
+		"config loaded",
 		"timeout_seconds", cfg.TimeoutSeconds,
 		"tools", toolNames,
 		"secrets", store.Names(),

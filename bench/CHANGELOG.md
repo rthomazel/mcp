@@ -1,10 +1,14 @@
 # CHANGELOG
 
-## Unreleased
+## [0.13.0](https://github.com/rthomazel/mcp/releases/tag/bench/v0.13.0) fix: log the version first at startup
 
 ### build
 
 - **(container)** add OCI image labels (`org.opencontainers.image.title`, `source`, `version`, `revision`) to the runtime image. The release workflow passes `VERSION` and `REVISION` (commit SHA) as build args, so `docker image inspect` shows which release is running; local builds report `local` / `unknown`.
+
+### fix
+
+- **(logging)** the server logs `bench-mcp starting` with its `version` as the first line, before the configuration is loaded, so a start that fails still names the version that failed. The configured timeouts are logged as `config loaded`.
 
 ## [0.12.1](https://github.com/rthomazel/mcp/releases/tag/bench/v0.12.1) fix: ubuntu 26.04 LTS base image; Go 1.27.4 and dependency update
 
