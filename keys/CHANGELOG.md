@@ -19,7 +19,7 @@
     - Em dash (—) separates the short label from the explanation.
 -->
 
-## [0.2.0](https://github.com/rthomazel/mcp/releases/tag/keys/v0.2.0) fix: log the version first at startup
+## [0.1.6](https://github.com/rthomazel/mcp/releases/tag/keys/v0.1.6) fix: log the version first at startup
 
 ### fix
 

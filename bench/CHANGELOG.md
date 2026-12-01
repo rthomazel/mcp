@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [0.13.0](https://github.com/rthomazel/mcp/releases/tag/bench/v0.13.0) fix: log the version first at startup
+## [0.12.2](https://github.com/rthomazel/mcp/releases/tag/bench/v0.12.2) fix: log the version first at startup
 
 ### build
 

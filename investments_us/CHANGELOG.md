@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [0.7.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.7.0) fix: log the version at startup
+## [0.6.2](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.6.2) fix: log the version at startup
 
 ### fix
 
