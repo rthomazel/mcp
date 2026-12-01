@@ -1,6 +1,10 @@
 # Constants
 
-businessDaysPerYear = 252. growthPlaces = 24, the places kept at every step of a growth. resultPlaces = 10, the places of an Amount's text.
+businessDaysPerYear = 252.
+
+growthPlaces = 24, the places kept at every step of a growth.
+
+resultPlaces = 10, the places of an Amount's text.
 
 # Types
 
