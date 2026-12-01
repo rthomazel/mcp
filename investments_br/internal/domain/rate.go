@@ -15,7 +15,7 @@ import (
 const DataTypeRates = "rates"
 
 // UpdateDataTypes are the data types the updates log of this server accepts.
-var UpdateDataTypes = []string{DataTypeRates}
+var UpdateDataTypes = []string{DataTypeRates, DataTypePrices}
 
 // RateIndexes are the indexes whose history the server stores.
 var RateIndexes = []string{IndexCDI, IndexSelic, IndexIPCA}

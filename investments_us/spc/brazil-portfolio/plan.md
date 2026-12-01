@@ -53,7 +53,7 @@ workflows, and is a separate change before any Brazil code.
 5. **Rates (done).** CDI and IPCA series from BCB, stored with ingestion and gap checks.
 6. **Valuation (done, gross).** Marked, accrual and manual methods, curve and market pairs, coupons,
    gross and net values. Accrual growth is computed in Go in exact decimals; tests reproduce the verified figures.
-7. **Market data.** brapi client for the ETF and CVM daily quota files for funds, behind
+7. **Market data (done).** brapi client for the ETF and CVM daily quota files for funds, behind
    the provider boundary.
 8. **Tax.** Regressive table, IOF, per-lot fund rules, come-cotas, pension layers and the
    exemptions, with documented gaps.

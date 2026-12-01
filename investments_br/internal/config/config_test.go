@@ -27,6 +27,8 @@ func TestLoad(t *testing.T) {
 		require.Equal(t, want, *cfg)
 		require.Equal(t, []scheduler.ClockTime{{Hour: 8}}, cfg.RatesRunTimes)
 		require.Equal(t, "2018-01-01", cfg.RatesHistoryStart.Format("2006-01-02"))
+		require.Equal(t, []scheduler.ClockTime{{Hour: 19}}, cfg.PricesRunTimes)
+		require.Empty(t, cfg.BrapiToken)
 		require.Equal(t, 5, cfg.StalePriceDays)
 		require.Equal(t, 10, cfg.StaleReportDays)
 	})
@@ -38,6 +40,25 @@ func TestLoad(t *testing.T) {
 		cfg, err := Load()
 		require.NoError(t, err)
 		require.Equal(t, "UTC", cfg.MarketTimezone)
+	})
+
+	t.Run("reads the price settings", func(t *testing.T) {
+		t.Setenv("DSN", "postgres://x")
+		t.Setenv("BRAPI_TOKEN", "secret")
+		t.Setenv("PRICES_RUN_TIMES", "18:30,20:00")
+
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.Equal(t, "secret", cfg.BrapiToken)
+		require.Equal(t, []scheduler.ClockTime{{Hour: 18, Minute: 30}, {Hour: 20}}, cfg.PricesRunTimes)
+	})
+
+	t.Run("rejects bad price run times", func(t *testing.T) {
+		t.Setenv("DSN", "postgres://x")
+		t.Setenv("PRICES_RUN_TIMES", "late")
+
+		_, err := Load()
+		require.ErrorContains(t, err, "PRICES_RUN_TIMES")
 	})
 
 	t.Run("rejects an unknown timezone", func(t *testing.T) {

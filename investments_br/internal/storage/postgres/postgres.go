@@ -14,6 +14,7 @@ var (
 	_ domain.InstrumentStore = (*Store)(nil)
 	_ domain.LedgerStore     = (*Store)(nil)
 	_ domain.RateStore       = (*Store)(nil)
+	_ domain.PriceStore      = (*Store)(nil)
 	_ domain.ValuationStore  = (*Store)(nil)
 )
 
