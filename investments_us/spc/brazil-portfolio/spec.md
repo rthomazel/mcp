@@ -264,8 +264,9 @@ corporate bond marked above accrual.
 
 ## Decisions
 
-- The ETF's prices come from brapi on its free plan: daily quote for updates, and history in
-  consecutive 90 day windows. The paid plan is not needed and is not used.
+- The ETF's prices come from brapi on its free plan: daily quote for updates, and history in one
+  request by range, since brapi ignores date parameters (see the prices spec). The paid plan is not
+  needed and is not used.
 - The ETF is valued as an ordinary instrument in BRL; each fill is its own ledger entry with
   its fee, and the average cost is derived from them.
 - The brokerage app is a reference to compare against, not the source of truth; where its

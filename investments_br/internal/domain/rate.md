@@ -2,7 +2,7 @@
 
 DataTypeRates = "rates", the data type of the updates log rows of the rates ingestion.
 
-UpdateDataTypes = [DataTypeRates], the data types the updates log of this server accepts.
+UpdateDataTypes = [DataTypeRates, DataTypePrices], the data types the updates log of this server accepts.
 
 RateIndexes = [CDI, SELIC, IPCA], the indexes whose history the server stores.
 

@@ -21,6 +21,10 @@ type Config struct {
 	RatesRunTimes []scheduler.ClockTime
 	// RatesHistoryStart is the first date of rate history loaded.
 	RatesHistoryStart decimal.Date
+	// PricesRunTimes are the times of day the price job runs, ascending, in the market timezone.
+	PricesRunTimes []scheduler.ClockTime
+	// BrapiToken is the key brapi reads as a bearer token; empty sends none.
+	BrapiToken string
 	// StalePriceDays is the age in days of a price or quota past which a value is flagged.
 	StalePriceDays int
 	// StaleReportDays is the age in days of a reported value past which a value is flagged.
@@ -33,6 +37,7 @@ func Defaults() Config {
 		MarketTimezone:    "America/Sao_Paulo",
 		RatesRunTimes:     []scheduler.ClockTime{{Hour: 8}},
 		RatesHistoryStart: time.Date(2018, time.January, 1, 0, 0, 0, 0, time.UTC),
+		PricesRunTimes:    []scheduler.ClockTime{{Hour: 19}},
 		StalePriceDays:    5,
 		StaleReportDays:   10,
 	}
@@ -56,6 +61,10 @@ func Load() (*Config, error) {
 	}
 
 	if err := readRates(&cfg); err != nil {
+		return nil, err
+	}
+
+	if err := readPrices(&cfg); err != nil {
 		return nil, err
 	}
 
@@ -86,6 +95,22 @@ func readRates(cfg *Config) error {
 		}
 
 		cfg.RatesHistoryStart = start
+	}
+
+	return nil
+}
+
+// readPrices overrides the price run times and reads the brapi token when their variables are set.
+func readPrices(cfg *Config) error {
+	cfg.BrapiToken = os.Getenv("BRAPI_TOKEN")
+
+	if v := os.Getenv("PRICES_RUN_TIMES"); v != "" {
+		times, err := scheduler.ParseClockTimes(v)
+		if err != nil {
+			return fmt.Errorf("parsing PRICES_RUN_TIMES: %w", err)
+		}
+
+		cfg.PricesRunTimes = times
 	}
 
 	return nil

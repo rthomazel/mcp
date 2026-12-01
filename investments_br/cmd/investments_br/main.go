@@ -12,7 +12,10 @@ import (
 
 	"github.com/rthomazel/mcp/investments_br/internal/config"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/bcb"
+	"github.com/rthomazel/mcp/investments_br/internal/provider/brapi"
+	"github.com/rthomazel/mcp/investments_br/internal/provider/cvm"
 	"github.com/rthomazel/mcp/investments_br/internal/storage/postgres"
+	"github.com/rthomazel/mcp/investments_br/internal/worker/prices"
 	"github.com/rthomazel/mcp/investments_br/internal/worker/rates"
 	"github.com/rthomazel/mcp/pkg/scheduler"
 	"github.com/rthomazel/mcp/pkg/serve"
@@ -51,7 +54,17 @@ func run() error {
 	provider := bcb.NewClient("")
 	job := rates.NewJob(store, store.UpdateLog(), provider, cfg.RatesHistoryStart, location)
 
-	runner, err := scheduler.New([]scheduler.Task{rates.Task(job, cfg.RatesRunTimes)}, cfg.MarketTimezone)
+	quotes, err := brapi.NewClient("", cfg.BrapiToken)
+	if err != nil {
+		return fmt.Errorf("building brapi client: %w", err)
+	}
+
+	quotas := cvm.NewClient("")
+	priceJob := prices.NewJob(store, store.UpdateLog(), quotes, quotas, location)
+
+	runner, err := scheduler.New([]scheduler.Task{
+		rates.Task(job, cfg.RatesRunTimes), prices.Task(priceJob, cfg.PricesRunTimes),
+	}, cfg.MarketTimezone)
 	if err != nil {
 		return fmt.Errorf("building scheduler: %w", err)
 	}
@@ -68,6 +81,7 @@ func run() error {
 	}()
 
 	slog.Info("rates job enabled", "provider", provider.Name(), "run_times", cfg.RatesRunTimes)
+	slog.Info("price job enabled", "providers", []string{quotes.Name(), quotas.Name()}, "run_times", cfg.PricesRunTimes)
 
 	// the tools arrive with the MCP surface stage
 	return serve.Stdio("investments-br-mcp", version, func(*server.MCPServer) {

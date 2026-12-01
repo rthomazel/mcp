@@ -1,6 +1,6 @@
 # investments-br-mcp
 
-Brazilian portfolio MCP server in reais: instrument registry and ledger for listed instruments, bank and credit fixed income, funds, pension plans, structured notes and liabilities, backed by its own PostgreSQL database. Go. Index rates (CDI, SELIC, IPCA) come from the Central Bank, and holdings are valued gross by marked price, accrual or reported value. Not released yet: market data, tax, snapshots, monitors and the MCP tools arrive in later stages.
+Brazilian portfolio MCP server in reais: instrument registry and ledger for listed instruments, bank and credit fixed income, funds, pension plans, structured notes and liabilities, backed by its own PostgreSQL database. Go. Index rates (CDI, SELIC, IPCA) come from the Central Bank, and prices come from brapi (listed instruments) and the CVM daily files (funds), and holdings are valued gross by marked price, accrual or reported value. Not released yet: tax, snapshots, monitors and the MCP tools arrive in later stages.
 
 Specification and plan: [`../investments_us/spc/brazil-portfolio/`](../investments_us/spc/brazil-portfolio/spec.md); the core: [`spc/core/spec.md`](./spc/core/spec.md). Models sit next to the code they describe.
 
