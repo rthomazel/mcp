@@ -1,4 +1,4 @@
-package domain
+package scheduler
 
 import (
 	"context"
@@ -9,6 +9,8 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"github.com/rthomazel/mcp/pkg/apperr"
 )
 
 func newYork(t *testing.T) *time.Location {
@@ -69,17 +71,17 @@ func TestNextRunIgnoresHostZone(t *testing.T) {
 	assert.True(t, want.Equal(nextRun(instant, ny, twoTimes)))
 }
 
-func TestNewSchedulerUsesTheGivenZone(t *testing.T) {
-	scheduler, err := NewScheduler(nil, "America/New_York")
+func TestNewUsesTheGivenZone(t *testing.T) {
+	scheduler, err := New(nil, "America/New_York")
 	require.NoError(t, err)
 	assert.Equal(t, "America/New_York", scheduler.location.String())
 
-	_, err = NewScheduler(nil, "Nowhere/Land")
+	_, err = New(nil, "Nowhere/Land")
 	assert.Error(t, err)
 }
 
 func TestSchedulerStopsWhenCancelled(t *testing.T) {
-	scheduler, err := NewScheduler([]ScheduledTask{{Name: "x", At: twoTimes, Timeout: time.Second, Run: func(context.Context) error { return nil }}}, "America/New_York")
+	scheduler, err := New([]Task{{Name: "x", At: twoTimes, Timeout: time.Second, Run: func(context.Context) error { return nil }}}, "America/New_York")
 	require.NoError(t, err)
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -111,7 +113,7 @@ func secondBeforeRun(now time.Time) *time.Location {
 func TestSchedulerRunsEachTaskAndSurvivesAFailure(t *testing.T) {
 	var failing, healthy atomic.Int32
 
-	tasks := []ScheduledTask{
+	tasks := []Task{
 		{Name: "failing", At: []ClockTime{{Hour: 6}}, Timeout: time.Second, Run: func(context.Context) error {
 			failing.Add(1)
 
@@ -150,7 +152,7 @@ func TestRunOnceGivesTheTaskItsTimeout(t *testing.T) {
 
 	var deadlineSet bool
 
-	scheduler.runOnce(context.Background(), ScheduledTask{Name: "x", Timeout: time.Minute, Run: func(ctx context.Context) error {
+	scheduler.runOnce(context.Background(), Task{Name: "x", Timeout: time.Minute, Run: func(ctx context.Context) error {
 		_, deadlineSet = ctx.Deadline()
 
 		return nil
@@ -176,7 +178,7 @@ func TestParseClockTimes(t *testing.T) {
 	for _, text := range []string{"", "7", "24:00", "07:60", "7am", "07:00;08:00", "07:00,", "07:00,07:00", "-1:00", "07:00:00"} {
 		_, err := ParseClockTimes(text)
 
-		assert.ErrorIs(t, err, ErrInvalidInput, text)
+		assert.ErrorIs(t, err, apperr.ErrInvalidInput, text)
 	}
 }
 

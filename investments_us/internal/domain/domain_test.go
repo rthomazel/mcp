@@ -273,4 +273,3 @@ func TestHistoryFilterNormalize(t *testing.T) {
 }
 
 func ptr(value string) *string { return &value }
-

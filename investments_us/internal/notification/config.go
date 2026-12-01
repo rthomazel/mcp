@@ -7,7 +7,7 @@ import (
 
 	"go.yaml.in/yaml/v3"
 
-	"github.com/rthomazel/mcp/investments_us/internal/config/fileloader"
+	"github.com/rthomazel/mcp/pkg/fileloader"
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
 )
 
