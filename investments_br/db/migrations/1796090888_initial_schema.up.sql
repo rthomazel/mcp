@@ -1,6 +1,6 @@
 -- Initial schema for the Investments BR MCP, a BRL only sibling of the US server.
 -- See investments_us/spc/brazil-portfolio/spec.md. DRAFT for the overlap study:
--- modelled on its own, then compared with the US schema in overlap.spec.md.
+-- modelled on its own, then compared with the US schema in overlap.doc.md.
 --
 -- Conventions, shared with the US server:
 --   * Money, quantities and rates are NUMERIC without precision limits.
