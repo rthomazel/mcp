@@ -7,14 +7,14 @@ import (
 )
 
 func TestReportedValueValidate(t *testing.T) {
-	valid := ReportedValue{InstrumentID: 1, AsOf: date2("2026-01-10"), GrossValue: " 5000.50 ", MarketValue: "4900", Notes: " ok "}.Normalize()
+	valid := ReportedValue{InstrumentID: 1, Date: date2("2026-01-10"), GrossValue: " 5000.50 ", MarketValue: "4900", Notes: " ok "}.Normalize()
 	require.NoError(t, valid.Validate())
 	require.EqualValues(t, "5000.50", valid.GrossValue)
 	require.Equal(t, "ok", valid.Notes)
 
 	for name, mutate := range map[string]func(*ReportedValue){
 		"no instrument":     func(r *ReportedValue) { r.InstrumentID = 0 },
-		"no date":           func(r *ReportedValue) { r.AsOf = date2("0001-01-01") },
+		"no date":           func(r *ReportedValue) { r.Date = date2("0001-01-01") },
 		"no gross":          func(r *ReportedValue) { r.GrossValue = "" },
 		"zero gross":        func(r *ReportedValue) { r.GrossValue = "0" },
 		"negative gross":    func(r *ReportedValue) { r.GrossValue = "-1" },
@@ -40,7 +40,7 @@ func TestReportedValueValidate(t *testing.T) {
 }
 
 func TestReportedValueValidateFor(t *testing.T) {
-	plain := ReportedValue{InstrumentID: 1, AsOf: date2("2026-01-10"), GrossValue: "10"}
+	plain := ReportedValue{InstrumentID: 1, Date: date2("2026-01-10"), GrossValue: "10"}
 	pair := plain
 	pair.MarketValue = "9"
 

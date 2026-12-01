@@ -11,7 +11,7 @@ A holding to value.
 
 # Functions
 
-## Store.GetValuations(ctx, asOf Date, filter ValuationFilter) ([]Valuation, error)
+## Store.GetValuations(ctx, date Date, filter ValuationFilter) ([]Valuation, error)
 
 1. Reject a zero date.
 2. List the holdings with a lot opened on or before the date, ordered by name then id, optionally only the one named. Return an empty list when there are none.

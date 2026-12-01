@@ -34,13 +34,13 @@ type accrualFlow struct {
 // accrualOn values the accrual holdings on a date lot by lot: the principal grown from the opening
 // date to the date (or the due date when earlier), less each amortization, redemption, repayment
 // and coupon grown from its date. The growth is worked out in Go, from the curve the database holds.
-func (s *Store) accrualOn(ctx context.Context, asOf time.Time, instrumentID *int) (map[int]accrualRow, error) {
-	lots, err := s.accrualLots(ctx, asOf, instrumentID)
+func (s *Store) accrualOn(ctx context.Context, date time.Time, instrumentID *int) (map[int]accrualRow, error) {
+	lots, err := s.accrualLots(ctx, date, instrumentID)
 	if err != nil {
 		return nil, err
 	}
 
-	flows, unresolved, err := s.accrualFlows(ctx, asOf, instrumentID)
+	flows, unresolved, err := s.accrualFlows(ctx, date, instrumentID)
 	if err != nil {
 		return nil, err
 	}
@@ -126,8 +126,8 @@ func valueLot(curve domain.Curve, lot accrualLot, flows []accrualFlow) (decimal.
 	return total.Text(), gaps, nil
 }
 
-func (s *Store) accrualLots(ctx context.Context, asOf time.Time, instrumentID *int) ([]accrualLot, error) {
-	rows, err := s.db.QueryxContext(ctx, lotsSQL, asOf, instrumentID)
+func (s *Store) accrualLots(ctx context.Context, date time.Time, instrumentID *int) ([]accrualLot, error) {
+	rows, err := s.db.QueryxContext(ctx, lotsSQL, date, instrumentID)
 	if err != nil {
 		return nil, fmt.Errorf("reading accrual lots: %w", err)
 	}
@@ -149,8 +149,8 @@ func (s *Store) accrualLots(ctx context.Context, asOf time.Time, instrumentID *i
 }
 
 // accrualFlows returns the flows by lot, and the coupons that name no lot and fit none, by instrument.
-func (s *Store) accrualFlows(ctx context.Context, asOf time.Time, instrumentID *int) (map[int][]accrualFlow, map[int]int, error) {
-	rows, err := s.db.QueryxContext(ctx, flowsSQL, asOf, instrumentID)
+func (s *Store) accrualFlows(ctx context.Context, date time.Time, instrumentID *int) (map[int][]accrualFlow, map[int]int, error) {
+	rows, err := s.db.QueryxContext(ctx, flowsSQL, date, instrumentID)
 	if err != nil {
 		return nil, nil, fmt.Errorf("reading accrual flows: %w", err)
 	}

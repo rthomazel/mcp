@@ -25,10 +25,10 @@ func requireNear(t *testing.T, want string, got decimal.Decimal) {
 	require.LessOrEqual(t, difference.Abs(difference).Cmp(big.NewRat(1, 1_000_000_000)), 0, "want %s, got %s", want, got)
 }
 
-func value(t *testing.T, store *Store, asOf string, instrumentID int) domain.Valuation {
+func value(t *testing.T, store *Store, date string, instrumentID int) domain.Valuation {
 	t.Helper()
 
-	got, err := store.GetValuations(context.Background(), day(asOf), domain.ValuationFilter{InstrumentID: &instrumentID})
+	got, err := store.GetValuations(context.Background(), day(date), domain.ValuationFilter{InstrumentID: &instrumentID})
 	require.NoError(t, err)
 	require.Len(t, got, 1)
 
@@ -150,8 +150,8 @@ func TestValueManual(t *testing.T) {
 
 	require.Equal(t, []string{"no reported value on or before the date"}, value(t, store, "2026-01-05", note.ID).Incomplete)
 
-	report(t, store, domain.ReportedValue{InstrumentID: note.ID, AsOf: day("2026-01-10"), GrossValue: "5123.45"})
-	report(t, store, domain.ReportedValue{InstrumentID: note.ID, AsOf: day("2026-01-10"), GrossValue: "5100", Notes: "corrected"})
+	report(t, store, domain.ReportedValue{InstrumentID: note.ID, Date: day("2026-01-10"), GrossValue: "5123.45"})
+	report(t, store, domain.ReportedValue{InstrumentID: note.ID, Date: day("2026-01-10"), GrossValue: "5100", Notes: "corrected"})
 
 	got := value(t, store, "2026-01-10", note.ID)
 	requireNear(t, "5100", got.GrossValue)
@@ -172,7 +172,7 @@ func TestValueManual(t *testing.T) {
 			TaxBasis: domain.TaxBasisDocumented, AgainstInstrumentID: note.ID,
 		})
 		record(t, store, event(debt.ID, "BORROW", "0", "2000", "2026-01-02"))
-		report(t, store, domain.ReportedValue{InstrumentID: debt.ID, AsOf: day("2026-01-10"), GrossValue: "2050"})
+		report(t, store, domain.ReportedValue{InstrumentID: debt.ID, Date: day("2026-01-10"), GrossValue: "2050"})
 
 		requireNear(t, "-2050", value(t, store, "2026-01-10", debt.ID).GrossValue)
 	})
@@ -308,11 +308,11 @@ func TestValueReportedPairAndCurveCheck(t *testing.T) {
 
 	require.Nil(t, value(t, store, "2026-03-02", bond.ID).CurveCheck, "no report, nothing to compare")
 
-	report(t, store, domain.ReportedValue{InstrumentID: bond.ID, AsOf: day("2026-02-02"), GrossValue: "2026.00", MarketValue: "1850"})
+	report(t, store, domain.ReportedValue{InstrumentID: bond.ID, Date: day("2026-02-02"), GrossValue: "2026.00", MarketValue: "1850"})
 
 	got := value(t, store, "2026-03-02", bond.ID)
 	require.NotNil(t, got.CurveCheck)
-	require.True(t, got.CurveCheck.AsOf.Equal(day("2026-02-02")))
+	require.True(t, got.CurveCheck.Date.Equal(day("2026-02-02")))
 	requireNear(t, "2026", got.CurveCheck.Reported)
 	requireNear(t, "2026.089924239433095690", got.CurveCheck.Computed) // 2000 grown at CDI and 3% to the report
 	requireNear(t, "1850", got.MarketValue)
@@ -366,8 +366,8 @@ func TestRecordReportedValueRules(t *testing.T) {
 		TaxBasis: domain.TaxBasisAssumed,
 	})
 
-	require.ErrorIs(t, store.RecordReportedValue(ctx, domain.ReportedValue{InstrumentID: asset.ID, AsOf: day("2026-01-01"), GrossValue: "1"}), domain.ErrInvalidInput)
-	require.ErrorIs(t, store.RecordReportedValue(ctx, domain.ReportedValue{InstrumentID: note.ID, AsOf: day("2026-01-01"), GrossValue: "1", MarketValue: "1"}), domain.ErrInvalidInput)
-	require.ErrorIs(t, store.RecordReportedValue(ctx, domain.ReportedValue{InstrumentID: note.ID, AsOf: day("2026-01-01"), GrossValue: "-1"}), domain.ErrInvalidInput)
-	require.ErrorIs(t, store.RecordReportedValue(ctx, domain.ReportedValue{InstrumentID: 99999, AsOf: day("2026-01-01"), GrossValue: "1"}), domain.ErrInstrumentNotFound)
+	require.ErrorIs(t, store.RecordReportedValue(ctx, domain.ReportedValue{InstrumentID: asset.ID, Date: day("2026-01-01"), GrossValue: "1"}), domain.ErrInvalidInput)
+	require.ErrorIs(t, store.RecordReportedValue(ctx, domain.ReportedValue{InstrumentID: note.ID, Date: day("2026-01-01"), GrossValue: "1", MarketValue: "1"}), domain.ErrInvalidInput)
+	require.ErrorIs(t, store.RecordReportedValue(ctx, domain.ReportedValue{InstrumentID: note.ID, Date: day("2026-01-01"), GrossValue: "-1"}), domain.ErrInvalidInput)
+	require.ErrorIs(t, store.RecordReportedValue(ctx, domain.ReportedValue{InstrumentID: 99999, Date: day("2026-01-01"), GrossValue: "1"}), domain.ErrInstrumentNotFound)
 }

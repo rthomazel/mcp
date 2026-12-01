@@ -42,7 +42,7 @@ type Valuation struct {
 // CurveCheck is the curve derived from the contract terms on the date of a report, beside the
 // curve value the operator reported then. The difference is shown, not hidden.
 type CurveCheck struct {
-	AsOf     decimal.Date
+	Date     decimal.Date
 	Computed decimal.Decimal
 	Reported decimal.Decimal
 }
@@ -56,7 +56,7 @@ type ValuationFilter struct {
 // market pair of a credit security. A liability's debt is entered as a positive amount.
 type ReportedValue struct {
 	InstrumentID int
-	AsOf         decimal.Date
+	Date         decimal.Date
 	// GrossValue is the curve value of a credit security, the reported value of a manual holding.
 	GrossValue decimal.Decimal
 	// MarketValue is what a sale would fetch, for credit securities; empty for none.
@@ -67,9 +67,9 @@ type ReportedValue struct {
 
 // ValuationStore values the holdings and keeps the values the operator reports.
 type ValuationStore interface {
-	// GetValuations values every holding opened on or before asOf, ordered by name then id. A holding
+	// GetValuations values every holding opened on or before date, ordered by name then id. A holding
 	// that cannot be valued completely is returned with the reasons. Returns ErrInvalidInput.
-	GetValuations(ctx context.Context, asOf decimal.Date, filter ValuationFilter) ([]Valuation, error)
+	GetValuations(ctx context.Context, date decimal.Date, filter ValuationFilter) ([]Valuation, error)
 	// RecordReportedValue validates and stores a reported value, replacing the one for the same
 	// holding and date. Returns ErrInvalidInput or ErrInstrumentNotFound.
 	RecordReportedValue(ctx context.Context, report ReportedValue) error
@@ -90,7 +90,7 @@ func (r ReportedValue) Validate() error {
 		return fmt.Errorf("%w: instrument id is required", ErrInvalidInput)
 	}
 
-	if r.AsOf.IsZero() {
+	if r.Date.IsZero() {
 		return fmt.Errorf("%w: as of date is required", ErrInvalidInput)
 	}
 

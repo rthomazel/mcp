@@ -105,18 +105,18 @@ type markedRow struct {
 }
 
 type reportedRow struct {
-	asOf   time.Time
+	date   time.Time
 	gross  string
 	market sql.NullString
 }
 
-// GetValuations values every holding opened on or before asOf, ordered by name then id.
-func (s *Store) GetValuations(ctx context.Context, asOf decimal.Date, filter domain.ValuationFilter) ([]domain.Valuation, error) {
-	if asOf.IsZero() {
+// GetValuations values every holding opened on or before date, ordered by name then id.
+func (s *Store) GetValuations(ctx context.Context, date decimal.Date, filter domain.ValuationFilter) ([]domain.Valuation, error) {
+	if date.IsZero() {
 		return nil, fmt.Errorf("%w: as of date is required", domain.ErrInvalidInput)
 	}
 
-	holdings, err := s.heldOn(ctx, asOf, filter)
+	holdings, err := s.heldOn(ctx, date, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -131,17 +131,17 @@ func (s *Store) GetValuations(ctx context.Context, asOf decimal.Date, filter dom
 		earliest = minTime(earliest, holding.first)
 	}
 
-	if err := s.EnsureCalendar(ctx, earliest, asOf); err != nil {
+	if err := s.EnsureCalendar(ctx, earliest, date); err != nil {
 		return nil, err
 	}
 
-	books, err := s.readBooks(ctx, asOf, filter)
+	books, err := s.readBooks(ctx, date, filter)
 	if err != nil {
 		return nil, err
 	}
 
 	for _, holding := range holdings {
-		valuation := domain.Valuation{InstrumentID: holding.id, Class: holding.class, Method: holding.method, Date: asOf}
+		valuation := domain.Valuation{InstrumentID: holding.id, Class: holding.class, Method: holding.method, Date: date}
 
 		switch holding.method {
 		case domain.MethodMarked:
@@ -160,8 +160,8 @@ func (s *Store) GetValuations(ctx context.Context, asOf decimal.Date, filter dom
 	return valuations, nil
 }
 
-func (s *Store) heldOn(ctx context.Context, asOf decimal.Date, filter domain.ValuationFilter) ([]held, error) {
-	rows, err := s.db.QueryxContext(ctx, heldSQL, asOf, filter.InstrumentID)
+func (s *Store) heldOn(ctx context.Context, date decimal.Date, filter domain.ValuationFilter) ([]held, error) {
+	rows, err := s.db.QueryxContext(ctx, heldSQL, date, filter.InstrumentID)
 	if err != nil {
 		return nil, fmt.Errorf("listing holdings: %w", err)
 	}
@@ -183,17 +183,17 @@ func (s *Store) heldOn(ctx context.Context, asOf decimal.Date, filter domain.Val
 
 // books are the source values of every holding on the date, by instrument id.
 type books struct {
-	asOf     time.Time
+	date     time.Time
 	marked   map[int]markedRow
 	reported map[int]reportedRow
 	accrual  map[int]accrualRow
 	filter   domain.ValuationFilter
 }
 
-func (s *Store) readBooks(ctx context.Context, asOf time.Time, filter domain.ValuationFilter) (books, error) {
-	result := books{asOf: asOf, filter: filter, marked: map[int]markedRow{}, reported: map[int]reportedRow{}}
+func (s *Store) readBooks(ctx context.Context, date time.Time, filter domain.ValuationFilter) (books, error) {
+	result := books{date: date, filter: filter, marked: map[int]markedRow{}, reported: map[int]reportedRow{}}
 
-	rows, err := s.db.QueryxContext(ctx, markedSQL, asOf, filter.InstrumentID)
+	rows, err := s.db.QueryxContext(ctx, markedSQL, date, filter.InstrumentID)
 	if err != nil {
 		return result, fmt.Errorf("valuing marked holdings: %w", err)
 	}
@@ -219,17 +219,17 @@ func (s *Store) readBooks(ctx context.Context, asOf time.Time, filter domain.Val
 		return result, fmt.Errorf("valuing marked holdings: %w", err)
 	}
 
-	if result.reported, err = s.reportedOn(ctx, asOf, filter.InstrumentID); err != nil {
+	if result.reported, err = s.reportedOn(ctx, date, filter.InstrumentID); err != nil {
 		return result, err
 	}
 
-	result.accrual, err = s.accrualOn(ctx, asOf, filter.InstrumentID)
+	result.accrual, err = s.accrualOn(ctx, date, filter.InstrumentID)
 
 	return result, err
 }
 
-func (s *Store) reportedOn(ctx context.Context, asOf time.Time, instrumentID *int) (map[int]reportedRow, error) {
-	rows, err := s.db.QueryxContext(ctx, reportedSQL, asOf, instrumentID)
+func (s *Store) reportedOn(ctx context.Context, date time.Time, instrumentID *int) (map[int]reportedRow, error) {
+	rows, err := s.db.QueryxContext(ctx, reportedSQL, date, instrumentID)
 	if err != nil {
 		return nil, fmt.Errorf("reading reported values: %w", err)
 	}
@@ -243,7 +243,7 @@ func (s *Store) reportedOn(ctx context.Context, asOf time.Time, instrumentID *in
 			row reportedRow
 		)
 
-		if err := rows.Scan(&id, &row.asOf, &row.gross, &row.market); err != nil {
+		if err := rows.Scan(&id, &row.date, &row.gross, &row.market); err != nil {
 			return nil, fmt.Errorf("scanning reported value: %w", err)
 		}
 
@@ -288,10 +288,10 @@ func (s *Store) valueManual(valuation *domain.Valuation, reported map[int]report
 
 	valuation.GrossValue = decimal.Decimal(row.gross)
 	valuation.MarketValue = decimal.Decimal(row.market.String)
-	valuation.ValueDate = row.asOf
-	valuation.CarriedForward = row.asOf.Before(valuation.Date)
+	valuation.ValueDate = row.date
+	valuation.CarriedForward = row.date.Before(valuation.Date)
 
-	if age := ageDays(valuation.Date, row.asOf); age > s.settings.StaleReportDays {
+	if age := ageDays(valuation.Date, row.date); age > s.settings.StaleReportDays {
 		valuation.Incomplete = append(valuation.Incomplete, fmt.Sprintf("the reported value is %d days old", age))
 	}
 }
@@ -326,13 +326,13 @@ func (s *Store) valueAccrual(ctx context.Context, valuation *domain.Valuation, a
 	// the curve the terms give on the day of the report, beside the figure the operator reported
 	instrumentID := valuation.InstrumentID
 
-	computed, err := s.accrualOn(ctx, report.asOf, &instrumentID)
+	computed, err := s.accrualOn(ctx, report.date, &instrumentID)
 	if err != nil {
 		return err
 	}
 
 	if at, found := computed[instrumentID]; found {
-		valuation.CurveCheck = &domain.CurveCheck{AsOf: report.asOf, Computed: decimal.Decimal(at.gross), Reported: decimal.Decimal(report.gross)}
+		valuation.CurveCheck = &domain.CurveCheck{Date: report.date, Computed: decimal.Decimal(at.gross), Reported: decimal.Decimal(report.gross)}
 	}
 
 	return nil
@@ -354,7 +354,7 @@ func (s *Store) RecordReportedValue(ctx context.Context, report domain.ReportedV
 		return err
 	}
 
-	if _, err := s.db.ExecContext(ctx, upsertReportSQL, report.InstrumentID, report.AsOf, report.GrossValue,
+	if _, err := s.db.ExecContext(ctx, upsertReportSQL, report.InstrumentID, report.Date, report.GrossValue,
 		report.MarketValue, report.Notes); err != nil {
 		if errors.Is(err, sql.ErrNoRows) {
 			return fmt.Errorf("%w: id %d", domain.ErrInstrumentNotFound, report.InstrumentID)
@@ -363,13 +363,13 @@ func (s *Store) RecordReportedValue(ctx context.Context, report domain.ReportedV
 		return fmt.Errorf("recording reported value: %w", err)
 	}
 
-	slog.InfoContext(ctx, "reported value recorded", "instrument_id", report.InstrumentID, "as_of", report.AsOf.Format(time.DateOnly))
+	slog.InfoContext(ctx, "reported value recorded", "instrument_id", report.InstrumentID, "as_of", report.Date.Format(time.DateOnly))
 
 	return nil
 }
 
-func ageDays(asOf, valueDate time.Time) int {
-	return int(asOf.Sub(valueDate).Hours() / 24)
+func ageDays(date, valueDate time.Time) int {
+	return int(date.Sub(valueDate).Hours() / 24)
 }
 
 func minTime(a, b time.Time) time.Time {

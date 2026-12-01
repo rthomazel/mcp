@@ -25,7 +25,7 @@ The value of one holding on a date.
 
 ## CurveCheck
 
-1. AsOf Date, the date of the report
+1. Date Date, the date of the report
 2. Computed Decimal, the value from the contract terms on that date
 3. Reported Decimal, the curve figure the operator reported
 
@@ -36,7 +36,7 @@ The value of one holding on a date.
 ## ReportedValue
 
 1. InstrumentID int
-2. AsOf Date
+2. Date Date
 3. GrossValue Decimal, the curve value of a credit security or the reported value of a manual holding; a debt is entered positive
 4. MarketValue Decimal, for credit securities, empty for none
 5. EnteredAt Time
@@ -44,7 +44,7 @@ The value of one holding on a date.
 
 ## ValuationStore
 
-The persistence interface of the valuation, implemented by internal/storage/postgres: GetValuations(ctx, asOf, filter) ([]Valuation, error) and RecordReportedValue(ctx, report) error; their behavior is in the storage model.
+The persistence interface of the valuation, implemented by internal/storage/postgres: GetValuations(ctx, date, filter) ([]Valuation, error) and RecordReportedValue(ctx, report) error; their behavior is in the storage model.
 
 # Functions
 
