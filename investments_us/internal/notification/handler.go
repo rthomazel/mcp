@@ -7,8 +7,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/rthomazel/mcp/pkg/fileloader"
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/fileloader"
 )
 
 const (

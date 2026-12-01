@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/rthomazel/mcp/pkg/fileloader"
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/fileloader"
 )
 
 // Monitor judges a condition on the current state and records an event when

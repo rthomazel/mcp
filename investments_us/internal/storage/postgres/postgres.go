@@ -1,28 +1,14 @@
 package postgres
 
 import (
-	"context"
 	"database/sql"
-	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
-)
-
-const (
-	pingAttempts = 5
-	pingBackoff  = 10 * time.Second
-
-	postgresUniqueViolation     = "23505"
-	postgresForeignKeyViolation = "23503"
-	postgresCheckViolation      = "23514"
+	"github.com/rthomazel/mcp/pkg/pgdb"
 )
 
 var (
@@ -85,26 +71,9 @@ type Settings struct {
 
 // Open connects to the database and returns the stores and a cleanup function.
 func Open(dsn string, settings Settings) (*Stores, func() error, error) {
-	connConfig, err := pgx.ParseConfig(dsn)
+	handle, err := pgdb.Open(dsn)
 	if err != nil {
-		return nil, nil, fmt.Errorf("parsing dsn: %w", err)
-	}
-
-	handle := sqlx.NewDb(stdlib.OpenDB(*connConfig), "pgx")
-
-	for attempt := range pingAttempts {
-		if err = handle.PingContext(context.Background()); err == nil {
-			break
-		}
-
-		if attempt == pingAttempts-1 {
-			_ = handle.Close()
-
-			return nil, nil, fmt.Errorf("pinging database after %d attempts: %w", pingAttempts, err)
-		}
-
-		slog.Warn("ping failed, retrying", "attempt", attempt+1, "backoff", pingBackoff, "err", err)
-		time.Sleep(pingBackoff)
+		return nil, nil, err
 	}
 
 	location, err := time.LoadLocation(settings.MarketTimezone)
@@ -130,20 +99,8 @@ func (s *Store) DB() *sql.DB {
 	return s.db.DB
 }
 
-func isUniqueViolation(err error) bool {
-	return hasSQLState(err, postgresUniqueViolation)
-}
+func isUniqueViolation(err error) bool { return pgdb.IsUniqueViolation(err) }
 
-func isForeignKeyViolation(err error) bool {
-	return hasSQLState(err, postgresForeignKeyViolation)
-}
+func isForeignKeyViolation(err error) bool { return pgdb.IsForeignKeyViolation(err) }
 
-func isCheckViolation(err error) bool {
-	return hasSQLState(err, postgresCheckViolation)
-}
-
-func hasSQLState(err error, code string) bool {
-	var pgErr *pgconn.PgError
-
-	return errors.As(err, &pgErr) && pgErr.Code == code
-}
+func isCheckViolation(err error) bool { return pgdb.IsCheckViolation(err) }

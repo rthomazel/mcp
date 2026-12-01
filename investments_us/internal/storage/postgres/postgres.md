@@ -1,11 +1,5 @@
 # Constants
 
-pingAttempts = 5.
-pingBackoff = 10 seconds, the database may not be reachable immediately on startup.
-postgresUniqueViolation = "23505".
-postgresForeignKeyViolation = "23503".
-postgresCheckViolation = "23514".
-
 # Types
 
 ## Settings
@@ -54,24 +48,18 @@ Return the stores as the domain bundle the tool handlers take.
 
 ## Open(dsn string, settings Settings) (*Stores, func() error, error)
 
-1. Parse the DSN with pgx.
-2. Open a database/sql handle over the pgx stdlib connector and wrap it with sqlx.
-3. Ping, retrying up to pingAttempts with pingBackoff between attempts.
-4. Load settings.MarketTimezone.
-5. Set the clock to the real one.
-6. Build the Store and the narrower stores over it, and return them as Stores with a cleanup function that closes the handle.
+1. Open the connection with pgdb.Open, which parses the DSN and pings with retries.
+2. Load settings.MarketTimezone.
+3. Set the clock to the real one.
+4. Build the Store and the narrower stores over it, and return them as Stores with a cleanup function that closes the handle.
 
 #### Errors
 
-- **1.** if parsing fails, return the wrapped error.
+- **1.** if opening fails, return its error.
 
 ---
 
-- **3.** if the last attempt fails, close the handle and return the wrapped error naming the attempt count.
-
----
-
-- **4.** if the zone cannot be loaded, close the handle and return the wrapped error. Startup fails rather than failing on the first valuation.
+- **2.** if the zone cannot be loaded, close the handle and return the wrapped error. Startup fails rather than failing on the first valuation.
 
 Zone data is embedded in the binary by the time/tzdata import in main, so loading never depends on the host or the runtime image having tzdata installed.
 
@@ -81,12 +69,12 @@ Return the underlying database/sql handle, used by the migration runner so it co
 
 ## isUniqueViolation(err error) bool
 
-Report whether err is a Postgres error with SQLSTATE postgresUniqueViolation.
+Return pgdb.IsUniqueViolation(err).
 
 ## isForeignKeyViolation(err error) bool
 
-Report whether err is a Postgres error with SQLSTATE postgresForeignKeyViolation.
+Return pgdb.IsForeignKeyViolation(err).
 
 ## isCheckViolation(err error) bool
 
-Report whether err is a Postgres error with SQLSTATE postgresCheckViolation.
+Return pgdb.IsCheckViolation(err).
