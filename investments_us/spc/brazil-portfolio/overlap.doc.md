@@ -133,9 +133,10 @@ Two practical constraints the first extraction has to answer:
 
 - **Builds.** Each server's image is built with its own directory as the Docker context, and its
   workflows watch only that directory. A shared module outside it is not in the build, and a change
-  to it does not run the servers' checks. Building from the repository root, or tagging the shared
-  module like the servers' releases and importing the tagged version, are the two ways. The release workflows,
-  the dependency update list and the checks name each module and need the shared one added.
+  to it does not run the servers' checks. Decided: build from the repository root, with a dockerignore
+  per server, and have each server require the shared module and replace it with the local directory.
+  The release workflows, the checks and the dependency update list name each module and need the
+  shared one added.
 - **Other servers.** bench, keys and postgres repeat the same skeleton. Logging the version at
   startup took the same edit in four places, which is the cost of not sharing it. They are not
   part of this work, but the skeleton package should fit them.
@@ -168,10 +169,8 @@ note, which is what this describes.
   schema allows either, the tax result differs.
 - Whether a fund appears in the pension plan as its own holding or only through the plan's value.
 - How the come-cotas event is entered, by the operator or derived from the quota history, as in the spec.
-- Where the DDL of the tables the shared plumbing owns lives: a copy in each server's migrations, as
-  the draft has for the outbox, or migrations that the shared module provides and each server runs.
-- How the shared module is released: a path of its own with tags like the servers, or only built
-  from the repository root.
+- Decided: the DDL of the tables the shared code owns is copied in each server's migrations, as the
+  draft has for the outbox. The shared module provides code only.
 
 ## Refs
 

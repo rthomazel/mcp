@@ -75,11 +75,11 @@ through the tools. Stages 5 to 9 then add each valuation method behind that same
 
 - Which packages are extracted: proposed in the overlap study (2026-12-01-brazil-overlap-study),
   confirmed as the first stage's scope when it starts.
-- How the tables that shared plumbing owns, the outbox and the updates log, are created in each
-  server's database: a copy of the migration in each server, or migrations the shared module
-  provides.
-- How the shared module is built and released from a repository whose servers each build their
-  own image from their own directory.
+- Decided: the tables that shared code owns, the outbox and the updates log, are created by a copy
+  of the migration in each server. The shared module provides code only.
+- Decided: images are built from the repository root, with a dockerignore per server so a build
+  holds only that server and the shared module. Servers require the shared module and replace it
+  with the local directory, so no release of the shared module is needed.
 - Whether the release and package names change with the rename, and how the deployment that
   pulls them follows.
 - Whether the terms of each class live in typed tables or one flexible column. The

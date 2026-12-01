@@ -302,6 +302,9 @@ corporate bond marked above accrual.
   starts on shared plumbing instead of a copy. Top level directories hold servers, the shared module holds
   flat, descriptively named packages. There is no wrapper server over both; the agent reads
   each server and summarizes.
+- Every server's image is built from the repository root, so the shared module is part of each build.
+  Sharing is of code only: each server keeps its own migrations, including a copy of the tables the
+  shared code reads and writes, such as the outbox and the updates log.
 - The notification outbox and the monitors work as in the US server: the same event model, retry
   policy, notification channels and monitors configuration. What the Brazil monitors judge is
   their own, over BRL data, and their messages are written in reais.
