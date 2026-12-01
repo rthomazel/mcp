@@ -17,6 +17,10 @@ with the US schema and the US models. The draft was applied to PostgreSQL 16 and
 exercised with a small scenario and with inserts that must be rejected; that shows the schema is
 coherent, not that the model is right. Nothing here is code, and the shared module is not built.
 
+All the US models were read for the boundary below, not only the schema. Decided since the first
+draft: the notification outbox and the monitors are wanted and are expected to match the US ones, and
+the shared plumbing is extracted before the Brazil server is built.
+
 ## Method
 
 The classification came first: listed instrument, bank fixed income, credit security, investment
@@ -30,6 +34,12 @@ table looks copied and the spec does not call for it.
 ### Identical in shape
 
 - **Updates log.** Same columns and idempotency marker. The data type list gains rates.
+- **Events outbox,** with its retry, backoff, expiry and retention policy and its once per subject
+  rule. The table is in the Brazil draft as the US one, without the type format check.
+- **Notifications:** the channels (Telegram and a stub), the versioned notifications file and the
+  handler that routes an event to its channels.
+- **Monitors framework:** the monitor contract, the daily task that reads the monitors file on every
+  run, the settings accessors, durations, direction and the spacing between announcements.
 - **Conventions.** Exact decimals, timestamped migrations, an append-only ledger corrected
   administratively, snapshots preserved as written and never recalculated implicitly,
   all-or-nothing snapshot dates.
@@ -70,26 +80,65 @@ names and does not reject others.
 
 - **Cash ledger and cash snapshots.** Cash at a bank is an accrual holding here, so a separate cash
   ledger would count it twice.
-- **Events outbox, monitors and notifications.** The Brazil spec does not ask for them. If it does
-  later, the outbox table is expected to be copied as it is.
+
+### Same plumbing, different content
+
+The outbox and the monitors carry over, but only their machinery. The US monitors ask questions of
+USD data, such as drawdown from a peak, a move over a window and a band of allocation, through queries
+written for the US tables. The Brazil monitors can ask the same questions, in the same words, but
+their queries run over gross values, lots and rates, so the monitor classes and their SQL are
+written again. The same holds for messages: the renderers format dollars, and the Brazil ones format
+reais.
 
 ## Proposed boundary
 
-Candidates for the shared module, to be confirmed when stage 2 reads the Go of the US server. Only
-the decimal and scheduler models were read for this study; the rest comes from the package layout and
-the US constitution:
+From a read of every US model. Shared means one copy that both servers import; separate means each
+server has its own.
 
-- the decimal type, which is exact text with no arithmetic in Go, and the input errors;
-- the scheduler and its clock times, whose models describe nothing specific to the US portfolio;
-- the file loader with live reload and last valid fallback, which the tax configuration needs;
-- the migration runner and the server skeleton: logging, version, stdio and the container wrapper.
+| Unit | Verdict | Note |
+| --- | --- | --- |
+| Decimal and Date types, parsing and comparison | shared | exact text, no arithmetic in Go |
+| Input errors, rate limited, event errors | shared | the errors file mixes these with portfolio errors, so it is split |
+| Duration with its units | shared | monitor settings and windows |
+| Scheduler and clock times | shared | nothing in it is specific to a portfolio |
+| File loader with live reload and last valid fallback | shared | notifications and monitors files |
+| Event, draft, outcome, policy, handler and source contracts | shared | the portfolio event names and payloads stay with each server |
+| Event store and its SQL | shared | owns the events table |
+| Events worker | shared | |
+| Update record and its store | shared | with the data type a plain string, so each server names its own; the US table then drops its data type list check |
+| Notification channels, config and handler source | shared | the renderers stay with each server |
+| Monitor framework: contract, task, config, settings, direction, spacing | shared | the individual monitors stay |
+| Postgres core: open with ping retries, transactions, violation checks, migration runner | shared | the US settings in the store core stay |
+| Tool helpers: required text, dates, timestamps, JSON results, failures, timeouts | shared | with the remove event and list updates tools, which use only the events and updates stores; to confirm against the code |
+| Server skeleton: logging, version, stdio | shared | the wiring in main stays |
+| Instruments, ledger, positions, prices, snapshots, history, status, cash | separate | same vocabulary, different behavior |
+| Valuation, tax, allocation queries and the other monitor queries | separate | |
+| Individual monitors and their parameters | separate | same shape, different questions |
+| Notification renderers and money formatting | separate | dollars and reais |
+| Providers | separate | Tiingo, and brapi, the central bank and CVM |
+| Configuration struct | separate | the environment reading pattern is the same |
 
-Stay separate: the instrument, ledger, price and snapshot stores and their SQL, valuation, tax and the
-provider clients. They share vocabulary, not behavior, and extracting them would hide the
-differences the Brazil spec depends on.
+Undecided, to settle with the monitors: the shapes of drawdown, high state and value points are
+identical in meaning in both servers and could be shared.
 
-The updates domain and store are close to identical and could be shared, but only the Brazil data type
-list differs from the US one, so that is left to stage 2 to decide.
+## Plumbing first
+
+The plan now extracts the shared packages before the Brazil server is built, one reviewed change per
+package in dependency order, with the US tests proving nothing changed. Starting points: decimal,
+errors and duration; then the scheduler and the file loader; then the outbox with its worker and
+store; then notifications, the monitor framework and the update log; then the postgres core and the
+tool helpers.
+
+Two practical constraints the first extraction has to answer:
+
+- **Builds.** Each server's image is built with its own directory as the Docker context, and its
+  workflows watch only that directory. A shared module outside it is not in the build, and a change
+  to it does not run the servers' checks. Building from the repository root, or tagging the shared
+  module like the servers' releases and importing the tagged version, are the two ways. The release workflows,
+  the dependency update list and the checks name each module and need the shared one added.
+- **Other servers.** bench, keys and postgres repeat the same skeleton. Logging the version at
+  startup took the same edit in four places, which is the cost of not sharing it. They are not
+  part of this work, but the skeleton package should fit them.
 
 ## Decisions in the draft
 
@@ -119,6 +168,10 @@ note, which is what this describes.
   schema allows either, the tax result differs.
 - Whether a fund appears in the pension plan as its own holding or only through the plan's value.
 - How the come-cotas event is entered, by the operator or derived from the quota history, as in the spec.
+- Where the DDL of the tables the shared plumbing owns lives: a copy in each server's migrations, as
+  the draft has for the outbox, or migrations that the shared module provides and each server runs.
+- How the shared module is released: a path of its own with tags like the servers, or only built
+  from the repository root.
 
 ## Refs
 

@@ -237,3 +237,33 @@ CREATE TABLE updates (
 CREATE INDEX updates_completed_snapshots
     ON updates (date_from, date_to)
     WHERE data_type = 'snapshots' AND status = 'completed';
+
+-- Outbox of events, the same as the US server's. See investments_us/spc/notifications/spec.md.
+--
+-- A row stays pending until processed_at or given_up_at is set. handled_by names the
+-- handlers that already succeeded, so a retry skips them. The type format and the
+-- subject are validated by the application.
+CREATE TABLE events (
+    id            BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    type          TEXT        NOT NULL,
+    subject       TEXT,
+    data          JSONB       NOT NULL DEFAULT '{}',
+    failures      INTEGER     NOT NULL DEFAULT 0,
+    backoff_until TIMESTAMPTZ,
+    created_at    TIMESTAMPTZ NOT NULL DEFAULT now(),
+    expired_at    TIMESTAMPTZ NOT NULL,
+    processed_at  TIMESTAMPTZ,
+    given_up_at   TIMESTAMPTZ,
+    handled_by    JSONB       NOT NULL DEFAULT '[]',
+    CONSTRAINT events_data CHECK (jsonb_typeof(data) = 'object'),
+    CONSTRAINT events_failures CHECK (failures >= 0)
+);
+
+-- Backs the due events query: only events still in play.
+CREATE INDEX events_pending ON events (created_at, id)
+    WHERE processed_at IS NULL AND given_up_at IS NULL;
+
+-- One event per type and subject, which makes recording atomic and a monitor announce
+-- each subject once.
+CREATE UNIQUE INDEX events_type_subject ON events (type, subject)
+    WHERE subject IS NOT NULL;

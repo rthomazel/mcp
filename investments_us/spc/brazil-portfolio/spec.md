@@ -5,7 +5,7 @@ summary: Separate BRL portfolio server for a fragmented Brazilian portfolio, wit
 author: Thom
 created: 2026-11-29
 agents: claude
-updated: 2026-11-29
+updated: 2026-12-01
 ---
 
 # Brazil portfolio
@@ -33,7 +33,7 @@ Included:
 
 - A separate server with its own database, BRL only, built with the same design elements as
   the USD one: ledger of events, daily snapshots, updates log, provider boundary,
-  ingestion job, access through LiteLLM.
+  ingestion job, notification outbox with scheduled monitors, access through LiteLLM.
 - Three valuation methods, chosen per holding: marked price, accrual against a rate index,
   and manually reported value.
 - Tax computed from the purchase date and the product's rules.
@@ -298,10 +298,13 @@ corporate bond marked above accrual.
   position line subtracts them, so the gross assets stay visible.
 - Two servers, one per taxing country, and no shared storage: the existing server is renamed
   to the US server and the new one is the Brazil server. Code common to both is extracted into
-  a shared module, the aggregator for shared packages, only after the Brazil server has shown
-  where the duplication is real. Top level directories hold servers, the shared module holds
+  a shared module, the aggregator for shared packages, before the Brazil server is built, so it
+  starts on shared plumbing instead of a copy. Top level directories hold servers, the shared module holds
   flat, descriptively named packages. There is no wrapper server over both; the agent reads
   each server and summarizes.
+- The notification outbox and the monitors work as in the US server: the same event model, retry
+  policy, notification channels and monitors configuration. What the Brazil monitors judge is
+  their own, over BRL data, and their messages are written in reais.
 - The rename of the existing server, including its released package, is its own change made
   before any Brazil code, and is kept out of the documentation change that carries this spec.
 - The Brazil server is useful alone: the combined view comes after it, as a later read only
