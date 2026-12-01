@@ -1,7 +1,8 @@
-package monitor
+package monitors
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -10,7 +11,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
-	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/scheduler"
 )
 
 // stubMonitor counts its runs and keeps the params it was given.
@@ -39,9 +40,9 @@ func writeMonitorsFile(t *testing.T, content string) string {
 
 func TestTaskIsScheduledAtTheMonitorTime(t *testing.T) {
 	monitor := &stubMonitor{}
-	task := Task(monitor, domain.ClockTime{Hour: 8}, time.Minute, NewConfigLoader("", []Monitor{monitor}))
+	task := Task(monitor, scheduler.ClockTime{Hour: 8}, time.Minute, NewConfigLoader("", []Monitor{monitor}))
 
-	assert.Equal(t, []domain.ClockTime{{Hour: 8}}, task.At)
+	assert.Equal(t, []scheduler.ClockTime{{Hour: 8}}, task.At)
 	assert.Equal(t, time.Minute, task.Timeout)
 	assert.Contains(t, task.Name, "stub.monitor")
 }
@@ -65,7 +66,7 @@ func TestTaskRunsTheMonitorOnlyWhenEnabled(t *testing.T) {
 			path = writeMonitorsFile(t, tc.file)
 		}
 
-		task := Task(monitor, domain.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
+		task := Task(monitor, scheduler.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
 
 		require.NoError(t, task.Run(context.Background()), name)
 		assert.Equal(t, tc.runs, monitor.runs, name)
@@ -75,7 +76,7 @@ func TestTaskRunsTheMonitorOnlyWhenEnabled(t *testing.T) {
 func TestTaskPassesTheEntrySettings(t *testing.T) {
 	monitor := &stubMonitor{}
 	path := writeMonitorsFile(t, "version: 1\nmonitors:\n  stub.monitor:\n    disabled: false\n    increment_pct: \"3\"\n    count: 5")
-	task := Task(monitor, domain.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
+	task := Task(monitor, scheduler.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
 
 	require.NoError(t, task.Run(context.Background()))
 	assert.Equal(t, Params{"increment_pct": "3", "count": 5}, monitor.params)
@@ -84,7 +85,7 @@ func TestTaskPassesTheEntrySettings(t *testing.T) {
 func TestTaskReenablingKeepsTheSettings(t *testing.T) {
 	monitor := &stubMonitor{}
 	path := writeMonitorsFile(t, "version: 1\nmonitors:\n  stub.monitor:\n    disabled: true\n    increment_pct: \"3\"")
-	task := Task(monitor, domain.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
+	task := Task(monitor, scheduler.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
 
 	require.NoError(t, task.Run(context.Background()))
 	assert.Zero(t, monitor.runs)
@@ -98,7 +99,7 @@ func TestTaskReenablingKeepsTheSettings(t *testing.T) {
 func TestTaskFailsOnAnInvalidFileWithoutAnEarlierValidOne(t *testing.T) {
 	monitor := &stubMonitor{}
 	path := writeMonitorsFile(t, "version: 9")
-	task := Task(monitor, domain.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
+	task := Task(monitor, scheduler.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
 
 	assert.Error(t, task.Run(context.Background()))
 	assert.Zero(t, monitor.runs)
@@ -107,39 +108,12 @@ func TestTaskFailsOnAnInvalidFileWithoutAnEarlierValidOne(t *testing.T) {
 func TestTaskKeepsTheLastValidFileWhenAnEditBreaksIt(t *testing.T) {
 	monitor := &stubMonitor{}
 	path := writeMonitorsFile(t, "version: 1\nmonitors:\n  stub.monitor: {}")
-	task := Task(monitor, domain.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
+	task := Task(monitor, scheduler.ClockTime{Hour: 8}, time.Minute, NewConfigLoader(path, []Monitor{monitor}))
 
 	require.NoError(t, task.Run(context.Background()))
 	require.NoError(t, os.WriteFile(path, []byte("version: 1\nmonitors:\n  stub.monitor: {}\n  nope: {}"), 0o600))
 	require.NoError(t, task.Run(context.Background()))
 	assert.Equal(t, 2, monitor.runs)
-}
-
-func TestConfigRejects(t *testing.T) {
-	monitors := []Monitor{newMonitor(&fakeStore{}), NewPortfolioDrawdown(&fakeStore{}, &fakeStore{})}
-
-	for name, content := range map[string]string{
-		"wrong version":         "version: 2\nmonitors: {}",
-		"missing version":       "monitors: {}",
-		"unknown top-level":     "version: 1\nmonitor: {}",
-		"unknown monitor":       "version: 1\nmonitors:\n  nope: {}",
-		"unknown, disabled":     "version: 1\nmonitors:\n  nope:\n    disabled: true",
-		"disabled not boolean":  "version: 1\nmonitors:\n  snapshot.incomplete:\n    disabled: yes please",
-		"disabled misspelled":   "version: 1\nmonitors:\n  snapshot.incomplete:\n    disabled: 1",
-		"repeated key":          "version: 1\nmonitors:\n  snapshot.incomplete: {}\n  snapshot.incomplete: {}",
-		"disabled quoted":       "version: 1\nmonitors:\n  snapshot.incomplete:\n    disabled: \"true\"",
-		"nested setting":        "version: 1\nmonitors:\n  portfolio.drawdown:\n    increment_pct: [3]",
-		"settings it rejects":   "version: 1\nmonitors:\n  snapshot.incomplete:\n    extra: \"1\"",
-		"missing increment":     "version: 1\nmonitors:\n  portfolio.drawdown: {}",
-		"zero increment":        "version: 1\nmonitors:\n  portfolio.drawdown:\n    increment_pct: \"0\"",
-		"negative increment":    "version: 1\nmonitors:\n  portfolio.drawdown:\n    increment_pct: \"-3\"",
-		"increment not number":  "version: 1\nmonitors:\n  portfolio.drawdown:\n    increment_pct: three",
-		"invalid when disabled": "version: 1\nmonitors:\n  portfolio.drawdown:\n    disabled: true\n    increment_pct: \"0\"",
-		"unknown setting":       "version: 1\nmonitors:\n  portfolio.drawdown:\n    increment_pct: \"3\"\n    other: \"1\"",
-	} {
-		_, err := NewConfigLoader(writeMonitorsFile(t, content), monitors).Current()
-		assert.Error(t, err, name)
-	}
 }
 
 func TestConfigKeepsStructuredSettings(t *testing.T) {
@@ -155,22 +129,42 @@ func TestConfigKeepsStructuredSettings(t *testing.T) {
 	}, cfg.Monitors["stub.monitor"].Params)
 }
 
-func TestConfigAcceptsAValidFile(t *testing.T) {
-	monitors := []Monitor{newMonitor(&fakeStore{}), NewPortfolioDrawdown(&fakeStore{}, &fakeStore{})}
-	path := writeMonitorsFile(t, `
-version: 1
-monitors:
-  snapshot.incomplete:
-  portfolio.drawdown:
-    disabled: true
-    increment_pct: "3"
-`)
+// strictMonitor accepts only a positive-looking amount setting, like a real monitor validating its settings.
+type strictMonitor struct{ stubMonitor }
 
-	cfg, err := NewConfigLoader(path, monitors).Current()
+func (m *strictMonitor) Name() string { return "strict.monitor" }
 
-	require.NoError(t, err)
-	assert.Equal(t, map[string]Entry{
-		"snapshot.incomplete": {},
-		"portfolio.drawdown":  {Disabled: true, Params: Params{"increment_pct": "3"}},
-	}, cfg.Monitors)
+func (m *strictMonitor) ValidateParams(params Params) error {
+	if err := params.Unknown("amount"); err != nil {
+		return err
+	}
+
+	if _, ok, err := params.Decimal("amount"); err != nil || !ok {
+		return errors.Join(err, errors.New("amount is required"))
+	}
+
+	return nil
+}
+
+func TestConfigRejects(t *testing.T) {
+	monitors := []Monitor{&stubMonitor{}, &strictMonitor{}}
+
+	for name, content := range map[string]string{
+		"wrong version":         "version: 2\nmonitors: {}",
+		"missing version":       "monitors: {}",
+		"unknown top-level":     "version: 1\nmonitor: {}",
+		"unknown monitor":       "version: 1\nmonitors:\n  nope: {}",
+		"unknown, disabled":     "version: 1\nmonitors:\n  nope:\n    disabled: true",
+		"disabled not boolean":  "version: 1\nmonitors:\n  stub.monitor:\n    disabled: yes please",
+		"disabled misspelled":   "version: 1\nmonitors:\n  stub.monitor:\n    disabled: 1",
+		"repeated key":          "version: 1\nmonitors:\n  stub.monitor: {}\n  stub.monitor: {}",
+		"disabled quoted":       "version: 1\nmonitors:\n  stub.monitor:\n    disabled: \"true\"",
+		"missing amount":        "version: 1\nmonitors:\n  strict.monitor: {}",
+		"amount not number":     "version: 1\nmonitors:\n  strict.monitor:\n    amount: three",
+		"invalid when disabled": "version: 1\nmonitors:\n  strict.monitor:\n    disabled: true\n    amount: nope",
+		"unknown setting":       "version: 1\nmonitors:\n  strict.monitor:\n    amount: \"3\"\n    other: \"1\"",
+	} {
+		_, err := NewConfigLoader(writeMonitorsFile(t, content), monitors).Current()
+		assert.Error(t, err, name)
+	}
 }

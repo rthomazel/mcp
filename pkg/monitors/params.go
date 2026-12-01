@@ -1,4 +1,4 @@
-package monitor
+package monitors
 
 import (
 	"fmt"
@@ -6,7 +6,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/decimal"
 	"github.com/rthomazel/mcp/pkg/duration"
 )
 
@@ -52,18 +52,18 @@ func (p Params) Text(key string) (text string, ok bool, err error) {
 }
 
 // Decimal reads a setting written as quoted text and parses it as a decimal.
-func (p Params) Decimal(key string) (domain.Decimal, bool, error) {
+func (p Params) Decimal(key string) (decimal.Decimal, bool, error) {
 	text, ok, err := p.Text(key)
 	if err != nil || !ok {
 		return "", ok, err
 	}
 
-	decimal, err := domain.ParseDecimal(text)
+	parsed, err := decimal.Parse(text)
 	if err != nil {
 		return "", true, fmt.Errorf("setting %q: %w", key, err)
 	}
 
-	return decimal, true, nil
+	return parsed, true, nil
 }
 
 // Duration reads a setting written as a duration with a unit. A YAML number is

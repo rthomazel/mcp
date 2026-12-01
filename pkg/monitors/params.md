@@ -25,7 +25,7 @@ Return the setting when it is text. Any other kind is an error.
 
 ## Params.Decimal(key string) (Decimal, bool, error)
 
-Read the setting with Text, then parse it with domain.ParseDecimal. A number written without quotes is an error, since it would pass through floating point.
+Read the setting with Text, then parse it with decimal.Parse. A number written without quotes is an error, since it would pass through floating point.
 
 ## Params.Duration(key string) (duration.Duration, bool, error)
 

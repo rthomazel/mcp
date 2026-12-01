@@ -112,9 +112,9 @@ func (m *PortfolioMovement) record(ctx context.Context, settings movementSetting
 // sideReached is the watched side the movement reached, empty when none.
 func (s movementSettings) sideReached(movement *domain.MarketMovement) direction {
 	switch {
-	case movement.AtLeastUp && s.direction.watches(directionUp):
+	case movement.AtLeastUp && s.direction.Watches(directionUp):
 		return directionUp
-	case movement.AtLeastDown && s.direction.watches(directionDown):
+	case movement.AtLeastDown && s.direction.Watches(directionDown):
 		return directionDown
 	default:
 		return ""

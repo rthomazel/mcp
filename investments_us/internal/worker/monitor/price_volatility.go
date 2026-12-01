@@ -138,9 +138,9 @@ func (m *PriceVolatility) judge(ctx context.Context, settings volatilitySettings
 // sideReached is the watched side the move reached, empty when none.
 func (e volatilityEntry) sideReached(result *domain.PriceVolatility) direction {
 	switch {
-	case result.AtLeastUp && e.direction.watches(directionUp):
+	case result.AtLeastUp && e.direction.Watches(directionUp):
 		return directionUp
-	case result.AtLeastDown && e.direction.watches(directionDown):
+	case result.AtLeastDown && e.direction.Watches(directionDown):
 		return directionDown
 	default:
 		return ""
