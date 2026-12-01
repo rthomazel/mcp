@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## [0.6.3](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.6.3) build: shared pkg module
 
 ### build
 
