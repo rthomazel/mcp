@@ -4,6 +4,8 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/rthomazel/mcp/pkg/scheduler"
 )
 
 func TestLoad(t *testing.T) {
@@ -20,7 +22,13 @@ func TestLoad(t *testing.T) {
 
 		cfg, err := Load()
 		require.NoError(t, err)
-		require.Equal(t, Config{DSN: "postgres://x", MarketTimezone: "America/Sao_Paulo"}, *cfg)
+		want := Defaults()
+		want.DSN = "postgres://x"
+		require.Equal(t, want, *cfg)
+		require.Equal(t, []scheduler.ClockTime{{Hour: 8}}, cfg.RatesRunTimes)
+		require.Equal(t, "2018-01-01", cfg.RatesHistoryStart.Format("2006-01-02"))
+		require.Equal(t, 5, cfg.StalePriceDays)
+		require.Equal(t, 10, cfg.StaleReportDays)
 	})
 
 	t.Run("overrides the timezone", func(t *testing.T) {
@@ -39,4 +47,37 @@ func TestLoad(t *testing.T) {
 		_, err := Load()
 		require.ErrorContains(t, err, "MARKET_TIMEZONE")
 	})
+}
+
+func TestLoadRates(t *testing.T) {
+	t.Setenv("DSN", "postgres://x")
+	t.Setenv("MARKET_TIMEZONE", "")
+
+	t.Run("overrides", func(t *testing.T) {
+		t.Setenv("RATES_RUN_TIMES", "07:30,19:00")
+		t.Setenv("RATES_HISTORY_START", "2022-05-01")
+		t.Setenv("STALE_PRICE_DAYS", "3")
+		t.Setenv("STALE_REPORT_DAYS", "14")
+
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.Equal(t, []scheduler.ClockTime{{Hour: 7, Minute: 30}, {Hour: 19}}, cfg.RatesRunTimes)
+		require.Equal(t, "2022-05-01", cfg.RatesHistoryStart.Format("2006-01-02"))
+		require.Equal(t, 3, cfg.StalePriceDays)
+		require.Equal(t, 14, cfg.StaleReportDays)
+	})
+
+	for name, env := range map[string][2]string{
+		"bad run times":     {"RATES_RUN_TIMES", "8am"},
+		"bad history start": {"RATES_HISTORY_START", "01/05/2022"},
+		"bad stale days":    {"STALE_PRICE_DAYS", "x"},
+		"zero stale days":   {"STALE_REPORT_DAYS", "0"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(env[0], env[1])
+
+			_, err := Load()
+			require.ErrorContains(t, err, env[0])
+		})
+	}
 }

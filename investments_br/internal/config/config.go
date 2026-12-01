@@ -4,7 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 	"time"
+
+	"github.com/rthomazel/mcp/pkg/decimal"
+	"github.com/rthomazel/mcp/pkg/scheduler"
 )
 
 // Config is the server configuration. Every tunable has a default, so only the
@@ -13,11 +17,25 @@ type Config struct {
 	DSN string
 	// MarketTimezone is the IANA zone of the B3 trading day, used to name today's date.
 	MarketTimezone string
+	// RatesRunTimes are the times of day the rates job runs, ascending, in the market timezone.
+	RatesRunTimes []scheduler.ClockTime
+	// RatesHistoryStart is the first date of rate history loaded.
+	RatesHistoryStart decimal.Date
+	// StalePriceDays is the age in days of a price or quota past which a value is flagged.
+	StalePriceDays int
+	// StaleReportDays is the age in days of a reported value past which a value is flagged.
+	StaleReportDays int
 }
 
 // Defaults returns the configuration with every default and no required value.
 func Defaults() Config {
-	return Config{MarketTimezone: "America/Sao_Paulo"}
+	return Config{
+		MarketTimezone:    "America/Sao_Paulo",
+		RatesRunTimes:     []scheduler.ClockTime{{Hour: 8}},
+		RatesHistoryStart: time.Date(2018, time.January, 1, 0, 0, 0, 0, time.UTC),
+		StalePriceDays:    5,
+		StaleReportDays:   10,
+	}
 }
 
 // Load reads the configuration from * environment variables.
@@ -37,5 +55,59 @@ func Load() (*Config, error) {
 		return nil, fmt.Errorf("loading MARKET_TIMEZONE %q: %w", cfg.MarketTimezone, err)
 	}
 
+	if err := readRates(&cfg); err != nil {
+		return nil, err
+	}
+
+	for name, field := range map[string]*int{"STALE_PRICE_DAYS": &cfg.StalePriceDays, "STALE_REPORT_DAYS": &cfg.StaleReportDays} {
+		if err := readPositiveInt(name, field); err != nil {
+			return nil, err
+		}
+	}
+
 	return &cfg, nil
+}
+
+// readRates overrides the rates run times and history start when their variables are set.
+func readRates(cfg *Config) error {
+	if v := os.Getenv("RATES_RUN_TIMES"); v != "" {
+		times, err := scheduler.ParseClockTimes(v)
+		if err != nil {
+			return fmt.Errorf("parsing RATES_RUN_TIMES: %w", err)
+		}
+
+		cfg.RatesRunTimes = times
+	}
+
+	if v := os.Getenv("RATES_HISTORY_START"); v != "" {
+		start, err := time.Parse(time.DateOnly, v)
+		if err != nil {
+			return fmt.Errorf("parsing RATES_HISTORY_START: %w", err)
+		}
+
+		cfg.RatesHistoryStart = start
+	}
+
+	return nil
+}
+
+// readPositiveInt overrides *field with the integer of at least 1 in the variable, when set.
+func readPositiveInt(name string, field *int) error {
+	v := os.Getenv(name)
+	if v == "" {
+		return nil
+	}
+
+	value, err := strconv.Atoi(v)
+	if err != nil {
+		return fmt.Errorf("parsing %s: %w", name, err)
+	}
+
+	if value < 1 {
+		return fmt.Errorf("%s must be at least 1, got %s", name, v)
+	}
+
+	*field = value
+
+	return nil
 }

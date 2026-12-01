@@ -1,0 +1,109 @@
+---
+id: 2026-12-01-brazil-valuation
+type: spec
+summary: Gross value of every Brazil holding on a date by marked price, accrual against an index or reported value, with the flags that keep an unreliable value from looking reliable.
+author: Thom
+created: 2026-12-01
+agents: claude
+---
+
+# Valuation
+
+## Description
+
+The value of each holding on a date, in reais, by the method of its instrument. Stage 6 of the plan
+2026-11-29-brazil-portfolio-plan, under the spec 2026-11-29-brazil-portfolio, on the core spec 2026-12-01-brazil-core
+and the rates spec 2026-12-01-brazil-rates. It values gross: tax and the net figure are stage 8. Calculations run
+in the database in exact numbers; Go carries and compares the figures as text.
+
+## Concepts
+
+**Held.** A holding is valued on a date when it has a lot opened on or before it.
+
+**Marked value.** The units held on the date times the latest price or quota on or before it. The units are the
+sum of the ledger's units up to that date. A holding whose units are all sold is worth zero, with no price needed.
+
+**Accrued value.** The sum over the lots of the principal grown from its opening date to the date, less every
+amortization, redemption, repayment and coupon grown from its own date. The principal is the cash that opened the
+lot. Cash paid out reduces the balance by its amount; the tax on it is a separate event and does not touch the value.
+Accrual stops at the due date: a later date has the value at the due date.
+
+**Growth.** Over the business days from a start, inclusive, to an end, exclusive: the money works from the first day,
+and the end day is not yet counted, so the value of a date rests on the last business day before it.
+
+- CDI and SELIC: each day's rate, as a percent per day, times the percent of the index of the terms, compounded
+  day by day, over the stored rates of those days.
+- IPCA: the whole monthly figures from the month before the start month to two months before the end month, so
+  every figure used is published. This is an approximation of how the bank apps index inflation, which pro rate
+  the month; the difference to the operator's own figure is shown, not hidden.
+- Every index, and a fixed rate alone: the annual spread over the index, or the fixed rate, as 252 business days a year.
+
+**Purchase yield.** A lot opened with a yield at purchase grows with that yield in place of the terms' spread, or as
+the fixed rate: the yield of a holding bought after issue, not the contract's.
+
+**Reported value.** What the operator last reported, with its date: the value of a manual holding, and for an accrual
+holding the curve figure the bank app shows, with an optional market value beside it, what a sale would fetch.
+Reports are stored one per holding and date and replace one for the same date; a debt is entered as a positive amount.
+
+**Carried forward.** No new source value arrived that day and the last is kept: a price older than the date, a quota
+the source repeated, a report older than the date. The value date says which date the value rests on.
+
+**Incomplete.** Reasons the value is not to be trusted as it stands, listed with the value: a missing rate, a price or
+report older than its limit, no source value at all, a coupon that cannot be placed. A value is never silently wrong.
+
+## Behavior
+
+### Valuing
+
+Valuing takes a date and optionally one holding, and returns for each holding held, ordered by name then id: its class,
+method, units (marked holdings), gross value, value date, whether it is carried forward, the market value of its latest
+report, the curve check and the reasons it is incomplete. A liability's gross value is negative.
+
+- Marked: no price on or before the date leaves the value empty and the holding incomplete. A price older than the limit
+  (default 5 days) is incomplete, and the value is still given.
+- Manual: no report leaves the value empty and incomplete; a report older than the limit (default 10 days) is incomplete.
+- Accrual: the number of business days without a rate, or months without an IPCA figure, is the missing rates, which makes
+  the holding incomplete and the value that of the rates there are. A holding with no terms cannot accrue.
+- A coupon that names no lot goes to the only lot open on its date; with several it cannot be placed, and is counted as
+  a reason the holding is incomplete.
+
+The business calendar of every year from the first holding's date to the date is ensured before valuing.
+
+### Curve check
+
+For an accrual holding with a report on or before the date, the value from the terms is also taken on the date of that
+report and returned beside the reported curve figure. The two are the same for a holding whose terms are the app's, and a
+difference is information: the app's indexing, or a purchase yield not entered.
+
+### Reporting a value
+
+Reporting takes the holding, the date, the gross value and optionally the market value and notes. The amounts are over
+zero; the market value is for credit securities only; marked holdings take no report; the holding must exist.
+
+## Errors
+
+- Invalid input, for a missing date, a bad amount, a report on a marked holding or a market value on another class.
+- Instrument not found, for a report on an unknown holding.
+
+## Non-goals
+
+- Net value and tax; stage 8. Snapshots of the values; stage 9.
+- Prices and quotas themselves: stage 7 stores them, and valuation reads whatever is stored.
+- The expected coupon schedule; coupons are recorded events.
+- Matching the apps' pro rata of the monthly inflation figure.
+
+## Open questions
+
+- Whether the purchase yield replaces the spread for an index paying a percent of the index, such as 110% of CDI: it is
+  taken as a spread in this version.
+- The convention of the first and last day of accrual, from the purchase date inclusive to the valuation date exclusive.
+  Checked against the bank app's figures only once the operator's data is loaded.
+- The size of the two month lag for IPCA against the apps.
+- A redemption's cash is the gross amount taken out; if the operator records it net of tax, the balance falls too little.
+
+## Refs
+
+- spec: 2026-11-29-brazil-portfolio
+- spec: 2026-12-01-brazil-core
+- spec: 2026-12-01-brazil-rates
+- plan: 2026-11-29-brazil-portfolio-plan

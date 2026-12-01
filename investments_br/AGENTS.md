@@ -16,6 +16,8 @@ Layout:
 - `internal/config` reads configuration from the environment, set in the `.env` of the service directory. `cmd/investments_br` wires it together.
 - Handlers, workers and later layers depend on the domain store interfaces and take only the stores they use.
 
+Money calculations of the valuation run in the database, in the SQL functions `accrual_growth` and `accrual_gaps` and the queries of `internal/storage/postgres/valuation.go`; Go never multiplies a decimal. Tests compare the SQL with figures computed independently.
+
 Test: `run test`. The database tests create a throwaway database on the server named by `PKG_TEST_DSN` (a role with `CREATEDB`) and skip when it is unset.
 
 Configuration, SQL migrations, the run script and `bin/` scripts are not modelled; migrations are reviewed as SQL, with rationale in comments.

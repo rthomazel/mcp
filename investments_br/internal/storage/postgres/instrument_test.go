@@ -7,14 +7,19 @@ import (
 
 	"github.com/stretchr/testify/require"
 
+	"github.com/rthomazel/mcp/investments_br/db"
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
+	"github.com/rthomazel/mcp/pkg/pgdb"
 	"github.com/rthomazel/mcp/pkg/pgtest"
 )
 
 func newTestStore(t *testing.T) *Store {
 	t.Helper()
 
-	return &Store{db: pgtest.NewDB(t, "../../../db/migrations/1796090888_initial_schema.up.sql")}
+	handle := pgtest.NewDB(t)
+	require.NoError(t, pgdb.Migrate(handle.DB, db.Migrations, "migrations"))
+
+	return &Store{db: handle, settings: domain.ValuationSettings{StalePriceDays: 5, StaleReportDays: 10}}
 }
 
 func day(value string) time.Time {
