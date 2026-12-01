@@ -1,0 +1,65 @@
+{
+  "EXEMPT": {
+    "kind": "exempt",
+    "note": "LCA, CRA, incentivized debentures and infrastructure funds: no tax for individuals"
+  },
+  "REGRESSIVE": {
+    "kind": "bands",
+    "iof": true,
+    "bands": [
+      {"max_days": 180, "rate": "22.5"},
+      {"max_days": 360, "rate": "20"},
+      {"max_days": 720, "rate": "17.5"},
+      {"rate": "15"}
+    ],
+    "note": "bank fixed income and structured notes; reproduced from the bank app at all four steps"
+  },
+  "FUND_FIXED_LONG": {
+    "kind": "bands",
+    "iof": true,
+    "credit": true,
+    "bands": [
+      {"max_days": 180, "rate": "22.5"},
+      {"max_days": 360, "rate": "20"},
+      {"max_days": 720, "rate": "17.5"},
+      {"rate": "15"}
+    ],
+    "note": "fixed income fund of long term status, with come-cotas"
+  },
+  "FUND_FIXED_SHORT": {
+    "kind": "bands",
+    "iof": true,
+    "credit": true,
+    "bands": [
+      {"max_days": 180, "rate": "22.5"},
+      {"rate": "20"}
+    ],
+    "note": "fixed income fund of short term status, with come-cotas"
+  },
+  "FUND_EQUITY": {
+    "kind": "bands",
+    "bands": [
+      {"rate": "15"}
+    ],
+    "note": "equity fund: 15% on redemption, no come-cotas; the transaction tax is zero today and may be raised by decree"
+  },
+  "ETF_FIXED_INCOME": {
+    "kind": "bands",
+    "bands": [
+      {"rate": "15"}
+    ],
+    "note": "listed fixed income ETF: the manager's bands follow the repricing term of the portfolio, not the holding period; 15% is assumed"
+  },
+  "PENSION_REGRESSIVE": {
+    "kind": "bands",
+    "bands": [
+      {"max_days": 730, "rate": "35"},
+      {"max_days": 1460, "rate": "30"},
+      {"max_days": 2190, "rate": "25"},
+      {"max_days": 2920, "rate": "20"},
+      {"max_days": 3650, "rate": "15"},
+      {"rate": "10"}
+    ],
+    "note": "private pension plan on the regressive table, per contribution; unverified against the plan"
+  }
+}

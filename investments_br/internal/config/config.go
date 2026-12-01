@@ -25,6 +25,12 @@ type Config struct {
 	PricesRunTimes []scheduler.ClockTime
 	// BrapiToken is the key brapi reads as a bearer token; empty sends none.
 	BrapiToken string
+	// SnapshotRunTimes are the times of day the snapshot job runs, ascending, in the market timezone.
+	SnapshotRunTimes []scheduler.ClockTime
+	// SnapshotLookbackDays is how many calendar days before the newest snapshot each run values again.
+	SnapshotLookbackDays int
+	// TaxRulesFile is the path of a tax rules file replacing the default rules; empty keeps the defaults.
+	TaxRulesFile string
 	// StalePriceDays is the age in days of a price or quota past which a value is flagged.
 	StalePriceDays int
 	// StaleReportDays is the age in days of a reported value past which a value is flagged.
@@ -34,12 +40,14 @@ type Config struct {
 // Defaults returns the configuration with every default and no required value.
 func Defaults() Config {
 	return Config{
-		MarketTimezone:    "America/Sao_Paulo",
-		RatesRunTimes:     []scheduler.ClockTime{{Hour: 8}},
-		RatesHistoryStart: time.Date(2018, time.January, 1, 0, 0, 0, 0, time.UTC),
-		PricesRunTimes:    []scheduler.ClockTime{{Hour: 19}},
-		StalePriceDays:    5,
-		StaleReportDays:   10,
+		MarketTimezone:       "America/Sao_Paulo",
+		RatesRunTimes:        []scheduler.ClockTime{{Hour: 8}},
+		RatesHistoryStart:    time.Date(2018, time.January, 1, 0, 0, 0, 0, time.UTC),
+		PricesRunTimes:       []scheduler.ClockTime{{Hour: 19}},
+		SnapshotRunTimes:     []scheduler.ClockTime{{Hour: 20}},
+		SnapshotLookbackDays: 7,
+		StalePriceDays:       5,
+		StaleReportDays:      10,
 	}
 }
 
@@ -68,7 +76,14 @@ func Load() (*Config, error) {
 		return nil, err
 	}
 
-	for name, field := range map[string]*int{"STALE_PRICE_DAYS": &cfg.StalePriceDays, "STALE_REPORT_DAYS": &cfg.StaleReportDays} {
+	if err := readSnapshots(&cfg); err != nil {
+		return nil, err
+	}
+
+	for name, field := range map[string]*int{
+		"STALE_PRICE_DAYS": &cfg.StalePriceDays, "STALE_REPORT_DAYS": &cfg.StaleReportDays,
+		"SNAPSHOT_LOOKBACK_DAYS": &cfg.SnapshotLookbackDays,
+	} {
 		if err := readPositiveInt(name, field); err != nil {
 			return nil, err
 		}
@@ -111,6 +126,22 @@ func readPrices(cfg *Config) error {
 		}
 
 		cfg.PricesRunTimes = times
+	}
+
+	return nil
+}
+
+// readSnapshots overrides the snapshot run times and reads the tax rules file when their variables are set.
+func readSnapshots(cfg *Config) error {
+	cfg.TaxRulesFile = os.Getenv("TAX_RULES_FILE")
+
+	if v := os.Getenv("SNAPSHOT_RUN_TIMES"); v != "" {
+		times, err := scheduler.ParseClockTimes(v)
+		if err != nil {
+			return fmt.Errorf("parsing SNAPSHOT_RUN_TIMES: %w", err)
+		}
+
+		cfg.SnapshotRunTimes = times
 	}
 
 	return nil

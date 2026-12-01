@@ -12,7 +12,7 @@ import (
 )
 
 // requireNear checks two decimal texts are equal to within a billionth.
-func requireNear(t *testing.T, want string, got decimal.Decimal) {
+func requireNear(t *testing.T, want string, got decimal.Decimal, why ...any) {
 	t.Helper()
 
 	expected, ok := new(big.Rat).SetString(want)
@@ -22,7 +22,7 @@ func requireNear(t *testing.T, want string, got decimal.Decimal) {
 	require.True(t, ok, "got %q", got)
 
 	difference := new(big.Rat).Sub(expected, actual)
-	require.LessOrEqual(t, difference.Abs(difference).Cmp(big.NewRat(1, 1_000_000_000)), 0, "want %s, got %s", want, got)
+	require.LessOrEqual(t, difference.Abs(difference).Cmp(big.NewRat(1, 1_000_000_000)), 0, "want %s, got %s %v", want, got, why)
 }
 
 func value(t *testing.T, store *Store, date string, instrumentID int) domain.Valuation {

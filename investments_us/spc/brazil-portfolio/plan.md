@@ -55,9 +55,9 @@ workflows, and is a separate change before any Brazil code.
    gross and net values. Accrual growth is computed in Go in exact decimals; tests reproduce the verified figures.
 7. **Market data (done).** brapi client for the ETF and CVM daily quota files for funds, behind
    the provider boundary.
-8. **Tax.** Regressive table, IOF, per-lot fund rules, come-cotas, pension layers and the
+8. **Tax (done).** Regressive table, IOF, per-lot fund rules, come-cotas, pension layers and the
    exemptions, with documented gaps.
-9. **Snapshots and ingestion.** Daily job, idempotent snapshots, rebuilds, updates log.
+9. **Snapshots and ingestion (done).** Daily job, idempotent snapshots, rebuilds, updates log.
 10. **Events and monitors.** The Brazil monitors over the shared outbox and monitor framework,
     and notification messages in reais.
 11. **MCP surface.** Tools mirroring the USD server plus rate, terms and price and value

@@ -29,6 +29,9 @@ func TestLoad(t *testing.T) {
 		require.Equal(t, "2018-01-01", cfg.RatesHistoryStart.Format("2006-01-02"))
 		require.Equal(t, []scheduler.ClockTime{{Hour: 19}}, cfg.PricesRunTimes)
 		require.Empty(t, cfg.BrapiToken)
+		require.Equal(t, []scheduler.ClockTime{{Hour: 20}}, cfg.SnapshotRunTimes)
+		require.Equal(t, 7, cfg.SnapshotLookbackDays)
+		require.Empty(t, cfg.TaxRulesFile)
 		require.Equal(t, 5, cfg.StalePriceDays)
 		require.Equal(t, 10, cfg.StaleReportDays)
 	})
@@ -51,6 +54,33 @@ func TestLoad(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, "secret", cfg.BrapiToken)
 		require.Equal(t, []scheduler.ClockTime{{Hour: 18, Minute: 30}, {Hour: 20}}, cfg.PricesRunTimes)
+	})
+
+	t.Run("reads the snapshot settings", func(t *testing.T) {
+		t.Setenv("DSN", "postgres://x")
+		t.Setenv("SNAPSHOT_RUN_TIMES", "21:15")
+		t.Setenv("SNAPSHOT_LOOKBACK_DAYS", "3")
+		t.Setenv("TAX_RULES_FILE", "/etc/rules.json")
+
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.Equal(t, []scheduler.ClockTime{{Hour: 21, Minute: 15}}, cfg.SnapshotRunTimes)
+		require.Equal(t, 3, cfg.SnapshotLookbackDays)
+		require.Equal(t, "/etc/rules.json", cfg.TaxRulesFile)
+	})
+
+	t.Run("rejects bad snapshot settings", func(t *testing.T) {
+		t.Setenv("DSN", "postgres://x")
+		t.Setenv("SNAPSHOT_RUN_TIMES", "late")
+
+		_, err := Load()
+		require.ErrorContains(t, err, "SNAPSHOT_RUN_TIMES")
+
+		t.Setenv("SNAPSHOT_RUN_TIMES", "")
+		t.Setenv("SNAPSHOT_LOOKBACK_DAYS", "0")
+
+		_, err = Load()
+		require.ErrorContains(t, err, "SNAPSHOT_LOOKBACK_DAYS")
 	})
 
 	t.Run("rejects bad price run times", func(t *testing.T) {

@@ -30,8 +30,12 @@ How much one unit grows over the business days in [from, to) and how many figure
 
 ## Amount
 
-A sum of money in the valuation, the one place Go does arithmetic on decimals.
+A sum of money in the valuation and the tax, the one place Go does arithmetic on decimals.
 
 1. NewAmount(text) reads a decimal text; empty reads as zero. Returns ErrInvalidInput.
 2. Times(factor text), Plus, Minus and Negated.
 3. Text gives the amount to ten places, trailing zeros dropped.
+4. Percent(rate text) is the amount times the rate over a hundred. Returns ErrInvalidInput.
+5. Ratio(numerator, denominator Amount) is the amount times the numerator over the denominator, to 24 places; the denominator must not be zero.
+6. Sign is -1, 0 or 1.
+7. Floor is the amount, or zero when it is negative.

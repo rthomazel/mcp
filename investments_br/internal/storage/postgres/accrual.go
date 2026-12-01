@@ -15,6 +15,16 @@ type accrualRow struct {
 	gaps       int
 	valueDate  time.Time
 	unresolved int
+	lots       []lotValue
+}
+
+// lotValue is the value of one lot of an accrual holding, and whether it has paid anything out.
+type lotValue struct {
+	id        int64
+	openedOn  time.Time
+	principal decimal.Decimal
+	gross     decimal.Decimal
+	paidOut   bool
 }
 
 type accrualLot struct {
@@ -73,6 +83,7 @@ func (s *Store) accrualOn(ctx context.Context, date time.Time, instrumentID *int
 			return nil, err
 		}
 
+		row.lots = append(row.lots, lotValue{id: int64(lot.id), openedOn: lot.start, principal: lot.principal, gross: value, paidOut: len(flows[lot.id]) > 0})
 		row.gross, row.gaps = sum, row.gaps+gaps
 		row.valueDate = laterOf(row.valueDate, lastDay(curve, lot.start, lot.end))
 		row.unresolved = unresolved[lot.instrumentID]
