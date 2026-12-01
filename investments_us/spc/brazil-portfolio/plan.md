@@ -42,7 +42,7 @@ workflows, and is a separate change before any Brazil code.
 1. **Overlap study.** Draft the Brazil domain and schema models next to the USD ones and
    write the comparison: concepts that are identical, similar or new. Decide the shared
    and separate boundary. Output is models and a short findings section, no code.
-2. **Shared plumbing.** Extract the packages stage 1 marked as shared from the US server into
+2. **Shared plumbing (done).** Extract the packages stage 1 marked as shared from the US server into
    the shared module, in dependency order, one reviewed change per package. The US server
    imports them and its tests prove nothing changed. Done before any Brazil code, so the Brazil
    server starts on them.

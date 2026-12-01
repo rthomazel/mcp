@@ -58,6 +58,7 @@ Specifications live under `spc/`. Software models are colocated with the code th
 Models are approved before code is written, and are updated in the same change as the code they cover.
 Money and quantities are PostgreSQL NUMERIC. Go carries them as decimal strings and never does decimal arithmetic; calculations run in SQL.
 Layout:
+- pkg (a separate Go module in the repository, `../pkg`) holds the code shared with the other servers: decimals, durations, the scheduler, the file loader, the Postgres plumbing, the events outbox, notifications, the monitor framework, the updates log, tool helpers and the server skeleton. Much of internal/domain aliases its types, so the names here are unchanged. Run its tests from `pkg`.
 - internal/domain holds business types, validation, errors and the store interfaces: the GenericStore plus the narrower CashStore, PriceStore, SnapshotStore, UpdateStore, EventStore and MonitorStore. It imports no other project package and every other package may import it.
 - internal/storage/postgres implements the store interfaces, one small type per narrow store over a shared Store core; each method is its own unit of work.
 - internal/config reads configuration; pkg/fileloader (shared module) loads a versioned YAML file with live reload and last valid fallback, used by the separate notifications and monitors configurations; cmd/investments wires it together.

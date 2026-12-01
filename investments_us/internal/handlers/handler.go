@@ -2,10 +2,8 @@ package handlers
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strings"
 	"time"
 
@@ -14,14 +12,15 @@ import (
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
 	"github.com/rthomazel/mcp/investments_us/internal/worker/marketdata"
+	"github.com/rthomazel/mcp/pkg/mcptool"
 )
 
 const (
 	// longTimeout bounds tools that call the provider or rewrite many rows.
 	longTimeout       = 3 * time.Minute
-	internalErrorText = "internal error, see the server logs"
+	internalErrorText = mcptool.InternalErrorText
 
-	dateFormat      = "2006-01-02"
+	dateFormat      = mcptool.DateFormat
 	dateDescription = "YYYY-MM-DD."
 	exchangeText    = "Optional. Listing exchange, such as NYSE; needed only when the symbol is registered on more than one exchange."
 	limitText       = "Optional. Maximum rows to return, default 100, maximum 500."
@@ -204,37 +203,20 @@ func (h *Handler) withTimeout(ctx context.Context, long bool) (context.Context, 
 // message and are not logged; anything else is logged and hidden. Messages
 // never carry the provider credential, which only travels in a request header.
 func (h *Handler) failure(ctx context.Context, tool string, err error) *mcp.CallToolResult {
+	return mcptool.Failure(ctx, tool, err, isCallerError)
+}
+
+// isCallerError matches this server's errors that are the caller's to fix.
+func isCallerError(err error) bool {
 	var negative *domain.NegativeBalanceError
 
-	switch {
-	case errors.Is(err, domain.ErrInvalidInput), errors.Is(err, domain.ErrInstrumentNotFound),
-		errors.Is(err, domain.ErrInstrumentExists), errors.As(err, &negative),
-		errors.Is(err, domain.ErrSnapshotIncomplete), errors.Is(err, domain.ErrSnapshotExists),
-		errors.Is(err, domain.ErrSymbolNotFound), errors.Is(err, domain.ErrRateLimited),
-		errors.Is(err, domain.ErrEventNotFound), errors.Is(err, domain.ErrEventNotRemovable):
-		return mcp.NewToolResultError(err.Error())
-	case errors.Is(err, context.DeadlineExceeded):
-		slog.WarnContext(ctx, "tool call timed out", "tool", tool)
-
-		return mcp.NewToolResultError("the call timed out; nothing further was attempted")
-	default:
-		slog.ErrorContext(ctx, "tool call failed", "tool", tool, "err", err)
-
-		return mcp.NewToolResultError(internalErrorText)
-	}
+	return errors.Is(err, domain.ErrInstrumentNotFound) || errors.Is(err, domain.ErrInstrumentExists) ||
+		errors.As(err, &negative) || errors.Is(err, domain.ErrSnapshotIncomplete) || errors.Is(err, domain.ErrSnapshotExists) ||
+		errors.Is(err, domain.ErrSymbolNotFound) || errors.Is(err, domain.ErrRateLimited)
 }
 
 // jsonResult renders value as indented JSON text.
-func jsonResult(value any) (*mcp.CallToolResult, error) {
-	text, err := json.MarshalIndent(value, "", "  ")
-	if err != nil {
-		slog.Error("marshalling tool result failed", "err", err)
-
-		return mcp.NewToolResultError(internalErrorText), nil
-	}
-
-	return mcp.NewToolResultText(string(text)), nil
-}
+func jsonResult(value any) (*mcp.CallToolResult, error) { return mcptool.JSONResult(value) }
 
 // findInstrument matches the symbol, and the exchange when given, among instruments.
 func findInstrument(instruments []domain.Instrument, symbol, exchange string) (domain.Instrument, error) {
@@ -299,53 +281,21 @@ func indexInstruments(instruments []domain.Instrument) map[int]domain.Instrument
 }
 
 func requireString(req mcp.CallToolRequest, name string) (string, error) {
-	value := strings.TrimSpace(req.GetString(name, ""))
-	if value == "" {
-		return "", fmt.Errorf("%w: missing required parameter: %s", domain.ErrInvalidInput, name)
-	}
-
-	return value, nil
+	return mcptool.RequireString(req, name)
 }
 
 // parseDate parses an optional YYYY-MM-DD value; empty is nil.
-func parseDate(name, value string) (*domain.Date, error) {
-	value = strings.TrimSpace(value)
-	if value == "" {
-		return nil, nil //nolint:nilnil // nil means absent
-	}
-
-	parsed, err := time.Parse(dateFormat, value)
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s must be YYYY-MM-DD, got %q", domain.ErrInvalidInput, name, value)
-	}
-
-	return &parsed, nil
-}
+func parseDate(name, value string) (*domain.Date, error) { return mcptool.ParseDate(name, value) }
 
 func requireDate(req mcp.CallToolRequest, name string) (domain.Date, error) {
-	value, err := requireString(req, name)
-	if err != nil {
-		return domain.Date{}, err
-	}
-
-	date, err := parseDate(name, value)
-	if err != nil {
-		return domain.Date{}, err
-	}
-
-	return *date, nil
+	return mcptool.RequireDate(req, name)
 }
 
 func optionalDate(req mcp.CallToolRequest, name string) (*domain.Date, error) {
-	return parseDate(name, req.GetString(name, ""))
+	return mcptool.OptionalDate(req, name)
 }
 
 // parseTimestamp parses a required RFC 3339 value.
 func parseTimestamp(name, value string) (time.Time, error) {
-	parsed, err := time.Parse(time.RFC3339, strings.TrimSpace(value))
-	if err != nil {
-		return time.Time{}, fmt.Errorf("%w: %s must be RFC 3339, got %q", domain.ErrInvalidInput, name, value)
-	}
-
-	return parsed, nil
+	return mcptool.ParseTimestamp(name, value)
 }
