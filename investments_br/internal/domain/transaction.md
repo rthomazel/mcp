@@ -4,21 +4,7 @@ Event types: EventPurchase = "PURCHASE", EventSale = "SALE", EventRedemption = "
 
 maxNotesLength = 1000.
 
-What each event type allows, as the spec's table:
-
-| Event        | Units | Cash | Lot      | Fee | Allowed for                  |
-| ------------ | ----- | ---- | -------- | --- | ---------------------------- |
-| PURCHASE     | in    | out  | opens    | yes | any but a liability          |
-| SALE         | out   | in   | required | yes | marked instruments           |
-| REDEMPTION   | out   | in   | required | yes | any but a liability          |
-| AMORTIZATION | none  | in   | required | no  | any but a liability          |
-| QUOTA_CUT    | out   | none | required | no  | funds                        |
-| COUPON       | none  | in   | optional | no  | instruments with terms       |
-| TAX          | none  | out  | optional | no  | any but a liability          |
-| BORROW       | none  | in   | opens    | no  | liabilities                  |
-| REPAYMENT    | none  | out  | required | no  | liabilities                  |
-
-Units are the rule's direction on a marked instrument and zero on any other.
+What each event type allows (units, cash sign, lot, fee, instruments) is the table of the spec 2026-12-01-brazil-core, held in one rule per type. Units follow the rule's direction on a marked instrument and are zero on any other.
 
 # Types
 
