@@ -1,0 +1,21 @@
+# Project Guidelines
+
+The general guidelines, commits, code style and Go conventions are the same as the `investments_us` server's: read `../investments_us/AGENTS.md` first. This file holds what is specific to the Brazil server.
+
+## Investments BR MCP
+
+Brazilian portfolio server in reais, Go and PostgreSQL, a sibling of the US server with its own database. Spec-driven: read `../investments_us/spc/brazil-portfolio/spec.md` and `plan.md` first, then the spec of the stage at hand under `spc/`. Software models are colocated with the code they describe, same path with a `.md` extension (`main.go` → `main.md`). Models are approved before code is written, and are updated in the same change as the code they cover.
+
+Money, quantities and rates are PostgreSQL NUMERIC. Go carries them as decimal strings (`pkg/decimal`) and never does decimal arithmetic; calculations run in SQL. The schema backstops numbers and logic over numbers within a row; the application owns the rules over classes, methods, event types, text formats and across tables.
+
+Layout:
+
+- `../pkg` (a separate Go module in the repository) holds the code shared with the other servers. Servers require it and replace it with the local directory; it has no releases. The tables that shared code owns, the outbox and the updates log, are created by this server's own copy of the migration: pkg is code only. Run its tests from `pkg`.
+- `internal/domain` holds business types, validation, errors and the store interfaces. It imports no other project package and every other package may import it.
+- `internal/storage/postgres` implements the store interfaces over a shared `Store` core; each method is its own unit of work. A method that changes an instrument's ledger locks the instrument row first, which serializes its writers.
+- `internal/config` reads configuration from the environment, set in the `.env` of the service directory. `cmd/investments_br` wires it together.
+- Handlers, workers and later layers depend on the domain store interfaces and take only the stores they use.
+
+Test: `run test`. The database tests create a throwaway database on the server named by `PKG_TEST_DSN` (a role with `CREATEDB`) and skip when it is unset.
+
+Configuration, SQL migrations, the run script and `bin/` scripts are not modelled; migrations are reviewed as SQL, with rationale in comments.
