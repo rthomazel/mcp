@@ -46,7 +46,7 @@ workflows, and is a separate change before any Brazil code.
    the shared module, in dependency order, one reviewed change per package. The US server
    imports them and its tests prove nothing changed. Done before any Brazil code, so the Brazil
    server starts on them.
-3. **Foundations.** Server skeleton in the mcp repository on the shared plumbing, its
+3. **Foundations (done).** Server skeleton in the mcp repository on the shared plumbing, its
    constitution, config, migrations and the instrument registry with classes and per-class terms.
 4. **Ledger.** Events per class (purchase, sale, coupon, amortization, redemption, quota
    cut, tax), lots, and liabilities as negative holdings with dated repayments.
