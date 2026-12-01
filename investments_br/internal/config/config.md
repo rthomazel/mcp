@@ -3,7 +3,11 @@
 ## Config
 
 1. DSN string
-2. MarketTimezone string, the IANA zone of the B3 trading day, used to name today's date
+2. MarketTimezone string, the IANA zone of the B3 trading day, used to name today's date and to schedule the rates job
+3. RatesRunTimes []ClockTime, the times of day the rates job runs, ascending, in the market timezone
+4. RatesHistoryStart Date, the first date of rate history loaded
+5. StalePriceDays int, the age in days of a price or quota past which a value is flagged
+6. StaleReportDays int, the age in days of a reported value past which a value is flagged
 
 Every tunable has a default, so only the DSN is required. The defaults live here and nowhere else; the packages that use a value take it as a parameter and hold no default. Later stages add their settings here.
 
@@ -11,7 +15,7 @@ Every tunable has a default, so only the DSN is required. The defaults live here
 
 ## Defaults() Config
 
-Return the configuration with every default and no required value: MarketTimezone America/Sao_Paulo. Tests use it to get the same values the server runs with.
+Return the configuration with every default and no required value: MarketTimezone America/Sao_Paulo, RatesRunTimes 08:00, RatesHistoryStart 2018-01-01, StalePriceDays 5, StaleReportDays 10. Tests use it to get the same values the server runs with.
 
 ## Load() (\*Config, error)
 
@@ -19,8 +23,11 @@ Return the configuration with every default and no required value: MarketTimezon
 2. Read DSN.
 3. Read MARKET_TIMEZONE, optional.
 4. Check the timezone is known.
+5. Read RATES_RUN_TIMES (HH:MM, comma separated) and RATES_HISTORY_START (YYYY-MM-DD), optional.
+6. Read STALE_PRICE_DAYS and STALE_REPORT_DAYS, optional, integers of at least 1.
 
 #### Errors
 
 - **2.** if the DSN is empty, return an error naming the variable.
 - **4.** if the timezone is unknown, return the wrapped error naming the variable.
+- **5, 6.** if a value does not parse, or a number is under 1, return an error naming the variable.

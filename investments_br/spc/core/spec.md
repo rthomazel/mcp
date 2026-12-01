@@ -48,7 +48,7 @@ Not every method fits every class.
 percent of it or the spread over it, the issue and due dates, the face value, the coupon schedule and
 how the principal is repaid. They are required for ACCRUAL, optional for MANUAL (the contract terms of a
 credit security valued by report) and not allowed for MARKED. They are typed columns, because amounts and
-dates stay exact for the calculations in SQL.
+dates stay exact for the calculations.
 
 **Tax category and basis.** The category is a key into the tax configuration, never a list in the schema.
 The basis says whether the rule was read from the holding's own documents (DOCUMENTED), assumed from a

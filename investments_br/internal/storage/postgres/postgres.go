@@ -7,30 +7,42 @@ import (
 
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/pgdb"
+	"github.com/rthomazel/mcp/pkg/updatelog"
 )
 
 var (
 	_ domain.InstrumentStore = (*Store)(nil)
 	_ domain.LedgerStore     = (*Store)(nil)
+	_ domain.RateStore       = (*Store)(nil)
+	_ domain.ValuationStore  = (*Store)(nil)
 )
 
 // Store implements the domain store interfaces and holds what they share: the
 // connection. Its methods are spread across files by concern.
 type Store struct {
-	db *sqlx.DB
+	db       *sqlx.DB
+	settings domain.ValuationSettings
 }
 
+// Settings are the store's tunables, taken from the server configuration.
+type Settings = domain.ValuationSettings
+
 // Open connects to the database and returns the store and a cleanup function.
-func Open(dsn string) (*Store, func() error, error) {
+func Open(dsn string, settings Settings) (*Store, func() error, error) {
 	handle, err := pgdb.Open(dsn)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	return &Store{db: handle}, handle.Close, nil
+	return &Store{db: handle, settings: settings}, handle.Close, nil
 }
 
 // DB returns the underlying handle, used by the migration runner.
 func (s *Store) DB() *sql.DB {
 	return s.db.DB
+}
+
+// UpdateLog returns the updates log over the same connection, accepting this server's data types.
+func (s *Store) UpdateLog() *updatelog.PGStore {
+	return updatelog.NewPGStore(s.db, domain.UpdateDataTypes)
 }
