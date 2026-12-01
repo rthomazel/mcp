@@ -3,7 +3,9 @@ package domain
 import (
 	"context"
 
-	"github.com/rthomazel/mcp/investments_us/internal/duration"
+	"github.com/rthomazel/mcp/pkg/duration"
+	"github.com/rthomazel/mcp/pkg/outbox"
+	"github.com/rthomazel/mcp/pkg/updatelog"
 )
 
 // GenericStore is the generic persistence interface: instruments, the ledger and the
@@ -125,39 +127,11 @@ type SnapshotStore interface {
 	List(ctx context.Context, filter SnapshotFilter) ([]SnapshotRow, error)
 }
 
-// UpdateStore holds the updates log.
-type UpdateStore interface {
-	// Record appends one row to the updates log. Returns ErrInvalidInput.
-	Record(ctx context.Context, update Update) error
-	// List returns updates log rows, newest first, limited. Returns ErrInvalidInput.
-	List(ctx context.Context, filter UpdateFilter) ([]Update, error)
-}
+// UpdateStore holds the updates log, see pkg/updatelog.
+type UpdateStore = updatelog.Store
 
-// EventStore holds the events outbox.
-type EventStore interface {
-	// Record validates draft and inserts it into the outbox. With a subject,
-	// an existing event of the same type and subject makes it a no-op
-	// reporting created false. Returns ErrInvalidInput.
-	Record(ctx context.Context, draft DraftEvent) (created bool, err error)
-	// ListDue returns up to limit events Event.Eligible accepts now whose type
-	// starts with typePrefix (empty for any), oldest first. Returns
-	// ErrInvalidInput for a non-positive limit.
-	ListDue(ctx context.Context, typePrefix string, limit int) ([]Event, error)
-	// SaveOutcome applies one handling pass in one transaction: merges
-	// succeeded handler names, marks handled, or counts a failure with backoff
-	// and gives up at the configured maximum failures (error log,
-	// notification.failed event). Returns ErrInvalidInput or ErrEventNotFound.
-	SaveOutcome(ctx context.Context, id int64, outcome EventOutcome) error
-	// Latest returns the most recently recorded event of the type whose
-	// subject starts with subjectPrefix, empty for any, nil when there is none.
-	Latest(ctx context.Context, eventType, subjectPrefix string) (*Event, error)
-	// Remove deletes an event given up on or expired. Returns
-	// ErrEventNotFound or ErrEventNotRemovable.
-	Remove(ctx context.Context, id int64) error
-	// Prune deletes fully handled events older than the configured retention
-	// and returns how many.
-	Prune(ctx context.Context) (int, error)
-}
+// EventStore holds the events outbox, see pkg/outbox.
+type EventStore = outbox.Store
 
 // Stores bundles every store for the consumers that need several, such as the
 // tool handlers. A consumer that needs one takes that one.

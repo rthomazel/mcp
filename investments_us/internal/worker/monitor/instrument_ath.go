@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
-	"github.com/rthomazel/mcp/investments_us/internal/duration"
+	"github.com/rthomazel/mcp/pkg/duration"
 )
 
 // InstrumentATH watches instrument adjusted closes reaching new all-time highs.

@@ -53,28 +53,13 @@ Return nil when symbol is empty, otherwise the id of findInstrument. Used by the
 
 Index the instruments by id, so views can name an id's symbol, name and type.
 
-## requireString(req CallToolRequest, name string) (string, error)
+## requireString, parseDate, requireDate, optionalDate, parseTimestamp, jsonResult
 
-Return the trimmed parameter, or ErrInvalidInput naming it when missing or blank. requireDate and optionalDate read a YYYY-MM-DD parameter the same way, through parseDate.
-
-## parseDate(name string, value string) (*domain.Date, error)
-
-1. if value is empty, return nil.
-2. Parse it as YYYY-MM-DD in UTC; if that fails, return ErrInvalidInput naming the parameter and the expected format.
-
-## parseTimestamp(name string, value string) (Time, error)
-
-Parse RFC 3339; if that fails, return ErrInvalidInput naming the parameter. An empty value is an error.
-
-## jsonResult(value any) (*CallToolResult, error)
-
-Marshal value to indented JSON text and return it as the tool result. A marshalling failure is logged and returned as the internal error text.
+Delegate to RequireString, ParseDate, RequireDate, OptionalDate, ParseTimestamp and JSONResult in pkg/mcptool; see its model. internalErrorText and dateFormat are its InternalErrorText and DateFormat.
 
 ## Handler.failure(ctx Context, tool string, err error) *CallToolResult
 
-1. if err is ErrInvalidInput, ErrInstrumentNotFound, ErrInstrumentExists, a negative balance, ErrSnapshotIncomplete, ErrSnapshotExists, ErrSymbolNotFound, ErrRateLimited, ErrEventNotFound or ErrEventNotRemovable, return a tool error carrying err's message; these are the caller's to act on and are not logged.
-2. if the context deadline was exceeded, log at warn level and return a tool error saying the call timed out.
-3. otherwise log at error level with the tool name and the error, and return a tool error with internalErrorText.
+Return mcptool.Failure with isCallerError as the extra predicate: the caller's to act on and not logged are, beyond the shared errors, ErrInstrumentNotFound, ErrInstrumentExists, a negative balance, ErrSnapshotIncomplete, ErrSnapshotExists, ErrSymbolNotFound and ErrRateLimited.
 
 Tool errors are results with the error flag set, not Go errors, so the agent sees and can react to them. Messages never carry the provider credential: it travels only in a request header and no error built from a response includes request headers.
 

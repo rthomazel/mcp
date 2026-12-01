@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
-	"github.com/rthomazel/mcp/investments_us/internal/duration"
+	"github.com/rthomazel/mcp/pkg/duration"
 )
 
 // priceVolatilitySQL takes $1 the instrument id, $2 and $3 the window as months and days, $4 and $5 the look-back

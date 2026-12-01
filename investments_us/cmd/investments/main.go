@@ -4,11 +4,8 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"os"
 	"sync"
 	_ "time/tzdata" // embed zone data so lookups do not depend on the host
-
-	"github.com/mark3labs/mcp-go/server"
 
 	"github.com/rthomazel/mcp/investments_us/internal/config"
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
@@ -16,24 +13,19 @@ import (
 	"github.com/rthomazel/mcp/investments_us/internal/notification"
 	"github.com/rthomazel/mcp/investments_us/internal/provider/tiingo"
 	"github.com/rthomazel/mcp/investments_us/internal/storage/postgres"
-	"github.com/rthomazel/mcp/investments_us/internal/worker/events"
 	"github.com/rthomazel/mcp/investments_us/internal/worker/marketdata"
 	"github.com/rthomazel/mcp/investments_us/internal/worker/monitor"
+	"github.com/rthomazel/mcp/pkg/outbox"
+	"github.com/rthomazel/mcp/pkg/serve"
 )
 
 // version is set at build time via -ldflags "-X main.version=..."
 var version = "local"
 
-func main() {
-	if err := run(); err != nil {
-		fmt.Fprintf(os.Stderr, "fatal: %v\n", err)
-		os.Exit(1)
-	}
-}
+func main() { serve.Main(run) }
 
 func run() error {
-	slog.SetDefault(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo})))
-	slog.Info("investments-mcp starting", "version", version)
+	serve.SetupLogging("investments-mcp", version)
 
 	cfg, err := config.Load()
 	if err != nil {
@@ -93,7 +85,7 @@ func run() error {
 	running.Go(func() { scheduler.Run(ctx) })
 
 	source := notification.NewSource(notification.NewConfigLoader(cfg.NotificationsConfigFile), stores.Updates, cfg.TelegramBotToken)
-	eventsWorker := events.NewWorker(stores.Events, source, events.Settings{
+	eventsWorker := outbox.NewWorker(stores.Events, source, outbox.WorkerSettings{
 		TypePrefix:   domain.NotificationPrefix,
 		PollInterval: cfg.WorkerPollInterval, PruneInterval: cfg.WorkerPruneInterval,
 		BatchLimit: cfg.WorkerBatchLimit, HandlerTimeout: cfg.WorkerHandlerTimeout,
@@ -106,8 +98,5 @@ func run() error {
 		running.Wait()
 	}()
 
-	mcpServer := server.NewMCPServer("investments-mcp", version)
-	handlers.New(stores.Domain(), refresher, cfg.QueryTimeout).Register(mcpServer)
-
-	return server.ServeStdio(mcpServer)
+	return serve.Stdio("investments-mcp", version, handlers.New(stores.Domain(), refresher, cfg.QueryTimeout).Register)
 }

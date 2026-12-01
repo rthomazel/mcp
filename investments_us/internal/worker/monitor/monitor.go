@@ -2,51 +2,49 @@ package monitor
 
 import (
 	"context"
-	"fmt"
-	"log/slog"
 	"time"
 
-	"github.com/rthomazel/mcp/investments_us/internal/config/fileloader"
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/duration"
+	"github.com/rthomazel/mcp/pkg/fileloader"
+	"github.com/rthomazel/mcp/pkg/monitors"
 )
 
-// Monitor judges a condition on the current state and records an event when
-// it holds, at most once for each subject.
-type Monitor interface {
-	// Name is the key of the monitor's entry in the monitors configuration.
-	Name() string
-	// ValidateParams rejects settings the monitor cannot run with.
-	ValidateParams(params Params) error
-	Run(ctx context.Context, params Params) error
-}
+// The monitor framework lives in pkg/monitors, shared with the other servers.
+type (
+	Monitor   = monitors.Monitor
+	Params    = monitors.Params
+	Config    = monitors.Config
+	Entry     = monitors.Entry
+	Selection = monitors.Selection
+	direction = monitors.Direction
+)
 
-// Task is the monitor as a task for the domain scheduler, run daily at the
-// given time of day when the monitors configuration enables it.
+const (
+	directionKey  = monitors.DirectionKey
+	directionUp   = monitors.DirectionUp
+	directionDown = monitors.DirectionDown
+	directionBoth = monitors.DirectionBoth
+)
+
+// Task is the monitor as a task for the scheduler, run daily at the given time
+// of day when the monitors configuration enables it.
 func Task(monitor Monitor, at domain.ClockTime, timeout time.Duration, loader *fileloader.Loader[Config]) domain.ScheduledTask {
-	return domain.ScheduledTask{
-		Name: "monitor " + monitor.Name(), At: []domain.ClockTime{at}, Timeout: timeout,
-		Run: func(ctx context.Context) error { return run(ctx, monitor, loader) },
-	}
+	return monitors.Task(monitor, at, timeout, loader)
 }
 
-func run(ctx context.Context, monitor Monitor, loader *fileloader.Loader[Config]) error {
-	cfg, err := loader.Current()
-	if err != nil {
-		return fmt.Errorf("reading monitors configuration: %w", err)
-	}
+// NewConfigLoader builds the loader of the monitors file; an empty path means
+// no monitor runs.
+func NewConfigLoader(path string, list []Monitor) *fileloader.Loader[Config] {
+	return monitors.NewConfigLoader(path, list)
+}
 
-	entry, ok := cfg.Monitors[monitor.Name()]
-	if !ok {
-		slog.WarnContext(ctx, "monitor is not configured, skipping", "monitor", monitor.Name())
+func directionFrom(params Params) (direction, error) { return monitors.DirectionFrom(params) }
 
-		return nil
-	}
+func lastEventDate(ctx context.Context, events domain.EventStore, eventType, subjectPrefix string) (*domain.Date, error) {
+	return monitors.LastEventDate(ctx, events, eventType, subjectPrefix)
+}
 
-	if entry.Disabled {
-		slog.InfoContext(ctx, "monitor is disabled, skipping", "monitor", monitor.Name())
-
-		return nil
-	}
-
-	return monitor.Run(ctx, entry.Params)
+func withinInterval(last *domain.Date, interval duration.Duration, latest domain.Date) bool {
+	return monitors.WithinInterval(last, interval, latest)
 }

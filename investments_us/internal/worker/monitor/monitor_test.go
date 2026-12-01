@@ -11,7 +11,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
-	"github.com/rthomazel/mcp/investments_us/internal/duration"
+	"github.com/rthomazel/mcp/pkg/duration"
 )
 
 func newMonitor(store *fakeStore) *SnapshotIncomplete { return NewSnapshotIncomplete(store, store) }

@@ -42,34 +42,44 @@ workflows, and is a separate change before any Brazil code.
 1. **Overlap study.** Draft the Brazil domain and schema models next to the USD ones and
    write the comparison: concepts that are identical, similar or new. Decide the shared
    and separate boundary. Output is models and a short findings section, no code.
-2. **Foundations.** Server skeleton in the mcp repository, its constitution, config,
-   migrations and the instrument registry with classes and per-class terms.
-3. **Ledger.** Events per class (purchase, sale, coupon, amortization, redemption, quota
+2. **Shared plumbing (done).** Extract the packages stage 1 marked as shared from the US server into
+   the shared module, in dependency order, one reviewed change per package. The US server
+   imports them and its tests prove nothing changed. Done before any Brazil code, so the Brazil
+   server starts on them.
+3. **Foundations.** Server skeleton in the mcp repository on the shared plumbing, its
+   constitution, config, migrations and the instrument registry with classes and per-class terms.
+4. **Ledger.** Events per class (purchase, sale, coupon, amortization, redemption, quota
    cut, tax), lots, and liabilities as negative holdings with dated repayments.
-4. **Rates.** CDI and IPCA series from BCB, stored with ingestion and gap checks.
-5. **Valuation.** Marked, accrual and manual methods, curve and market pairs, coupons,
+5. **Rates.** CDI and IPCA series from BCB, stored with ingestion and gap checks.
+6. **Valuation.** Marked, accrual and manual methods, curve and market pairs, coupons,
    gross and net values. Calculations run in SQL; tests reproduce the verified figures.
-6. **Market data.** brapi client for the ETF and CVM daily quota files for funds, behind
+7. **Market data.** brapi client for the ETF and CVM daily quota files for funds, behind
    the provider boundary.
-7. **Tax.** Regressive table, IOF, per-lot fund rules, come-cotas, pension layers and the
+8. **Tax.** Regressive table, IOF, per-lot fund rules, come-cotas, pension layers and the
    exemptions, with documented gaps.
-8. **Snapshots and ingestion.** Daily job, idempotent snapshots, rebuilds, updates log.
-9. **MCP surface.** Tools mirroring the USD server plus rate, terms and price and value
-   writing tools; registration in LiteLLM.
-10. **Shared module.** After the thin slice, extract the packages stage 1 marked as shared into
-    the shared module. Both servers import it and the US server's tests prove nothing changed.
-11. **Hardening and rollout.** Tests, logging, image, LGA stack, then the read-only
+9. **Snapshots and ingestion.** Daily job, idempotent snapshots, rebuilds, updates log.
+10. **Events and monitors.** The Brazil monitors over the shared outbox and monitor framework,
+    and notification messages in reais.
+11. **MCP surface.** Tools mirroring the USD server plus rate, terms and price and value
+    writing tools; registration in LiteLLM.
+12. **Hardening and rollout.** Tests, logging, image, LGA stack, then the read-only
     combined view as a separate later piece.
 
 ## Thin slice
 
-After stage 3 a thin end-to-end slice proves the architecture before the rest is built:
+After stage 4 a thin end-to-end slice proves the architecture before the rest is built:
 the listed ETF priced from brapi plus one manual holding, snapshotted daily and readable
-through the tools. Stages 4 to 8 then add each valuation method behind that same path.
+through the tools. Stages 5 to 9 then add each valuation method behind that same path.
 
 ## Open decisions
 
-- Which packages are extracted, decided at the end of stage 1 from the overlap study.
+- Which packages are extracted: proposed in the overlap study (2026-12-01-brazil-overlap-study),
+  confirmed as the first stage's scope when it starts.
+- Decided: the tables that shared code owns, the outbox and the updates log, are created by a copy
+  of the migration in each server. The shared module provides code only.
+- Decided: images are built from the repository root, with a dockerignore per server so a build
+  holds only that server and the shared module. Servers require the shared module and replace it
+  with the local directory, so no release of the shared module is needed.
 - Whether the release and package names change with the rename, and how the deployment that
   pulls them follows.
 - Whether the terms of each class live in typed tables or one flexible column. The

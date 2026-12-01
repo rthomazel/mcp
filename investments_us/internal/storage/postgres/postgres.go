@@ -1,28 +1,16 @@
 package postgres
 
 import (
-	"context"
 	"database/sql"
-	"errors"
 	"fmt"
-	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/stdlib"
 	"github.com/jmoiron/sqlx"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
-)
-
-const (
-	pingAttempts = 5
-	pingBackoff  = 10 * time.Second
-
-	postgresUniqueViolation     = "23505"
-	postgresForeignKeyViolation = "23503"
-	postgresCheckViolation      = "23514"
+	"github.com/rthomazel/mcp/pkg/outbox"
+	"github.com/rthomazel/mcp/pkg/pgdb"
+	"github.com/rthomazel/mcp/pkg/updatelog"
 )
 
 var (
@@ -31,7 +19,6 @@ var (
 	_ domain.PriceStore    = (*Prices)(nil)
 	_ domain.SnapshotStore = (*Snapshots)(nil)
 	_ domain.UpdateStore   = (*Updates)(nil)
-	_ domain.EventStore    = (*Events)(nil)
 	_ domain.MonitorStore  = (*Monitors)(nil)
 )
 
@@ -43,18 +30,21 @@ type Store struct {
 	marketLocation   *time.Location
 	maxHistoryPoints int
 	events           domain.EventPolicy
+	outbox           *outbox.PGStore
 	clock            func() time.Time // replaceable in tests
 }
 
-// Cash, Prices, Snapshots, Updates, Events and Monitors implement the narrower stores.
+// Cash, Prices, Snapshots, Updates and Monitors implement the narrower stores.
 // Each shares the Store's connection and settings.
 type (
 	Cash      struct{ *Store }
 	Prices    struct{ *Store }
 	Snapshots struct{ *Store }
-	Updates   struct{ *Store }
-	Events    struct{ *Store }
-	Monitors  struct{ *Store }
+	Updates   struct {
+		*Store
+		log *updatelog.PGStore
+	}
+	Monitors struct{ *Store }
 )
 
 // Stores is every store over one connection. The embedded Store is the generic
@@ -66,7 +56,7 @@ type Stores struct {
 	Prices    *Prices
 	Snapshots *Snapshots
 	Updates   *Updates
-	Events    *Events
+	Events    *outbox.PGStore
 	Monitors  *Monitors
 }
 
@@ -85,26 +75,9 @@ type Settings struct {
 
 // Open connects to the database and returns the stores and a cleanup function.
 func Open(dsn string, settings Settings) (*Stores, func() error, error) {
-	connConfig, err := pgx.ParseConfig(dsn)
+	handle, err := pgdb.Open(dsn)
 	if err != nil {
-		return nil, nil, fmt.Errorf("parsing dsn: %w", err)
-	}
-
-	handle := sqlx.NewDb(stdlib.OpenDB(*connConfig), "pgx")
-
-	for attempt := range pingAttempts {
-		if err = handle.PingContext(context.Background()); err == nil {
-			break
-		}
-
-		if attempt == pingAttempts-1 {
-			_ = handle.Close()
-
-			return nil, nil, fmt.Errorf("pinging database after %d attempts: %w", pingAttempts, err)
-		}
-
-		slog.Warn("ping failed, retrying", "attempt", attempt+1, "backoff", pingBackoff, "err", err)
-		time.Sleep(pingBackoff)
+		return nil, nil, err
 	}
 
 	location, err := time.LoadLocation(settings.MarketTimezone)
@@ -119,9 +92,11 @@ func Open(dsn string, settings Settings) (*Stores, func() error, error) {
 		maxHistoryPoints: settings.MaxHistoryPoints, events: settings.Events, clock: time.Now,
 	}
 
+	store.outbox = outbox.NewPGStore(handle, settings.Events, domain.Events.NotificationFailed, func() time.Time { return store.clock() })
+
 	return &Stores{
 		Store: store, Cash: &Cash{store}, Prices: &Prices{store}, Snapshots: &Snapshots{store},
-		Updates: &Updates{store}, Events: &Events{store}, Monitors: &Monitors{store},
+		Updates: &Updates{Store: store, log: updatelog.NewPGStore(handle, domain.UpdateDataTypes)}, Events: store.outbox, Monitors: &Monitors{store},
 	}, handle.Close, nil
 }
 
@@ -130,20 +105,8 @@ func (s *Store) DB() *sql.DB {
 	return s.db.DB
 }
 
-func isUniqueViolation(err error) bool {
-	return hasSQLState(err, postgresUniqueViolation)
-}
+func isUniqueViolation(err error) bool { return pgdb.IsUniqueViolation(err) }
 
-func isForeignKeyViolation(err error) bool {
-	return hasSQLState(err, postgresForeignKeyViolation)
-}
+func isForeignKeyViolation(err error) bool { return pgdb.IsForeignKeyViolation(err) }
 
-func isCheckViolation(err error) bool {
-	return hasSQLState(err, postgresCheckViolation)
-}
-
-func hasSQLState(err error, code string) bool {
-	var pgErr *pgconn.PgError
-
-	return errors.As(err, &pgErr) && pgErr.Code == code
-}
+func isCheckViolation(err error) bool { return pgdb.IsCheckViolation(err) }

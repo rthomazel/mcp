@@ -37,7 +37,8 @@ jobs:
       - name: build and push
         uses: docker/build-push-action@v7
         with:
-          context: investments_us
+          context: .
+          file: investments_us/Dockerfile
           push: true
           platforms: linux/amd64,linux/arm64
           build-args: |

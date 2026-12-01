@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
-	"github.com/rthomazel/mcp/investments_us/internal/duration"
+	"github.com/rthomazel/mcp/pkg/duration"
 )
 
 // maxDrawdownLevels is the most levels one drawdown state reports.

@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - 'investments_us/**'
+      - 'pkg/**'
       - '.github/workflows/investments_us-pr.yml'
 
 jobs:

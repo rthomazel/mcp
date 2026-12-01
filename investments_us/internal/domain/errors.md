@@ -2,7 +2,7 @@
 
 ## ErrInvalidInput = "invalid input"
 
-Wrapped with the specific reason for any validation failure, so callers match with errors.Is and show the detail.
+The same error as apperr.ErrInvalidInput in pkg/apperr, shared with the other servers: wrapped with the specific reason for any validation failure, so callers match with errors.Is and show the detail.
 
 ## ErrInstrumentNotFound = "instrument not found"
 
@@ -29,6 +29,10 @@ Matched through IncompleteSnapshotError. Some active instrument has no price dat
 ## ErrSnapshotExists = "snapshot already exists"
 
 Returned when snapshot rows exist for a date that is not marked completed. The price refresh job never overwrites them; a rebuild replaces them. Logged at error level where it arises.
+
+## ErrEventNotFound, ErrEventNotRemovable
+
+The errors of pkg/outbox, shared.
 
 ## ErrEventNotFound = "event not found"
 

@@ -4,11 +4,14 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/rthomazel/mcp/pkg/apperr"
+	"github.com/rthomazel/mcp/pkg/outbox"
 )
 
 var (
-	// ErrInvalidInput is wrapped with the specific reason for any validation failure.
-	ErrInvalidInput = errors.New("invalid input")
+	// ErrInvalidInput is shared with the other servers, see pkg/apperr.
+	ErrInvalidInput = apperr.ErrInvalidInput
 	// ErrInstrumentNotFound is returned for an unknown instrument reference.
 	ErrInstrumentNotFound = errors.New("instrument not found")
 	// ErrInstrumentExists is returned when the symbol and exchange pair already exists.
@@ -25,9 +28,9 @@ var (
 	// not marked completed.
 	ErrSnapshotExists = errors.New("snapshot already exists")
 	// ErrEventNotFound is returned for an unknown event id.
-	ErrEventNotFound = errors.New("event not found")
+	ErrEventNotFound = outbox.ErrEventNotFound
 	// ErrEventNotRemovable is returned when removing an event that is neither given up on nor expired.
-	ErrEventNotRemovable = errors.New("event is not given up on or expired")
+	ErrEventNotRemovable = outbox.ErrEventNotRemovable
 )
 
 // NegativeBalanceError reports the first ledger entry at which ownership goes negative.
