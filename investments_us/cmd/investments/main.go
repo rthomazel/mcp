@@ -16,9 +16,9 @@ import (
 	"github.com/rthomazel/mcp/investments_us/internal/notification"
 	"github.com/rthomazel/mcp/investments_us/internal/provider/tiingo"
 	"github.com/rthomazel/mcp/investments_us/internal/storage/postgres"
-	"github.com/rthomazel/mcp/investments_us/internal/worker/events"
 	"github.com/rthomazel/mcp/investments_us/internal/worker/marketdata"
 	"github.com/rthomazel/mcp/investments_us/internal/worker/monitor"
+	"github.com/rthomazel/mcp/pkg/outbox"
 )
 
 // version is set at build time via -ldflags "-X main.version=..."
@@ -93,7 +93,7 @@ func run() error {
 	running.Go(func() { scheduler.Run(ctx) })
 
 	source := notification.NewSource(notification.NewConfigLoader(cfg.NotificationsConfigFile), stores.Updates, cfg.TelegramBotToken)
-	eventsWorker := events.NewWorker(stores.Events, source, events.Settings{
+	eventsWorker := outbox.NewWorker(stores.Events, source, outbox.WorkerSettings{
 		TypePrefix:   domain.NotificationPrefix,
 		PollInterval: cfg.WorkerPollInterval, PruneInterval: cfg.WorkerPruneInterval,
 		BatchLimit: cfg.WorkerBatchLimit, HandlerTimeout: cfg.WorkerHandlerTimeout,

@@ -1,4 +1,4 @@
-package events
+package outbox
 
 import (
 	"context"
@@ -7,12 +7,10 @@ import (
 	"log/slog"
 	"slices"
 	"time"
-
-	"github.com/rthomazel/mcp/investments_us/internal/domain"
 )
 
-// Settings are the worker's tunables, taken from the server configuration.
-type Settings struct {
+// WorkerSettings are the worker's tunables, taken from the server configuration.
+type WorkerSettings struct {
 	PollInterval   time.Duration // how often to look for due events
 	PruneInterval  time.Duration // how often to prune handled events
 	BatchLimit     int           // events taken per pass
@@ -23,13 +21,13 @@ type Settings struct {
 // Worker drains the events table, handling the events whose type starts with
 // the configured prefix. Every retry fact lives on the event.
 type Worker struct {
-	store    domain.EventStore
-	source   domain.EventHandlerSource
-	settings Settings
+	store    Store
+	source   HandlerSource
+	settings WorkerSettings
 }
 
 // NewWorker builds the events worker.
-func NewWorker(store domain.EventStore, source domain.EventHandlerSource, settings Settings) *Worker {
+func NewWorker(store Store, source HandlerSource, settings WorkerSettings) *Worker {
 	return &Worker{store: store, source: source, settings: settings}
 }
 
@@ -77,9 +75,9 @@ func (w *Worker) RunOnce(ctx context.Context) {
 	}
 }
 
-func (w *Worker) handleEvent(ctx context.Context, event domain.Event, handlers domain.EventHandlers, handlersErr error) {
+func (w *Worker) handleEvent(ctx context.Context, event Event, handlers Handlers, handlersErr error) {
 	if handlersErr != nil {
-		w.save(ctx, event, domain.EventOutcome{Failed: true})
+		w.save(ctx, event, Outcome{Failed: true})
 
 		return
 	}
@@ -91,7 +89,7 @@ func (w *Worker) handleEvent(ctx context.Context, event domain.Event, handlers d
 		return
 	}
 
-	outcome := domain.EventOutcome{}
+	outcome := Outcome{}
 
 	for _, handler := range registered {
 		name := handler.Name()
@@ -115,16 +113,16 @@ func (w *Worker) handleEvent(ctx context.Context, event domain.Event, handlers d
 	w.save(ctx, event, outcome)
 }
 
-func (w *Worker) run(ctx context.Context, handler domain.EventHandler, event domain.Event) error {
+func (w *Worker) run(ctx context.Context, handler Handler, event Event) error {
 	ctx, cancel := context.WithTimeout(ctx, w.settings.HandlerTimeout)
 	defer cancel()
 
 	return handler.Handle(ctx, event)
 }
 
-func (w *Worker) save(ctx context.Context, event domain.Event, outcome domain.EventOutcome) {
+func (w *Worker) save(ctx context.Context, event Event, outcome Outcome) {
 	if err := w.store.SaveOutcome(ctx, event.ID, outcome); err != nil {
-		if errors.Is(err, domain.ErrEventNotFound) {
+		if errors.Is(err, ErrEventNotFound) {
 			slog.WarnContext(ctx, "event removed while handling", "id", event.ID)
 
 			return

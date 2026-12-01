@@ -33,13 +33,16 @@ packages:
           dir: internal/domain
           filename: mock_update_store.go
           pkgname: domain
-      EventStore:
-        config:
-          dir: internal/domain
-          filename: mock_event_store.go
-          pkgname: domain
       PriceProvider:
         config:
           dir: internal/domain
           filename: mock_price_provider.go
           pkgname: domain
+  github.com/rthomazel/mcp/pkg/outbox:
+    interfaces:
+      Store:
+        config:
+          dir: internal/domain
+          filename: mock_event_store.go
+          pkgname: domain
+          structname: MockEventStore

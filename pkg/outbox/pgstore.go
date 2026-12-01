@@ -1,4 +1,4 @@
-package postgres
+package outbox
 
 import (
 	"context"
@@ -12,7 +12,8 @@ import (
 
 	"github.com/jmoiron/sqlx"
 
-	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/apperr"
+	"github.com/rthomazel/mcp/pkg/pgdb"
 )
 
 const (
@@ -66,15 +67,42 @@ ORDER BY created_at DESC, id DESC
 LIMIT $2`
 )
 
+// PGStore implements Store over the events table.
+type PGStore struct {
+	db         *sqlx.DB
+	policy     Policy
+	failedType string
+	clock      func() time.Time
+}
+
+// NewPGStore builds the store over db. A give-up records an event of
+// failedType announcing it, except for events of that type; an empty
+// failedType records none. clock is read on every call, so a test can move time.
+func NewPGStore(db *sqlx.DB, policy Policy, failedType string, clock func() time.Time) *PGStore {
+	return &PGStore{db: db, policy: policy, failedType: failedType, clock: clock}
+}
+
+var _ Store = (*PGStore)(nil)
+
+// GivenUp returns up to limit events given up on and not expired, newest first.
+func (s *PGStore) GivenUp(ctx context.Context, limit int) ([]Event, error) {
+	return s.queryEvents(ctx, s.db, givenUpEventsSQL, s.clock(), limit)
+}
+
+// Expired returns up to limit events that expired before being fully handled, newest first.
+func (s *PGStore) Expired(ctx context.Context, limit int) ([]Event, error) {
+	return s.queryEvents(ctx, s.db, expiredEventsSQL, s.clock(), limit)
+}
+
 // Record validates draft and inserts it into the outbox.
-func (s *Events) Record(ctx context.Context, draft domain.DraftEvent) (bool, error) {
+func (s *PGStore) Record(ctx context.Context, draft Draft) (bool, error) {
 	if err := draft.Validate(); err != nil {
 		return false, err
 	}
 
 	var created bool
 
-	err := s.withTx(ctx, func(tx *sqlx.Tx) error {
+	err := pgdb.WithTx(ctx, s.db, func(tx *sqlx.Tx) error {
 		var err error
 
 		created, err = s.insertEvent(ctx, tx, draft, s.clock())
@@ -90,7 +118,7 @@ func (s *Events) Record(ctx context.Context, draft domain.DraftEvent) (bool, err
 
 // insertEvent is the one way an event is written. A change that must record
 // an event in its own unit of work calls it with its transaction.
-func (s *Events) insertEvent(ctx context.Context, tx *sqlx.Tx, draft domain.DraftEvent, now time.Time) (bool, error) {
+func (s *PGStore) insertEvent(ctx context.Context, tx *sqlx.Tx, draft Draft, now time.Time) (bool, error) {
 	data := draft.Data
 	if len(data) == 0 {
 		data = json.RawMessage(`{}`)
@@ -98,7 +126,7 @@ func (s *Events) insertEvent(ctx context.Context, tx *sqlx.Tx, draft domain.Draf
 
 	var id int64
 
-	err := tx.GetContext(ctx, &id, insertEventSQL, draft.Type, draft.Subject, []byte(data), now, s.events.MaxAge.Seconds())
+	err := tx.GetContext(ctx, &id, insertEventSQL, draft.Type, draft.Subject, []byte(data), now, s.policy.MaxAge.Seconds())
 	if errors.Is(err, sql.ErrNoRows) {
 		return false, nil
 	}
@@ -111,9 +139,9 @@ func (s *Events) insertEvent(ctx context.Context, tx *sqlx.Tx, draft domain.Draf
 }
 
 // ListDue returns up to limit events due for a handling pass whose type starts with typePrefix.
-func (s *Events) ListDue(ctx context.Context, typePrefix string, limit int) ([]domain.Event, error) {
+func (s *PGStore) ListDue(ctx context.Context, typePrefix string, limit int) ([]Event, error) {
 	if limit <= 0 {
-		return nil, fmt.Errorf("%w: limit must be positive", domain.ErrInvalidInput)
+		return nil, fmt.Errorf("%w: limit must be positive", apperr.ErrInvalidInput)
 	}
 
 	return s.queryEvents(ctx, s.db, dueEventsSQL, s.clock(), typePrefix, limit)
@@ -121,7 +149,7 @@ func (s *Events) ListDue(ctx context.Context, typePrefix string, limit int) ([]d
 
 // Latest returns the most recently recorded event of the type whose subject
 // starts with subjectPrefix, nil when there is none.
-func (s *Events) Latest(ctx context.Context, eventType, subjectPrefix string) (*domain.Event, error) {
+func (s *PGStore) Latest(ctx context.Context, eventType, subjectPrefix string) (*Event, error) {
 	events, err := s.queryEvents(ctx, s.db, latestEventSQL, eventType, subjectPrefix)
 	if err != nil {
 		return nil, err
@@ -135,21 +163,21 @@ func (s *Events) Latest(ctx context.Context, eventType, subjectPrefix string) (*
 }
 
 // SaveOutcome applies the outcome of one handling pass in one transaction.
-func (s *Events) SaveOutcome(ctx context.Context, id int64, outcome domain.EventOutcome) error {
+func (s *PGStore) SaveOutcome(ctx context.Context, id int64, outcome Outcome) error {
 	if err := outcome.Validate(); err != nil {
 		return err
 	}
 
 	now := s.clock()
 
-	return s.withTx(ctx, func(tx *sqlx.Tx) error {
+	return pgdb.WithTx(ctx, s.db, func(tx *sqlx.Tx) error {
 		events, err := s.queryEvents(ctx, tx, lockEventSQL, id)
 		if err != nil {
 			return err
 		}
 
 		if len(events) == 0 {
-			return domain.ErrEventNotFound
+			return ErrEventNotFound
 		}
 
 		event := events[0]
@@ -167,10 +195,10 @@ func (s *Events) SaveOutcome(ctx context.Context, id int64, outcome domain.Event
 		if outcome.Failed {
 			failures++
 
-			next := now.Add(s.events.Backoff(failures))
+			next := now.Add(s.policy.Backoff(failures))
 			backoffUntil = &next
 
-			if failures >= s.events.MaxFailures {
+			if failures >= s.policy.MaxFailures {
 				givenUpAt = &now
 
 				if err := s.giveUp(ctx, tx, event, failures, now); err != nil {
@@ -198,21 +226,21 @@ func (s *Events) SaveOutcome(ctx context.Context, id int64, outcome domain.Event
 
 // giveUp logs the failure and announces it, except for a failed announcement,
 // which only logs so a failing channel cannot cascade.
-func (s *Events) giveUp(ctx context.Context, tx *sqlx.Tx, event domain.Event, failures int, now time.Time) error {
+func (s *PGStore) giveUp(ctx context.Context, tx *sqlx.Tx, event Event, failures int, now time.Time) error {
 	slog.Error("event given up on after repeated failures", "id", event.ID, "type", event.Type, "failures", failures)
 
-	if event.Type == domain.Events.NotificationFailed {
+	if s.failedType == "" || event.Type == s.failedType {
 		return nil
 	}
 
-	data, err := json.Marshal(domain.NotificationFailedData{
+	data, err := json.Marshal(FailedData{
 		EventID: event.ID, EventType: event.Type, RecordedAt: event.CreatedAt, Failures: failures,
 	})
 	if err != nil {
 		return fmt.Errorf("encoding notification failed data: %w", err)
 	}
 
-	if _, err := s.insertEvent(ctx, tx, domain.DraftEvent{Type: domain.Events.NotificationFailed, Data: data}, now); err != nil {
+	if _, err := s.insertEvent(ctx, tx, Draft{Type: s.failedType, Data: data}, now); err != nil {
 		return err
 	}
 
@@ -220,7 +248,7 @@ func (s *Events) giveUp(ctx context.Context, tx *sqlx.Tx, event domain.Event, fa
 }
 
 // Remove deletes an event that was given up on or has expired.
-func (s *Events) Remove(ctx context.Context, id int64) error {
+func (s *PGStore) Remove(ctx context.Context, id int64) error {
 	var removed int64
 
 	err := s.db.GetContext(ctx, &removed, removeEventSQL, id, s.clock())
@@ -238,15 +266,15 @@ func (s *Events) Remove(ctx context.Context, id int64) error {
 	}
 
 	if !exists {
-		return domain.ErrEventNotFound
+		return ErrEventNotFound
 	}
 
-	return fmt.Errorf("%w: event %d", domain.ErrEventNotRemovable, id)
+	return fmt.Errorf("%w: event %d", ErrEventNotRemovable, id)
 }
 
 // Prune deletes fully handled events kept for the retention or longer.
-func (s *Events) Prune(ctx context.Context) (int, error) {
-	result, err := s.db.ExecContext(ctx, pruneEventsSQL, s.clock().Add(-s.events.Retention))
+func (s *PGStore) Prune(ctx context.Context) (int, error) {
+	result, err := s.db.ExecContext(ctx, pruneEventsSQL, s.clock().Add(-s.policy.Retention))
 	if err != nil {
 		return 0, fmt.Errorf("pruning events: %w", err)
 	}
@@ -264,18 +292,18 @@ type eventQuerier interface {
 }
 
 // queryEvents runs a query selecting eventColumns.
-func (s *Store) queryEvents(ctx context.Context, q eventQuerier, query string, args ...any) ([]domain.Event, error) {
+func (s *PGStore) queryEvents(ctx context.Context, q eventQuerier, query string, args ...any) ([]Event, error) {
 	rows, err := q.QueryxContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying events: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
-	events := []domain.Event{}
+	events := []Event{}
 
 	for rows.Next() {
 		var (
-			event                           domain.Event
+			event                           Event
 			subject                         sql.NullString
 			data, handled                   []byte
 			backoffUntil, processed, gaveUp sql.NullTime

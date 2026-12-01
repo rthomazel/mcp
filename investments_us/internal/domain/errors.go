@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/rthomazel/mcp/pkg/apperr"
+	"github.com/rthomazel/mcp/pkg/outbox"
 )
 
 var (
@@ -27,9 +28,9 @@ var (
 	// not marked completed.
 	ErrSnapshotExists = errors.New("snapshot already exists")
 	// ErrEventNotFound is returned for an unknown event id.
-	ErrEventNotFound = errors.New("event not found")
+	ErrEventNotFound = outbox.ErrEventNotFound
 	// ErrEventNotRemovable is returned when removing an event that is neither given up on nor expired.
-	ErrEventNotRemovable = errors.New("event is not given up on or expired")
+	ErrEventNotRemovable = outbox.ErrEventNotRemovable
 )
 
 // NegativeBalanceError reports the first ledger entry at which ownership goes negative.

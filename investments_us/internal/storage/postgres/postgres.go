@@ -8,6 +8,7 @@ import (
 	"github.com/jmoiron/sqlx"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/outbox"
 	"github.com/rthomazel/mcp/pkg/pgdb"
 )
 
@@ -17,7 +18,6 @@ var (
 	_ domain.PriceStore    = (*Prices)(nil)
 	_ domain.SnapshotStore = (*Snapshots)(nil)
 	_ domain.UpdateStore   = (*Updates)(nil)
-	_ domain.EventStore    = (*Events)(nil)
 	_ domain.MonitorStore  = (*Monitors)(nil)
 )
 
@@ -29,17 +29,17 @@ type Store struct {
 	marketLocation   *time.Location
 	maxHistoryPoints int
 	events           domain.EventPolicy
+	outbox           *outbox.PGStore
 	clock            func() time.Time // replaceable in tests
 }
 
-// Cash, Prices, Snapshots, Updates, Events and Monitors implement the narrower stores.
+// Cash, Prices, Snapshots, Updates and Monitors implement the narrower stores.
 // Each shares the Store's connection and settings.
 type (
 	Cash      struct{ *Store }
 	Prices    struct{ *Store }
 	Snapshots struct{ *Store }
 	Updates   struct{ *Store }
-	Events    struct{ *Store }
 	Monitors  struct{ *Store }
 )
 
@@ -52,7 +52,7 @@ type Stores struct {
 	Prices    *Prices
 	Snapshots *Snapshots
 	Updates   *Updates
-	Events    *Events
+	Events    *outbox.PGStore
 	Monitors  *Monitors
 }
 
@@ -88,9 +88,11 @@ func Open(dsn string, settings Settings) (*Stores, func() error, error) {
 		maxHistoryPoints: settings.MaxHistoryPoints, events: settings.Events, clock: time.Now,
 	}
 
+	store.outbox = outbox.NewPGStore(handle, settings.Events, domain.Events.NotificationFailed, func() time.Time { return store.clock() })
+
 	return &Stores{
 		Store: store, Cash: &Cash{store}, Prices: &Prices{store}, Snapshots: &Snapshots{store},
-		Updates: &Updates{store}, Events: &Events{store}, Monitors: &Monitors{store},
+		Updates: &Updates{store}, Events: store.outbox, Monitors: &Monitors{store},
 	}, handle.Close, nil
 }
 
