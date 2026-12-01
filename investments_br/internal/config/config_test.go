@@ -8,15 +8,15 @@ import (
 
 func TestLoad(t *testing.T) {
 	t.Run("requires the dsn", func(t *testing.T) {
-		t.Setenv("INVESTMENTS_BR_MCP_DSN", "")
+		t.Setenv("DSN", "")
 
 		_, err := Load()
-		require.ErrorContains(t, err, "INVESTMENTS_BR_MCP_DSN is required")
+		require.ErrorContains(t, err, "DSN is required")
 	})
 
 	t.Run("defaults", func(t *testing.T) {
-		t.Setenv("INVESTMENTS_BR_MCP_DSN", "postgres://x")
-		t.Setenv("INVESTMENTS_BR_MCP_MARKET_TIMEZONE", "")
+		t.Setenv("DSN", "postgres://x")
+		t.Setenv("MARKET_TIMEZONE", "")
 
 		cfg, err := Load()
 		require.NoError(t, err)
@@ -24,8 +24,8 @@ func TestLoad(t *testing.T) {
 	})
 
 	t.Run("overrides the timezone", func(t *testing.T) {
-		t.Setenv("INVESTMENTS_BR_MCP_DSN", "postgres://x")
-		t.Setenv("INVESTMENTS_BR_MCP_MARKET_TIMEZONE", "UTC")
+		t.Setenv("DSN", "postgres://x")
+		t.Setenv("MARKET_TIMEZONE", "UTC")
 
 		cfg, err := Load()
 		require.NoError(t, err)
@@ -33,10 +33,10 @@ func TestLoad(t *testing.T) {
 	})
 
 	t.Run("rejects an unknown timezone", func(t *testing.T) {
-		t.Setenv("INVESTMENTS_BR_MCP_DSN", "postgres://x")
-		t.Setenv("INVESTMENTS_BR_MCP_MARKET_TIMEZONE", "Mars/Olympus")
+		t.Setenv("DSN", "postgres://x")
+		t.Setenv("MARKET_TIMEZONE", "Mars/Olympus")
 
 		_, err := Load()
-		require.ErrorContains(t, err, "INVESTMENTS_BR_MCP_MARKET_TIMEZONE")
+		require.ErrorContains(t, err, "MARKET_TIMEZONE")
 	})
 }

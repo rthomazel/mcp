@@ -12,8 +12,8 @@ Layout:
 
 - `../pkg` (a separate Go module in the repository) holds the code shared with the other servers. Servers require it and replace it with the local directory; it has no releases. The tables that shared code owns, the outbox and the updates log, are created by this server's own copy of the migration: pkg is code only. Run its tests from `pkg`.
 - `internal/domain` holds business types, validation, errors and the store interfaces. It imports no other project package and every other package may import it.
-- `internal/storage/postgres` implements the store interfaces over a shared `Store` core; each method is its own unit of work.
-- `internal/config` reads `INVESTMENTS_BR_MCP_*` configuration. `cmd/investments_br` wires it together.
+- `internal/storage/postgres` implements the store interfaces over a shared `Store` core; each method is its own unit of work. A method that changes an instrument's ledger locks the instrument row first, which serializes its writers.
+- `internal/config` reads configuration from the environment, set in the `.env` of the service directory. `cmd/investments_br` wires it together.
 - Handlers, workers and later layers depend on the domain store interfaces and take only the stores they use.
 
 Test: `run test`. The database tests create a throwaway database on the server named by `PKG_TEST_DSN` (a role with `CREATEDB`) and skip when it is unset.

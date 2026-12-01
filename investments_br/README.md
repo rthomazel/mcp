@@ -1,8 +1,8 @@
 # investments-br-mcp
 
-Brazilian portfolio MCP server in reais: instrument registry for listed instruments, bank and credit fixed income, funds, pension plans, structured notes and liabilities, backed by its own PostgreSQL database. Go. Not released yet: the ledger, valuation, tax and the MCP tools arrive in later stages.
+Brazilian portfolio MCP server in reais: instrument registry and ledger for listed instruments, bank and credit fixed income, funds, pension plans, structured notes and liabilities, backed by its own PostgreSQL database. Go. Not released yet: the ledger, valuation, tax and the MCP tools arrive in later stages.
 
-Specification and plan: [`../investments_us/spc/brazil-portfolio/`](../investments_us/spc/brazil-portfolio/spec.md); this stage: [`spc/foundations/spec.md`](./spc/foundations/spec.md). Models sit next to the code they describe.
+Specification and plan: [`../investments_us/spc/brazil-portfolio/`](../investments_us/spc/brazil-portfolio/spec.md); the core: [`spc/core/spec.md`](./spc/core/spec.md). Models sit next to the code they describe.
 
 ## Develop
 

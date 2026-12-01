@@ -48,7 +48,7 @@ workflows, and is a separate change before any Brazil code.
    server starts on them.
 3. **Foundations (done).** Server skeleton in the mcp repository on the shared plumbing, its
    constitution, config, migrations and the instrument registry with classes and per-class terms.
-4. **Ledger.** Events per class (purchase, sale, coupon, amortization, redemption, quota
+4. **Ledger (done).** Events per class (purchase, sale, coupon, amortization, redemption, quota
    cut, tax), lots, and liabilities as negative holdings with dated repayments.
 5. **Rates.** CDI and IPCA series from BCB, stored with ingestion and gap checks.
 6. **Valuation.** Marked, accrual and manual methods, curve and market pairs, coupons,

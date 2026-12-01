@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/rthomazel/mcp/pkg/decimal"
 )
 
 func date(value string) time.Time {
@@ -15,6 +17,8 @@ func date(value string) time.Time {
 
 	return parsed
 }
+
+func decimalOf(value string) decimal.Decimal { return decimal.Decimal(value) }
 
 func listed() Instrument {
 	return Instrument{

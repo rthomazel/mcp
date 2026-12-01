@@ -20,21 +20,21 @@ func Defaults() Config {
 	return Config{MarketTimezone: "America/Sao_Paulo"}
 }
 
-// Load reads the configuration from INVESTMENTS_BR_MCP_* environment variables.
+// Load reads the configuration from * environment variables.
 func Load() (*Config, error) {
 	cfg := Defaults()
-	cfg.DSN = os.Getenv("INVESTMENTS_BR_MCP_DSN")
+	cfg.DSN = os.Getenv("DSN")
 
 	if cfg.DSN == "" {
-		return nil, errors.New("INVESTMENTS_BR_MCP_DSN is required")
+		return nil, errors.New("DSN is required")
 	}
 
-	if v := os.Getenv("INVESTMENTS_BR_MCP_MARKET_TIMEZONE"); v != "" {
+	if v := os.Getenv("MARKET_TIMEZONE"); v != "" {
 		cfg.MarketTimezone = v
 	}
 
 	if _, err := time.LoadLocation(cfg.MarketTimezone); err != nil {
-		return nil, fmt.Errorf("loading INVESTMENTS_BR_MCP_MARKET_TIMEZONE %q: %w", cfg.MarketTimezone, err)
+		return nil, fmt.Errorf("loading MARKET_TIMEZONE %q: %w", cfg.MarketTimezone, err)
 	}
 
 	return &cfg, nil

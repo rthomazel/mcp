@@ -16,8 +16,8 @@ Return the configuration with every default and no required value: MarketTimezon
 ## Load() (\*Config, error)
 
 1. Start from Defaults.
-2. Read INVESTMENTS_BR_MCP_DSN.
-3. Read INVESTMENTS_BR_MCP_MARKET_TIMEZONE, optional.
+2. Read DSN.
+3. Read MARKET_TIMEZONE, optional.
 4. Check the timezone is known.
 
 #### Errors

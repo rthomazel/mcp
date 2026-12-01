@@ -117,9 +117,13 @@ func checkAgainst(ctx context.Context, tx *sqlx.Tx, draft domain.Instrument) err
 
 // GetInstrument returns the instrument with its terms, or ErrInstrumentNotFound.
 func (s *Store) GetInstrument(ctx context.Context, id int) (domain.Instrument, error) {
+	return getInstrument(ctx, s.db, id)
+}
+
+func getInstrument(ctx context.Context, queryer sqlx.QueryerContext, id int) (domain.Instrument, error) {
 	var instrument domain.Instrument
 
-	err := scanInstrument(s.db.QueryRowxContext(ctx, getInstrumentSQL, id), &instrument)
+	err := scanInstrument(queryer.QueryRowxContext(ctx, getInstrumentSQL, id), &instrument)
 	if errors.Is(err, sql.ErrNoRows) {
 		return domain.Instrument{}, fmt.Errorf("%w: id %d", domain.ErrInstrumentNotFound, id)
 	}
@@ -130,7 +134,7 @@ func (s *Store) GetInstrument(ctx context.Context, id int) (domain.Instrument, e
 
 	terms := &domain.AccrualTerms{}
 
-	switch _, err := scanTerms(s.db.QueryRowxContext(ctx, getTermsSQL, id), terms); {
+	switch _, err := scanTerms(queryer.QueryRowxContext(ctx, getTermsSQL, id), terms); {
 	case errors.Is(err, sql.ErrNoRows):
 		return instrument, nil
 	case err != nil:

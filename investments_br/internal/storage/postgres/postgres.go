@@ -9,7 +9,10 @@ import (
 	"github.com/rthomazel/mcp/pkg/pgdb"
 )
 
-var _ domain.InstrumentStore = (*Store)(nil)
+var (
+	_ domain.InstrumentStore = (*Store)(nil)
+	_ domain.LedgerStore     = (*Store)(nil)
+)
 
 // Store implements the domain store interfaces and holds what they share: the
 // connection. Its methods are spread across files by concern.
