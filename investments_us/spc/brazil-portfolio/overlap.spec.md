@@ -30,11 +30,16 @@ table looks copied and the spec does not call for it.
 ### Identical in shape
 
 - **Updates log.** Same columns and idempotency marker. The data type list gains rates.
-- **Conventions.** Exact decimals, TEXT with CHECK in place of enums, timestamped migrations, an
-  append-only ledger corrected administratively, snapshots preserved as written and never
-  recalculated implicitly, all-or-nothing snapshot dates.
+- **Conventions.** Exact decimals, timestamped migrations, an append-only ledger corrected
+  administratively, snapshots preserved as written and never recalculated implicitly,
+  all-or-nothing snapshot dates.
 - **Sign rules per event type** as a backstop to application validation, including the fee that is
   part of the cash amount and never added to it.
+
+The US schema also lists its enums and formats in CHECK constraints. The Brazil draft does not:
+classes, methods, event types, statuses and text formats are plain text validated by the application,
+and CHECK is kept for numbers, dates and the sign rules. A sign rule applies to the event types it
+names and does not reject others.
 
 ### Similar, different content
 
@@ -101,11 +106,12 @@ These follow the spec where it speaks and are proposals where it does not. Each 
 
 ## Limits of the schema
 
-CHECK constraints cannot see across tables, so these stay with the application: units only on marked
-holdings, quota cuts only on funds, coupons only on accrual holdings, and terms present for every accrual
-instrument. A lot belonging to the instrument it names is enforced, by a composite key. The schema
-backstops each row, not the holding. The scenario run accepted a purchase with units on a manual note,
-which is the case this describes.
+The application owns every rule over classes, methods, event types and text formats, and every rule
+across tables: units only on marked holdings, quota cuts only on funds, coupons only on accrual
+holdings, terms present for every accrual instrument, and a valid class and method pair. The schema
+backstops numbers within a row. A lot belonging to the instrument it names is enforced, by a composite
+key. The scenario run accepted an unknown class and event type, and a purchase with units on a manual
+note, which is what this describes.
 
 ## Open questions
 

@@ -4,12 +4,15 @@
 --
 -- Conventions, shared with the US server:
 --   * Money, quantities and rates are NUMERIC without precision limits.
---   * Event types, classes and methods are TEXT with CHECK constraints rather than
---     Postgres enums, so they can change in a migration without type surgery.
+--   * Classes, methods, event types and similar are plain TEXT, with no enum lists and
+--     no format checks: the application validates them. CHECK constraints are kept for
+--     numbers and for logic over numbers and dates.
 --   * Migrations are versioned with a UNIX timestamp.
 -- Different from the US server:
 --   * One currency, BRL, so there is no currency column.
 --   * Tax rules are configuration, not schema: tax_category only names the rule.
+--   * Rules across tables, or that depend on a class or an event type, are the
+--     application's: the schema backstops numbers within a row.
 
 -- A holding. The class decides the terms recorded, the valuation method and the tax rule.
 -- Cash at a digital bank is BANK_FIXED with no maturity; a debt is a LIABILITY.
@@ -36,47 +39,13 @@ CREATE TABLE instruments (
     -- Manual holdings: the index the value tracks, for display.
     reference             TEXT NULL,
     -- Liabilities only: the asset the debt was taken against.
-    against_instrument_id INTEGER NULL REFERENCES instruments (id) ON DELETE RESTRICT,
-    CONSTRAINT instruments_class CHECK (class IN (
-        'LISTED', 'BANK_FIXED', 'CREDIT_SECURITY', 'FUND',
-        'PENSION_PLAN', 'STRUCTURED_NOTE', 'LIABILITY')),
-    CONSTRAINT instruments_method CHECK (valuation_method IN ('MARKED', 'ACCRUAL', 'MANUAL')),
-    -- Which methods each class may use.
-    CONSTRAINT instruments_class_method CHECK (
-        (class = 'LISTED'          AND valuation_method = 'MARKED') OR
-        (class = 'FUND'            AND valuation_method = 'MARKED') OR
-        (class = 'PENSION_PLAN'    AND valuation_method IN ('MARKED', 'MANUAL')) OR
-        (class IN ('BANK_FIXED', 'CREDIT_SECURITY')
-                                   AND valuation_method IN ('ACCRUAL', 'MANUAL')) OR
-        (class = 'STRUCTURED_NOTE' AND valuation_method = 'MANUAL') OR
-        (class = 'LIABILITY'       AND valuation_method = 'ACCRUAL')
-    ),
-    CONSTRAINT instruments_name CHECK (btrim(name) <> ''),
-    CONSTRAINT instruments_tax_category CHECK (tax_category ~ '^[a-z][a-z0-9_]*$'),
-    CONSTRAINT instruments_tax_basis CHECK (tax_basis IN ('READ', 'ASSUMED', 'UNKNOWN')),
-    CONSTRAINT instruments_ticker CHECK (
-        (class = 'LISTED') = (ticker IS NOT NULL)
-        AND (ticker IS NULL OR (ticker <> '' AND ticker = upper(btrim(ticker))))
-    ),
-    CONSTRAINT instruments_cnpj CHECK (
-        (cnpj IS NULL OR (cnpj ~ '^[0-9]{14}$' AND class IN ('FUND', 'PENSION_PLAN')))
-        AND (class <> 'FUND' OR cnpj IS NOT NULL)
-        AND (subclass IS NULL OR (cnpj IS NOT NULL AND btrim(subclass) <> ''))
-    ),
-    CONSTRAINT instruments_maturity_class CHECK (
-        maturity_class IS NULL
-        OR (class = 'FUND' AND maturity_class IN ('SHORT_TERM', 'LONG_TERM'))
-    ),
-    CONSTRAINT instruments_against CHECK (
-        against_instrument_id IS NULL OR class = 'LIABILITY'
-    )
+    against_instrument_id INTEGER NULL REFERENCES instruments (id) ON DELETE RESTRICT
 );
 
 CREATE UNIQUE INDEX instruments_ticker_key ON instruments (ticker) WHERE ticker IS NOT NULL;
--- A fund appears once, per subclass. Pension plans may hold the same fund, so they are
--- not covered.
+-- A fund appears once, per subclass.
 CREATE UNIQUE INDEX instruments_fund_key
-    ON instruments (cnpj, COALESCE(subclass, '')) WHERE class = 'FUND';
+    ON instruments (cnpj, COALESCE(subclass, '')) WHERE cnpj IS NOT NULL;
 
 -- Contract terms of an accrual holding, kept apart from the purchase: they drive the
 -- coupons and the maturity, while the purchase yield on the lot drives the curve value.
@@ -100,19 +69,11 @@ CREATE TABLE accrual_terms (
     -- next business day.
     coupon_day       SMALLINT NULL,
     amortization     TEXT NOT NULL DEFAULT 'BULLET',
-    CONSTRAINT accrual_terms_index CHECK (index_name IN ('CDI', 'SELIC', 'IPCA', 'FIXED')),
     CONSTRAINT accrual_terms_percent CHECK (index_percent > 0),
-    CONSTRAINT accrual_terms_spread CHECK (
-        spread_rate >= 0 AND (index_name <> 'FIXED' OR spread_rate > 0)
-    ),
+    CONSTRAINT accrual_terms_spread CHECK (spread_rate >= 0),
     CONSTRAINT accrual_terms_dates CHECK (maturity_date IS NULL OR maturity_date > issue_date),
     CONSTRAINT accrual_terms_face CHECK (face_value IS NULL OR face_value > 0),
-    CONSTRAINT accrual_terms_coupon CHECK (
-        coupon_frequency IN ('NONE', 'MONTHLY', 'SEMIANNUAL', 'ANNUAL')
-        AND ((coupon_frequency = 'NONE') = (coupon_day IS NULL))
-        AND (coupon_day IS NULL OR coupon_day BETWEEN 1 AND 31)
-    ),
-    CONSTRAINT accrual_terms_amortization CHECK (amortization IN ('BULLET', 'AMORTIZING'))
+    CONSTRAINT accrual_terms_coupon_day CHECK (coupon_day IS NULL OR coupon_day BETWEEN 1 AND 31)
 );
 
 -- Append-only-by-default event ledger, like the US one. Corrections are administrative:
@@ -135,34 +96,31 @@ CREATE TABLE transactions (
     -- Date the event economically applies to, supplied by the caller.
     effective_date  DATE NOT NULL,
     notes           TEXT NULL,
-    -- Sign rules per event type. Mirrors the Go validation on purpose, to backstop
-    -- manual administrative inserts. Unknown event types match no branch and are rejected.
-    -- PURCHASE and BORROW open a lot; the events that act on one must name it.
-    CONSTRAINT transactions_event_signs CHECK (
-        (event_type = 'PURCHASE'     AND quantity_change >= 0 AND cash_amount < 0
-                                     AND lot_id IS NULL) OR
-        (event_type = 'SALE'         AND quantity_change < 0  AND cash_amount > 0
-                                     AND lot_id IS NOT NULL) OR
-        (event_type = 'REDEMPTION'   AND quantity_change <= 0 AND cash_amount > 0
-                                     AND lot_id IS NOT NULL) OR
-        (event_type = 'AMORTIZATION' AND quantity_change = 0  AND cash_amount > 0
-                                     AND lot_id IS NOT NULL) OR
-        -- Advance withholding on a fund: units fall, no cash moves.
-        (event_type = 'QUOTA_CUT'    AND quantity_change < 0  AND cash_amount = 0
-                                     AND lot_id IS NOT NULL) OR
-        (event_type = 'COUPON'       AND quantity_change = 0  AND cash_amount > 0) OR
-        (event_type = 'TAX'          AND quantity_change = 0  AND cash_amount < 0) OR
-        -- A liability: BORROW opens a lot of debt, REPAYMENT reduces it.
-        (event_type = 'BORROW'       AND quantity_change = 0  AND cash_amount > 0
-                                     AND lot_id IS NULL) OR
-        (event_type = 'REPAYMENT'    AND quantity_change = 0  AND cash_amount < 0
-                                     AND lot_id IS NOT NULL)
-    ),
-    CONSTRAINT transactions_fee CHECK (
-        fee >= 0
-        AND (fee = 0 OR (event_type IN ('PURCHASE', 'SALE', 'REDEMPTION')
-                         AND fee <= abs(cash_amount)))
-    )
+    -- Sign rules per event type, as a backstop to the application's validation. A type
+    -- not listed is not checked here. PURCHASE and BORROW open a lot; the events that act
+    -- on one must name it.
+    CONSTRAINT transactions_purchase CHECK (
+        event_type <> 'PURCHASE' OR (quantity_change >= 0 AND cash_amount < 0 AND lot_id IS NULL)),
+    CONSTRAINT transactions_sale CHECK (
+        event_type <> 'SALE' OR (quantity_change < 0 AND cash_amount > 0 AND lot_id IS NOT NULL)),
+    CONSTRAINT transactions_redemption CHECK (
+        event_type <> 'REDEMPTION' OR (quantity_change <= 0 AND cash_amount > 0 AND lot_id IS NOT NULL)),
+    CONSTRAINT transactions_amortization CHECK (
+        event_type <> 'AMORTIZATION' OR (quantity_change = 0 AND cash_amount > 0 AND lot_id IS NOT NULL)),
+    -- Advance withholding on a fund: units fall, no cash moves.
+    CONSTRAINT transactions_quota_cut CHECK (
+        event_type <> 'QUOTA_CUT' OR (quantity_change < 0 AND cash_amount = 0 AND lot_id IS NOT NULL)),
+    CONSTRAINT transactions_coupon CHECK (
+        event_type <> 'COUPON' OR (quantity_change = 0 AND cash_amount > 0)),
+    CONSTRAINT transactions_tax CHECK (
+        event_type <> 'TAX' OR (quantity_change = 0 AND cash_amount < 0)),
+    -- A liability: BORROW opens a lot of debt, REPAYMENT reduces it.
+    CONSTRAINT transactions_borrow CHECK (
+        event_type <> 'BORROW' OR (quantity_change = 0 AND cash_amount > 0 AND lot_id IS NULL)),
+    CONSTRAINT transactions_repayment CHECK (
+        event_type <> 'REPAYMENT' OR (quantity_change = 0 AND cash_amount < 0 AND lot_id IS NOT NULL)),
+    -- The bound against cash_amount lives only here, since Go does no decimal arithmetic.
+    CONSTRAINT transactions_fee CHECK (fee >= 0 AND fee <= abs(cash_amount))
 );
 
 -- A tax lot: one purchase with its own date and amount, because tax depends on how long
@@ -213,11 +171,7 @@ CREATE TABLE index_rates (
     index_name TEXT NOT NULL,
     date       DATE NOT NULL,
     value      NUMERIC NOT NULL,
-    PRIMARY KEY (index_name, date),
-    CONSTRAINT index_rates_index CHECK (index_name IN ('CDI', 'SELIC', 'IPCA')),
-    CONSTRAINT index_rates_ipca_month CHECK (
-        index_name <> 'IPCA' OR date = date_trunc('month', date)::date
-    )
+    PRIMARY KEY (index_name, date)
 );
 
 -- Values the operator reported, with their date, for holdings that have no source and
@@ -258,7 +212,6 @@ CREATE TABLE snapshots (
     -- No new source value that day: the last one is kept and flagged.
     carried_forward  BOOLEAN NOT NULL DEFAULT false,
     PRIMARY KEY (date, instrument_id),
-    CONSTRAINT snapshots_method CHECK (valuation_method IN ('MARKED', 'ACCRUAL', 'MANUAL')),
     CONSTRAINT snapshots_value_date CHECK (value_date <= date),
     CONSTRAINT snapshots_net CHECK ((estimated_tax IS NULL) = (net_value IS NULL))
 );
@@ -277,15 +230,7 @@ CREATE TABLE updates (
     error_message   TEXT NULL,
     date_from       DATE NULL,
     date_to         DATE NULL,
-    reason          TEXT NULL,
-    CONSTRAINT updates_data_type
-        CHECK (data_type IN ('prices', 'rates', 'snapshots', 'snapshot_rebuild')),
-    CONSTRAINT updates_status
-        CHECK (status IN ('running', 'completed', 'incomplete', 'failed')),
-    CONSTRAINT updates_rebuild_logged CHECK (
-        data_type <> 'snapshot_rebuild'
-        OR (date_from IS NOT NULL AND date_to IS NOT NULL AND reason IS NOT NULL)
-    )
+    reason          TEXT NULL
 );
 
 -- Serves the idempotency marker lookup for completed snapshot runs.
