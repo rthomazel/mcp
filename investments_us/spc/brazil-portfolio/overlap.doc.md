@@ -1,6 +1,6 @@
 ---
 id: 2026-12-01-brazil-overlap-study
-type: spec
+type: documentation
 summary: Stage 1 findings of the Brazil portfolio plan, comparing the draft Brazil schema with the US schema and proposing the shared and separate boundary.
 author: Thom
 created: 2026-12-01
