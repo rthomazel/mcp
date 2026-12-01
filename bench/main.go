@@ -25,6 +25,12 @@ func main() {
 }
 
 func run() error {
+	slog.SetDefault(slog.New(slog.NewTextHandler(
+		os.Stderr,
+		&slog.HandlerOptions{Level: slog.LevelInfo},
+	)))
+	slog.Info("bench-mcp starting", "version", version)
+
 	cfg, err := internal.LoadConfig()
 	if err != nil {
 		return fmt.Errorf("config: %w", err)
@@ -43,11 +49,6 @@ func run() error {
 	}
 	_ = os.Setenv("PATH", current)
 
-	slog.SetDefault(slog.New(slog.NewTextHandler(
-		os.Stderr,
-		&slog.HandlerOptions{Level: slog.LevelInfo},
-	)))
-
 	defer func() {
 		if msg := recover(); msg != nil {
 			slog.Error("panic", "msg", msg, "stack", string(debug.Stack()))
@@ -57,7 +58,7 @@ func run() error {
 
 	pathsnapshot.Diff(cfg.Home)
 
-	slog.Info("bench-mcp starting", "version", version, "timeout", cfg.Timeout, "background_timeout", cfg.BackgroundTimeout)
+	slog.Info("config loaded", "timeout", cfg.Timeout, "background_timeout", cfg.BackgroundTimeout)
 
 	h := handlers.New(cfg, version)
 	defer h.Close()

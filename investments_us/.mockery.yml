@@ -1,0 +1,51 @@
+# Generated mocks are not committed: run `investments_us/run mocks`.
+template: testify
+packages:
+  github.com/rthomazel/mcp/investments_us/internal/domain:
+    interfaces:
+      GenericStore:
+        config:
+          dir: internal/domain
+          filename: mock_store.go
+          pkgname: domain
+      MonitorStore:
+        config:
+          dir: internal/domain
+          filename: mock_monitor_store.go
+          pkgname: domain
+      CashStore:
+        config:
+          dir: internal/domain
+          filename: mock_cash_store.go
+          pkgname: domain
+      PriceStore:
+        config:
+          dir: internal/domain
+          filename: mock_price_store.go
+          pkgname: domain
+      SnapshotStore:
+        config:
+          dir: internal/domain
+          filename: mock_snapshot_store.go
+          pkgname: domain
+      PriceProvider:
+        config:
+          dir: internal/domain
+          filename: mock_price_provider.go
+          pkgname: domain
+  github.com/rthomazel/mcp/pkg/outbox:
+    interfaces:
+      Store:
+        config:
+          dir: internal/domain
+          filename: mock_event_store.go
+          pkgname: domain
+          structname: MockEventStore
+  github.com/rthomazel/mcp/pkg/updatelog:
+    interfaces:
+      Store:
+        config:
+          dir: internal/domain
+          filename: mock_update_store.go
+          pkgname: domain
+          structname: MockUpdateStore

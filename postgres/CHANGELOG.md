@@ -1,10 +1,14 @@
 # CHANGELOG
 
-## Unreleased
+## [0.1.6](https://github.com/rthomazel/mcp/releases/tag/postgres/v0.1.6) fix: log the version first at startup
 
 ### build
 
 - **(container)** add OCI image labels (`org.opencontainers.image.title`, `source`, `version`, `revision`) to the runtime image. The release workflow passes `VERSION` and `REVISION` (commit SHA) as build args, so `docker image inspect` shows which release is running; local builds report `local` / `unknown`.
+
+### fix
+
+- **(logging)** the server logs `postgres-mcp starting` with its `version` as the first line, before the configuration is loaded and the database is pinged, so a start that fails or waits on the database still names the version. It was logged only after the ping retries, up to 40 seconds later. `serving on stdio` is logged just before serving.
 
 ## [0.1.5](https://github.com/rthomazel/mcp/releases/tag/postgres/v0.1.5) build: Go 1.27.4 and weekly dependency update; mcp-proxy Host header
 

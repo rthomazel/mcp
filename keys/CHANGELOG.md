@@ -19,6 +19,12 @@
     - Em dash (—) separates the short label from the explanation.
 -->
 
+## [0.1.6](https://github.com/rthomazel/mcp/releases/tag/keys/v0.1.6) fix: log the version first at startup
+
+### fix
+
+- **(logging)** the server logs `keys starting` with its `version` as the first line, before the configuration and the secrets are loaded, so a start that fails still names the version. The tools and secrets are logged as `config loaded`.
+
 ## [0.1.5](https://github.com/rthomazel/mcp/releases/tag/keys/v0.1.5) fix: pin mcp-proxy and allow the service Host header
 
 ### fix

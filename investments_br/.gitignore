@@ -1,0 +1,3 @@
+bin/investments-br-mcp
+mock_*.go
+.env
