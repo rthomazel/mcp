@@ -3,68 +3,25 @@ package outbox
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"math/rand/v2"
-	"net/url"
-	"os"
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/rthomazel/mcp/pkg/apperr"
-	"github.com/rthomazel/mcp/pkg/pgdb"
+	"github.com/rthomazel/mcp/pkg/pgtest"
 )
-
-const testDSNEnv = "PKG_TEST_DSN"
 
 func testPolicy() Policy {
 	return Policy{MaxFailures: 3, BackoffBase: 30 * time.Second, MaxAge: 24 * time.Hour, Retention: 7 * 24 * time.Hour}
 }
 
-// newTestStore creates a throwaway database on the server named by PKG_TEST_DSN
-// (a role allowed to create databases), creates the events table and returns a
-// store on it. Skips when the variable is unset.
+// newTestStore returns a store on a throwaway database with the events table.
 func newTestStore(t *testing.T) *PGStore {
 	t.Helper()
 
-	adminDSN := os.Getenv(testDSNEnv)
-	if adminDSN == "" {
-		t.Skipf("%s not set", testDSNEnv)
-	}
-
-	ctx := context.Background()
-	name := fmt.Sprintf("outbox_test_%d_%d", os.Getpid(), rand.Uint32())
-
-	admin, err := pgx.Connect(ctx, adminDSN)
-	require.NoError(t, err)
-
-	_, err = admin.Exec(ctx, "CREATE DATABASE "+name)
-	require.NoError(t, err)
-
-	u, err := url.Parse(adminDSN)
-	require.NoError(t, err)
-
-	u.Path = "/" + name
-
-	handle, err := pgdb.Open(u.String())
-	require.NoError(t, err)
-
-	t.Cleanup(func() {
-		_ = handle.Close()
-		_, _ = admin.Exec(ctx, "DROP DATABASE "+name+" WITH (FORCE)")
-		_ = admin.Close(ctx)
-	})
-
-	ddl, err := os.ReadFile("testdata/events.sql")
-	require.NoError(t, err)
-
-	_, err = handle.ExecContext(ctx, string(ddl))
-	require.NoError(t, err)
-
-	return NewPGStore(handle, testPolicy(), failedType, time.Now)
+	return NewPGStore(pgtest.NewDB(t, "testdata/events.sql"), testPolicy(), failedType, time.Now)
 }
 
 const failedType = "notification.failed"

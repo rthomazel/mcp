@@ -12,6 +12,7 @@ import (
 	"github.com/jmoiron/sqlx"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/updatelog"
 )
 
 // snapshotLockKey is the advisory lock key serializing snapshot writers.
@@ -52,17 +53,6 @@ WHERE ($1::int IS NULL OR s.instrument_id = $1)
   AND ($2::date IS NULL OR s.date >= $2) AND ($3::date IS NULL OR s.date <= $3)
 ORDER BY s.date DESC, i.symbol, i.exchange
 LIMIT $4`
-	listUpdatesSQL = `
-SELECT id, provider, data_type, started_at, completed_at, status, records_updated,
-       error_message, date_from, date_to, reason
-FROM updates
-WHERE ($1::text IS NULL OR data_type = $1) AND ($2::text IS NULL OR status = $2)
-ORDER BY started_at DESC, id DESC
-LIMIT $3`
-	insertUpdateSQL = `
-INSERT INTO updates (provider, data_type, started_at, completed_at, status, records_updated,
-                     error_message, date_from, date_to, reason)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8::date, $9::date, $10)`
 )
 
 // latestSessionDate returns the latest price date across all instruments.
@@ -84,26 +74,15 @@ func (s *Store) latestSessionDate(ctx context.Context) (*domain.Date, error) {
 
 // Record appends one row to the updates log.
 func (s *Updates) Record(ctx context.Context, update domain.Update) error {
-	if err := update.Validate(); err != nil {
+	if err := domain.ValidateUpdate(update); err != nil {
 		return err
 	}
 
-	if err := insertUpdate(ctx, s.db, update); err != nil {
-		slog.ErrorContext(ctx, "recording update failed", "data_type", update.DataType, "err", err)
-
-		return fmt.Errorf("recording update: %w", err)
-	}
-
-	return nil
+	return s.log.Record(ctx, update)
 }
 
 func insertUpdate(ctx context.Context, ext sqlx.ExecerContext, update domain.Update) error {
-	_, err := ext.ExecContext(ctx, insertUpdateSQL,
-		update.Provider, update.DataType, update.StartedAt, update.CompletedAt, update.Status,
-		update.RecordsUpdated, nullIfEmpty(update.ErrorMessage), update.DateFrom, update.DateTo,
-		nullIfEmpty(update.Reason))
-
-	return err
+	return updatelog.Insert(ctx, ext, update)
 }
 
 func nullIfEmpty(value string) *string {
@@ -428,49 +407,14 @@ func (s *Snapshots) List(ctx context.Context, filter domain.SnapshotFilter) ([]d
 
 // List returns updates log rows, newest first.
 func (s *Updates) List(ctx context.Context, filter domain.UpdateFilter) ([]domain.Update, error) {
-	if err := filter.Validate(); err != nil {
+	if err := domain.ValidateUpdateFilter(filter); err != nil {
 		return nil, err
 	}
 
-	return s.queryUpdates(ctx, listUpdatesSQL, nullIfEmpty(filter.DataType), nullIfEmpty(filter.Status), filter.ResolvedLimit())
+	return s.log.List(ctx, filter)
 }
 
-// queryUpdates runs a query selecting the updates columns in listUpdatesSQL order.
+// queryUpdates runs a query selecting the updates columns in updatelog.ListSQL order.
 func (s *Store) queryUpdates(ctx context.Context, query string, args ...any) ([]domain.Update, error) {
-	updates := []domain.Update{}
-
-	rows, err := s.db.QueryxContext(ctx, query, args...)
-	if err != nil {
-		slog.ErrorContext(ctx, "listing updates failed", "err", err)
-
-		return nil, fmt.Errorf("listing updates: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	for rows.Next() {
-		var (
-			update          domain.Update
-			completed       sql.NullTime
-			message, reason sql.NullString
-		)
-
-		err := rows.Scan(&update.ID, &update.Provider, &update.DataType, &update.StartedAt, &completed, &update.Status,
-			&update.RecordsUpdated, &message, &update.DateFrom, &update.DateTo, &reason)
-		if err != nil {
-			slog.ErrorContext(ctx, "scanning update failed", "err", err)
-
-			return nil, fmt.Errorf("scanning update: %w", err)
-		}
-
-		update.CompletedAt, update.ErrorMessage, update.Reason = completed.Time, message.String, reason.String
-		updates = append(updates, update)
-	}
-
-	if err := rows.Err(); err != nil {
-		slog.ErrorContext(ctx, "listing updates failed", "err", err)
-
-		return nil, fmt.Errorf("listing updates: %w", err)
-	}
-
-	return updates, nil
+	return updatelog.Select(ctx, s.db, query, args...)
 }

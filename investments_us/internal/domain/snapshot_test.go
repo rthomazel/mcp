@@ -35,7 +35,7 @@ func TestUpdateValidate(t *testing.T) {
 			update := valid
 			test.mutate(&update)
 
-			err := update.Validate()
+			err := ValidateUpdate(update)
 			if test.ok {
 				assert.NoError(t, err)
 			} else {

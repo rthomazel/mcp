@@ -1,56 +1,25 @@
-# Constants
-
-UpdateDataPrices = "prices"
-UpdateDataSnapshots = "snapshots"
-UpdateDataSnapshotRebuild = "snapshot_rebuild"
-UpdateStatusCompleted = "completed"
-UpdateStatusIncomplete = "incomplete"
-UpdateStatusFailed = "failed"
-
-The running status exists in the schema but is not used: an outcome is recorded once, when the run ends.
-
 # Types
 
-## Update
+## Update, UpdateFilter
 
-1. ID int64, zero for an update not yet stored
-2. Provider *string, nil for runs that call no provider
-3. DataType string, one of the UpdateData constants
-4. StartedAt Time
-5. CompletedAt Time
-6. Status string, one of the UpdateStatus constants
-7. RecordsUpdated int
-8. ErrorMessage string, empty when none
-9. DateFrom *Date
-10. DateTo *Date
-11. Reason string, empty except for rebuilds
+Aliases of Update and Filter in pkg/updatelog, shared with the other servers; see its model. A rebuild records its range and reason.
 
-One row of the updates log. A snapshot run records DateFrom and DateTo as the same date; a completed one is the idempotency marker for that date. A rebuild records its range and reason and also counts as completed for every date in the range.
+# Constants
 
-## UpdateFilter
-
-1. DataType string, empty for any
-2. Status string, empty for any
-3. Limit int, zero means defaultListLimit, capped at maxListLimit
-
-Selects updates log rows.
+UpdateDataPrices = "prices", UpdateDataSnapshots = "snapshots", UpdateDataSnapshotRebuild = "snapshot_rebuild", this server's data types, listed in UpdateDataTypes.
+UpdateStatusCompleted, UpdateStatusIncomplete and UpdateStatusFailed are the statuses of pkg/updatelog.
 
 # Functions
 
-## Update.Validate() error
+## ValidateUpdateFilter(f UpdateFilter) error
 
-1. if DataType or Status is not one of the constants, return ErrInvalidInput.
-2. if CompletedAt is before StartedAt, return ErrInvalidInput.
-3. if DataType is UpdateDataSnapshotRebuild and DateFrom, DateTo or Reason is missing, return ErrInvalidInput.
-4. Return nil.
+1. if the data type is not empty and not one of UpdateDataTypes, return ErrInvalidInput.
+2. Return f.Validate().
 
-Mirrors the updates table checks.
+## ValidateUpdate(u Update) error
 
-## UpdateFilter.Validate() error
+1. if the data type is not one of UpdateDataTypes, return ErrInvalidInput.
+2. Return u.Validate() when it fails.
+3. if the data type is a rebuild and the range or the reason is missing, return ErrInvalidInput.
 
-1. if DataType or Status is set and not one of its constants, or Limit is negative, return ErrInvalidInput.
-2. Return nil.
-
-## UpdateFilter.ResolvedLimit() int
-
-Return Limit with the default applied when zero and the cap applied.
+Mirrors the updates table checks, including the one that a rebuild is logged with its range and reason.

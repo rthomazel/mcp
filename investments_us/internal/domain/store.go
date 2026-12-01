@@ -5,6 +5,7 @@ import (
 
 	"github.com/rthomazel/mcp/pkg/duration"
 	"github.com/rthomazel/mcp/pkg/outbox"
+	"github.com/rthomazel/mcp/pkg/updatelog"
 )
 
 // GenericStore is the generic persistence interface: instruments, the ledger and the
@@ -126,13 +127,8 @@ type SnapshotStore interface {
 	List(ctx context.Context, filter SnapshotFilter) ([]SnapshotRow, error)
 }
 
-// UpdateStore holds the updates log.
-type UpdateStore interface {
-	// Record appends one row to the updates log. Returns ErrInvalidInput.
-	Record(ctx context.Context, update Update) error
-	// List returns updates log rows, newest first, limited. Returns ErrInvalidInput.
-	List(ctx context.Context, filter UpdateFilter) ([]Update, error)
-}
+// UpdateStore holds the updates log, see pkg/updatelog.
+type UpdateStore = updatelog.Store
 
 // EventStore holds the events outbox, see pkg/outbox.
 type EventStore = outbox.Store

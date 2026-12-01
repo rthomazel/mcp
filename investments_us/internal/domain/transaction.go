@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"time"
 	"unicode/utf8"
+
+	"github.com/rthomazel/mcp/pkg/listing"
 )
 
 // EventType is one of the Event constants.
@@ -18,8 +20,8 @@ const (
 	EventAdjustment EventType = "ADJUSTMENT"
 
 	maxNotesLength   = 1000
-	defaultListLimit = 100
-	maxListLimit     = 500
+	defaultListLimit = listing.DefaultLimit
+	maxListLimit     = listing.MaxLimit
 )
 
 // Transaction is a stored ledger entry.
@@ -168,13 +170,7 @@ func (e EventType) valid() bool {
 }
 
 // resolveLimit applies the default and the cap to a list limit.
-func resolveLimit(limit int) int {
-	if limit == 0 {
-		limit = defaultListLimit
-	}
-
-	return min(limit, maxListLimit)
-}
+func resolveLimit(limit int) int { return listing.ResolveLimit(limit) }
 
 // Normalize applies the default and the cap to the limit and checks the range and event type.
 func (f TransactionFilter) Normalize() (TransactionFilter, error) {

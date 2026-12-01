@@ -22,11 +22,11 @@ func TestListFilterValidation(t *testing.T) {
 		"snapshot ok":                  {SnapshotFilter{From: &early, To: &late}.Validate()},
 		"snapshot inverted range":      {SnapshotFilter{From: &late, To: &early}.Validate()},
 		"snapshot negative limit":      {SnapshotFilter{Limit: -5}.Validate()},
-		"update ok":                    {UpdateFilter{DataType: UpdateDataPrices, Status: UpdateStatusFailed}.Validate()},
-		"update unknown data type":     {UpdateFilter{DataType: "other"}.Validate()},
-		"update unknown status":        {UpdateFilter{Status: "running"}.Validate()},
-		"update negative limit":        {UpdateFilter{Limit: -1}.Validate()},
-		"update empty filter is valid": {UpdateFilter{}.Validate()},
+		"update ok":                    {ValidateUpdateFilter(UpdateFilter{DataType: UpdateDataPrices, Status: UpdateStatusFailed})},
+		"update unknown data type":     {ValidateUpdateFilter(UpdateFilter{DataType: "other"})},
+		"update unknown status":        {ValidateUpdateFilter(UpdateFilter{Status: "running"})},
+		"update negative limit":        {ValidateUpdateFilter(UpdateFilter{Limit: -1})},
+		"update empty filter is valid": {ValidateUpdateFilter(UpdateFilter{})},
 	}
 
 	valid := map[string]bool{"price ok": true, "snapshot ok": true, "update ok": true, "update empty filter is valid": true}

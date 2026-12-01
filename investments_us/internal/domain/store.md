@@ -163,18 +163,7 @@ Returns snapshot rows matching filter, newest date first then by symbol and exch
 
 ## UpdateStore
 
-1. Record(ctx Context, update Update) error
-2. List(ctx Context, filter UpdateFilter) ([]Update, error)
-
-The updates log.
-
-### Record(ctx Context, update Update) error
-
-Appends one row to the updates log. Returns ErrInvalidInput for an invalid update.
-
-### List(ctx Context, filter UpdateFilter) ([]Update, error)
-
-Returns updates log rows matching filter, newest first by start time, limited. Returns ErrInvalidInput for an invalid filter.
+Alias of Store in pkg/updatelog, the updates log; see its model.
 
 ## EventStore
 

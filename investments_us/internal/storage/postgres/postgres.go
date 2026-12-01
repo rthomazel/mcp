@@ -10,6 +10,7 @@ import (
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
 	"github.com/rthomazel/mcp/pkg/outbox"
 	"github.com/rthomazel/mcp/pkg/pgdb"
+	"github.com/rthomazel/mcp/pkg/updatelog"
 )
 
 var (
@@ -39,8 +40,11 @@ type (
 	Cash      struct{ *Store }
 	Prices    struct{ *Store }
 	Snapshots struct{ *Store }
-	Updates   struct{ *Store }
-	Monitors  struct{ *Store }
+	Updates   struct {
+		*Store
+		log *updatelog.PGStore
+	}
+	Monitors struct{ *Store }
 )
 
 // Stores is every store over one connection. The embedded Store is the generic
@@ -92,7 +96,7 @@ func Open(dsn string, settings Settings) (*Stores, func() error, error) {
 
 	return &Stores{
 		Store: store, Cash: &Cash{store}, Prices: &Prices{store}, Snapshots: &Snapshots{store},
-		Updates: &Updates{store}, Events: store.outbox, Monitors: &Monitors{store},
+		Updates: &Updates{Store: store, log: updatelog.NewPGStore(handle, domain.UpdateDataTypes)}, Events: store.outbox, Monitors: &Monitors{store},
 	}, handle.Close, nil
 }
 
