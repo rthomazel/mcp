@@ -48,3 +48,31 @@ Return the instrument's move over the window on its latest price date against th
 #### Errors
 
 - Return ErrInvalidInput for a threshold that is not positive.
+
+## DrawdownLevel and DrawdownState
+
+A level is a negative percent that is a multiple of the increment, with the first date of the stay at or below it. The state is the instrument's latest price date and price, its drawdown from the all-time high (zero or negative), the date and price of that high, and the levels it is at or below, shallowest first.
+
+## Extreme and HighState
+
+An extreme is a price on a date. The high state is the latest price date and price, the highest earlier price (nil for the first price), whether the latest is strictly above every earlier one, and the increase over the previous high in percent.
+
+## InstrumentDrawdownData and InstrumentATHData
+
+The payloads of the instrument drawdown and all-time high events: the instrument id and name, the figures of the state, the last announced high date for the latter, and the display currency rate when there is one. Prices are unadjusted.
+
+## MonitorStore.GetInstrumentDrawdownState(ctx Context, instrumentID int, increment Decimal) (DrawdownState, error)
+
+Return the drawdown of the instrument's latest price from its all-time high, with every level of the increment it is at or below; the state is empty when the instrument has no price.
+
+#### Errors
+
+- Return ErrInvalidInput for an increment that is not positive.
+
+## MonitorStore.GetInstrumentHighState(ctx Context, instrumentID int) (\*HighState, error)
+
+Return the instrument's latest price against its highest earlier one, or nil when it has no price.
+
+## MonitorStore.ListHeldInstrumentIDs(ctx Context) ([]int, error)
+
+Return the marked instruments with a price series that have a holding on the latest snapshot date.

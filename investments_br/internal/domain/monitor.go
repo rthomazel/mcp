@@ -30,6 +30,37 @@ type PriceVolatility struct {
 	AtLeastDown       bool             // Variation is at or below minus the threshold
 }
 
+// DrawdownLevel is a level the drawdown is at or below.
+type DrawdownLevel struct {
+	Level     decimal.Decimal // negative percent, a multiple of the increment
+	CrossedOn decimal.Date    // first date of the current stay at or below the level
+}
+
+// DrawdownState is the drawdown of an instrument's latest price from its all-time high. Prices are unadjusted.
+type DrawdownState struct {
+	Date            decimal.Date
+	Close           decimal.Decimal
+	DrawdownPercent decimal.Decimal // zero or negative
+	HighDate        decimal.Date
+	HighClose       decimal.Decimal
+	Levels          []DrawdownLevel // shallowest first, capped by the store
+}
+
+// Extreme is a price on a date.
+type Extreme struct {
+	Date  decimal.Date
+	Close decimal.Decimal
+}
+
+// HighState is an instrument's latest price against its highest earlier one. Prices are unadjusted.
+type HighState struct {
+	Date            decimal.Date
+	Close           decimal.Decimal
+	Previous        *Extreme        // highest earlier price, earliest date wins a tie; nil for the first price
+	NewHigh         bool            // the price is strictly above every earlier one
+	IncreasePercent decimal.Decimal // over the previous high; empty without one
+}
+
 // MonitorStore is the read side the market monitors use, implemented by internal/storage/postgres.
 type MonitorStore interface {
 	// GetPriceTarget returns the instrument's range on its latest price date, or nil when it has no price. A day with
@@ -39,6 +70,15 @@ type MonitorStore interface {
 	// or nil when it has no price on or before the window start. Returns ErrInvalidInput for a threshold that is
 	// not positive.
 	GetPriceVolatility(ctx context.Context, instrumentID int, window, lookback duration.Duration, threshold decimal.Decimal) (*PriceVolatility, error)
+	// GetInstrumentDrawdownState returns the drawdown of the instrument's latest price from its all-time high, with
+	// every level of the increment it is at or below. Empty (zero date) when the instrument has no price.
+	// Returns ErrInvalidInput for an increment that is not positive.
+	GetInstrumentDrawdownState(ctx context.Context, instrumentID int, increment decimal.Decimal) (DrawdownState, error)
+	// GetInstrumentHighState returns the instrument's latest price against its highest earlier one, or nil when it
+	// has no price.
+	GetInstrumentHighState(ctx context.Context, instrumentID int) (*HighState, error)
+	// ListHeldInstrumentIDs returns the marked instruments with a price series that are held on the latest snapshot date.
+	ListHeldInstrumentIDs(ctx context.Context) ([]int, error)
 }
 
 // PriceTargetData is the payload of Events.PriceTarget.
@@ -69,5 +109,32 @@ type PriceVolatilityData struct {
 	VolatilityPercent decimal.Decimal `json:"volatility_percent"`
 	Moves             int             `json:"moves"`
 	Close             decimal.Decimal `json:"close"`
+	FX                *FXRate         `json:"fx,omitempty"`
+}
+
+// InstrumentDrawdownData is the payload of Events.InstrumentDrawdown. Prices are unadjusted.
+type InstrumentDrawdownData struct {
+	InstrumentID    int             `json:"instrument_id"`
+	Name            string          `json:"name"`
+	Level           decimal.Decimal `json:"level"`
+	CrossedOn       decimal.Date    `json:"crossed_on"`
+	Date            decimal.Date    `json:"date"`
+	DrawdownPercent decimal.Decimal `json:"drawdown_percent"`
+	Close           decimal.Decimal `json:"close"`
+	HighDate        decimal.Date    `json:"high_date"`
+	HighClose       decimal.Decimal `json:"high_close"`
+	FX              *FXRate         `json:"fx,omitempty"`
+}
+
+// InstrumentATHData is the payload of Events.InstrumentATH. Prices are unadjusted.
+type InstrumentATHData struct {
+	InstrumentID      int             `json:"instrument_id"`
+	Name              string          `json:"name"`
+	Date              decimal.Date    `json:"date"`
+	Close             decimal.Decimal `json:"close"`
+	PreviousHighDate  decimal.Date    `json:"previous_high_date"`
+	PreviousHigh      decimal.Decimal `json:"previous_high"`
+	IncreasePercent   decimal.Decimal `json:"increase_percent"`
+	LastAnnouncedDate *decimal.Date   `json:"last_announced_date,omitempty"`
 	FX                *FXRate         `json:"fx,omitempty"`
 }

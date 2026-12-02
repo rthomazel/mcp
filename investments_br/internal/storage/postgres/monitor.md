@@ -28,3 +28,32 @@ The latest date is the instrument's own, so a price is judged however long ago i
 - **2-4.** return the wrapped database error.
 
 The prices are unadjusted, so a split looks like a move.
+
+## Store.GetInstrumentDrawdownState(ctx Context, instrumentID int, increment Decimal) (DrawdownState, error)
+
+1. Refuse an increment that is not positive.
+2. Take every stored price of the instrument as the series, so the high is the all-time one.
+3. Work out in the database the drawdown of the latest price from the running peak, how many levels of the increment it is at or below, capped at 100, and for each level the first date after the latest day that was shallower than it. Levels are compared by cross multiplication so no division rounds them.
+
+#### Errors
+
+- **1.** return ErrInvalidInput.
+- **2, 3.** return the wrapped database error.
+
+A rebound to a shallower day ends a stay, so a new fall below the level is a new crossing with its own date.
+
+## Store.GetInstrumentHighState(ctx Context, instrumentID int) (\*HighState, error)
+
+Compare the latest price with the highest earlier one, the earliest date winning a tie, and give the increase in percent; nil when there is no price.
+
+#### Errors
+
+- Return the wrapped database error.
+
+## Store.ListHeldInstrumentIDs(ctx Context) ([]int, error)
+
+List the marked instruments that have a price and a snapshot row on the latest snapshot date, by id.
+
+#### Errors
+
+- Return the wrapped database error.

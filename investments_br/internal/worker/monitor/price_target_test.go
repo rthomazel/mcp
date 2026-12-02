@@ -29,10 +29,23 @@ type monitorStore struct {
 
 	target     *domain.PriceTarget
 	volatility *domain.PriceVolatility
+	drawdown   domain.DrawdownState
+	high       *domain.HighState
+	held       []int
 	asked      struct {
 		window, lookback duration.Duration
 	}
 }
+
+func (s *monitorStore) GetInstrumentDrawdownState(context.Context, int, decimal.Decimal) (domain.DrawdownState, error) {
+	return s.drawdown, nil
+}
+
+func (s *monitorStore) GetInstrumentHighState(context.Context, int) (*domain.HighState, error) {
+	return s.high, nil
+}
+
+func (s *monitorStore) ListHeldInstrumentIDs(context.Context) ([]int, error) { return s.held, nil }
 
 func (s *monitorStore) GetPriceVolatility(_ context.Context, _ int, window, lookback duration.Duration, _ decimal.Decimal) (*domain.PriceVolatility, error) {
 	s.asked.window, s.asked.lookback = window, lookback

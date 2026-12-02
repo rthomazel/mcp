@@ -100,3 +100,64 @@ func TestGetPriceVolatility(t *testing.T) {
 	_, err = store.GetPriceVolatility(ctx, asset.ID, duration.Duration{Days: 1}, duration.Duration{Months: 3}, "0")
 	require.ErrorIs(t, err, domain.ErrInvalidInput)
 }
+
+func TestInstrumentExtremes(t *testing.T) {
+	ctx := context.Background()
+	store := newTestStore(t)
+	asset := etf(t, store)
+
+	state, err := store.GetInstrumentDrawdownState(ctx, asset.ID, "5")
+	require.NoError(t, err)
+	require.Empty(t, state.Levels, "no price stored")
+
+	high, err := store.GetInstrumentHighState(ctx, asset.ID)
+	require.NoError(t, err)
+	require.Nil(t, high)
+
+	// 100 on the high, down to 94 (-6%) and 89 (-11%, the second level), a rebound to 98 (-2%) and a fall to 89 again
+	closes := map[string]string{
+		"2026-11-02": "100", "2026-11-03": "97", "2026-11-04": "94", "2026-11-05": "89", "2026-11-06": "98", "2026-11-09": "89",
+	}
+	prices := []domain.Price{}
+
+	for date, close := range closes {
+		prices = append(prices, domain.Price{InstrumentID: asset.ID, Date: day(date), Price: decimal.Decimal(close)})
+	}
+
+	_, err = store.UpsertPrices(ctx, prices)
+	require.NoError(t, err)
+
+	state, err = store.GetInstrumentDrawdownState(ctx, asset.ID, "5")
+	require.NoError(t, err)
+	require.True(t, state.Date.Equal(day("2026-11-09")))
+	require.EqualValues(t, "89", state.Close)
+	require.EqualValues(t, "-11", state.DrawdownPercent)
+	require.True(t, state.HighDate.Equal(day("2026-11-02")))
+	require.EqualValues(t, "100", state.HighClose)
+	require.Len(t, state.Levels, 2)
+	require.EqualValues(t, "-5", state.Levels[0].Level)
+	require.True(t, state.Levels[0].CrossedOn.Equal(day("2026-11-09")), "the rebound to -2 ended the first stay, a new one began")
+	require.EqualValues(t, "-10", state.Levels[1].Level)
+	require.True(t, state.Levels[1].CrossedOn.Equal(day("2026-11-09")))
+
+	_, err = store.GetInstrumentDrawdownState(ctx, asset.ID, "0")
+	require.ErrorIs(t, err, domain.ErrInvalidInput)
+
+	high, err = store.GetInstrumentHighState(ctx, asset.ID)
+	require.NoError(t, err)
+	require.False(t, high.NewHigh)
+	require.True(t, high.Previous.Date.Equal(day("2026-11-02")))
+
+	_, err = store.UpsertPrices(ctx, []domain.Price{{InstrumentID: asset.ID, Date: day("2026-11-10"), Price: "110"}})
+	require.NoError(t, err)
+
+	high, err = store.GetInstrumentHighState(ctx, asset.ID)
+	require.NoError(t, err)
+	require.True(t, high.NewHigh)
+	require.EqualValues(t, "10", high.IncreasePercent)
+	require.EqualValues(t, "100", high.Previous.Close)
+
+	held, err := store.ListHeldInstrumentIDs(ctx)
+	require.NoError(t, err)
+	require.Empty(t, held, "nothing is on a snapshot")
+}

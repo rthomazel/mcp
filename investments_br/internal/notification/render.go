@@ -29,6 +29,12 @@ type PriceTargetRenderer struct{}
 // PriceVolatilityRenderer describes a price move that is large against the instrument's usual moves.
 type PriceVolatilityRenderer struct{}
 
+// InstrumentDrawdownRenderer describes an instrument that fell to a level below its all-time high.
+type InstrumentDrawdownRenderer struct{}
+
+// InstrumentATHRenderer describes an instrument that closed at a new all-time high.
+type InstrumentATHRenderer struct{}
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -39,6 +45,8 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.DataRunFailed:      {DefaultFormat: &DataRunFailedRenderer{}},
 		domain.Events.PriceTarget:        {DefaultFormat: &PriceTargetRenderer{}},
 		domain.Events.PriceVolatility:    {DefaultFormat: &PriceVolatilityRenderer{}},
+		domain.Events.InstrumentDrawdown: {DefaultFormat: &InstrumentDrawdownRenderer{}},
+		domain.Events.InstrumentATH:      {DefaultFormat: &InstrumentATHRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -143,4 +151,33 @@ func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domai
 		"with a usual move of %s over the last %s (%d moves). Close: %s.",
 		data.Name, Percent(data.MovePercent), data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
 		data.Variation, data.Threshold, Percent(data.VolatilityPercent), data.Lookback, data.Moves, Money(data.Close, data.FX)), nil
+}
+
+// RenderPlainText names the instrument, its price against the high, the level and when the stay at it began.
+func (r *InstrumentDrawdownRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.InstrumentDrawdownData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding instrument drawdown data: %w", err)
+	}
+
+	return fmt.Sprintf("%s closed at %s on %s, %s from its all-time high of %s on %s. It has been at or below %s%% since %s.",
+		data.Name, Money(data.Close, data.FX), data.Date.Format(time.DateOnly), Percent(data.DrawdownPercent),
+		Money(data.HighClose, data.FX), data.HighDate.Format(time.DateOnly), data.Level, data.CrossedOn.Format(time.DateOnly)), nil
+}
+
+// RenderPlainText names the instrument, the new high and the one it passed.
+func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.InstrumentATHData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding instrument all-time high data: %w", err)
+	}
+
+	text := fmt.Sprintf("%s closed at a new all-time high of %s on %s, %s over the previous high of %s on %s.",
+		data.Name, Money(data.Close, data.FX), data.Date.Format(time.DateOnly), Percent(data.IncreasePercent),
+		Money(data.PreviousHigh, data.FX), data.PreviousHighDate.Format(time.DateOnly))
+	if data.LastAnnouncedDate != nil {
+		text += " The last high announced was on " + data.LastAnnouncedDate.Format(time.DateOnly) + "."
+	}
+
+	return text, nil
 }

@@ -63,3 +63,19 @@ Name the instrument, the move over the window with its dates, the variation agai
 #### Errors
 
 - Return the wrapped error for data that does not decode.
+
+## InstrumentDrawdownRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the instrument, its close and its distance from the all-time high with the high's date, and the level with the date the stay at it began; every price with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## InstrumentATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the instrument, the new high and its increase over the previous high with its date, and the date of the last high announced when there is one.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.

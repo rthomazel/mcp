@@ -133,3 +133,28 @@ func TestPriceVolatilityRenderer(t *testing.T) {
 	_, err = (&PriceVolatilityRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
 }
+
+func TestInstrumentExtremeRenderers(t *testing.T) {
+	ctx := context.Background()
+
+	text, err := (&InstrumentDrawdownRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
+		`{"instrument_id":4,"name":"BOVA11","level":"-10","crossed_on":"2026-11-25T00:00:00Z","date":"2026-12-01T00:00:00Z",` +
+			`"drawdown_percent":"-12","close":"88","high_date":"2026-06-01T00:00:00Z","high_close":"100"}`)})
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 closed at R$ 88,00 on 2026-12-01, -12.0% from its all-time high of R$ 100,00 on 2026-06-01. "+
+		"It has been at or below -10% since 2026-11-25.", text)
+
+	text, err = (&InstrumentATHRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
+		`{"instrument_id":4,"name":"BOVA11","date":"2026-12-01T00:00:00Z","close":"110","previous_high_date":"2026-06-01T00:00:00Z",` +
+			`"previous_high":"100","increase_percent":"10","last_announced_date":"2026-11-10T00:00:00Z"}`)})
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 closed at a new all-time high of R$ 110,00 on 2026-12-01, +10.0% over the previous high of R$ 100,00 "+
+		"on 2026-06-01. The last high announced was on 2026-11-10.", text)
+
+	for _, renderer := range []interface {
+		RenderPlainText(context.Context, domain.Event) (string, error)
+	}{&InstrumentDrawdownRenderer{}, &InstrumentATHRenderer{}} {
+		_, err := renderer.RenderPlainText(ctx, domain.Event{Data: []byte(`x`)})
+		require.Error(t, err)
+	}
+}
