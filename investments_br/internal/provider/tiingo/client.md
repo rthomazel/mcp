@@ -35,7 +35,7 @@ Return "tiingo".
 - **1, 2.** return an error naming the pair for a request that fails, an answer other than 200, a body that does not parse, or no day in range; the URL and the key are never in it.
 - **3.** return ErrInvalidInput.
 
-The rate is reais per one unit of the currency. The closes are kept as the text Tiingo sends, so no float touches them.
+The rate is BRL per one unit of the currency. The closes are kept as the text Tiingo sends, so no float touches them.
 
 ## closes(ctx Context, pair string, date Date) (map[Time]Decimal, error)
 

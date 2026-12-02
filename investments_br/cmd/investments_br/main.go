@@ -82,7 +82,7 @@ func run() error {
 
 	snapshotJob := snapshots.NewJob(store, store, store.UpdateLog(), cfg.SnapshotLookbackDays, location)
 
-	// the display currency of the monitors' messages; without a key there is no rate and messages show reais alone
+	// the display currency of the monitors' messages; without a key there is no rate and messages show BRL alone
 	var fxProvider domain.FXProvider
 	if cfg.TiingoAPIKey != "" {
 		fxProvider = tiingo.NewClient(cfg.TiingoAPIKey, "")

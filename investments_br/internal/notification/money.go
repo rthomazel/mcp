@@ -11,26 +11,26 @@ import (
 
 const cents = 2
 
-// Reais writes an amount of reais the Brazilian way, `R$ 12.345,67`, rounded to cents. A text that is not a number is
+// BRL writes an amount of BRL the Brazilian way, `R$ 12.345,67`, rounded to cents. A text that is not a number is
 // returned as it is, so a message is never lost to a malformed figure.
-func Reais(reais decimal.Decimal) string {
-	amount, err := domain.NewAmount(reais)
+func BRL(brl decimal.Decimal) string {
+	amount, err := domain.NewAmount(brl)
 	if err != nil {
-		return string(reais)
+		return string(brl)
 	}
 
 	return "R$ " + group(string(amount.Fixed(cents)), ".", ",")
 }
 
-// Money writes an amount of reais and, when the event has a rate, the same amount in the display currency with the
+// Money writes an amount of BRL and, when the event has a rate, the same amount in the display currency with the
 // rate and its date: `R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)`.
-func Money(reais decimal.Decimal, rate *domain.FXRate) string {
-	text := Reais(reais)
+func Money(brl decimal.Decimal, rate *domain.FXRate) string {
+	text := BRL(brl)
 	if rate == nil {
 		return text
 	}
 
-	converted, err := domain.ToCurrency(reais, rate.Rate)
+	converted, err := domain.ToCurrency(brl, rate.Rate)
 	if err != nil {
 		return text
 	}

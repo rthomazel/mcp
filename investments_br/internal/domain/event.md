@@ -19,7 +19,7 @@ CurrencyUSD "USD", CurrencyEUR "EUR" and CurrencyNone "NONE": the display curren
 ## FXRate
 
 1. Currency string, USD or EUR
-2. Rate Decimal, reais per one unit of the currency
+2. Rate Decimal, BRL per one unit of the currency
 3. Date Date, the day of the rate
 
 The rate kept in an event so its message can show the display currency. Display only: nothing is calculated with it.
@@ -51,9 +51,9 @@ The payload of the data run failed event: the run as the updates log has it.
 
 # Functions
 
-## ToCurrency(reais Decimal, rate Decimal) (Amount, error)
+## ToCurrency(brl Decimal, rate Decimal) (Amount, error)
 
-Convert reais to a display currency: the reais over the rate, which is reais per unit. For display only.
+Convert BRL to a display currency: the BRL over the rate, which is BRL per unit. For display only.
 
 #### Errors
 

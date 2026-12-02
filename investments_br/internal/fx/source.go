@@ -59,7 +59,7 @@ func (s *Source) Rate(ctx context.Context, date decimal.Date) *domain.FXRate {
 
 	rate, err := s.provider.FetchRate(ctx, s.currency, date)
 	if err != nil {
-		slog.WarnContext(ctx, "fetching the display currency rate failed, events carry reais only",
+		slog.WarnContext(ctx, "fetching the display currency rate failed, events carry BRL only",
 			"currency", s.currency, "provider", s.provider.Name(), "err", err)
 
 		s.cache[date] = entry{expires: now.Add(missTTL)}

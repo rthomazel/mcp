@@ -1,7 +1,7 @@
 ---
 id: 2026-12-02-brazil-notifications
 type: spec
-summary: The event outbox, the notification worker, Telegram delivery, the monitors mechanism and its configuration for the Brazil server, with amounts shown in reais and in a display currency fetched from Tiingo.
+summary: The event outbox, the notification worker, Telegram delivery, the monitors mechanism and its configuration for the Brazil server, with amounts shown in BRL and in a display currency fetched from Tiingo.
 author: Thom
 created: 2026-12-02
 agents: claude
@@ -34,12 +34,12 @@ of instrument ids without repeats. `held` means the instruments with a holding o
 monitor can judge (a monitor of prices means marked instruments, since only they have prices). An id that is not
 registered, or that the monitor cannot judge, is logged as a warning on each run. Ids are the ones the tools take.
 
-**Display currency.** The currency the amounts in messages are also shown in, beside reais: `USD` (the default), `EUR`,
-or none. It is for display only, never for a calculation, a threshold or a stored figure, which stay in reais. Reais are
+**Display currency.** The currency the amounts in messages are also shown in, beside BRL: `USD` (the default), `EUR`,
+or none. It is for display only, never for a calculation, a threshold or a stored figure, which stay in BRL. BRL amounts are
 written the Brazilian way (`R$ 12.345,67`) and the display currency its own (`US$ 2,215.42`, `€ 2,038.11`), followed by
 the rate and its date: `R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)`.
 
-**Rate.** Reais per one unit of the display currency, the close of the latest day on or before the day the event is
+**Rate.** BRL per one unit of the display currency, the close of the latest day on or before the day the event is
 recorded for. Tiingo serves USD/BRL daily; it does not serve EUR/BRL, so the EUR rate is the USD/BRL close times the
 EUR/USD close of the same day. The rate is fetched when a monitor records an event, once per run for every event of the
 run, and kept in the event's data with its currency and date: an event keeps what it was recorded with, so a retried or
@@ -58,7 +58,7 @@ Types without a notification entry are delivered with a warning to the log, as i
 ### Messages
 
 Every message is plain text built by a renderer from the event alone, so it needs no store. Amounts of the event are
-reais; a renderer shows the display currency beside each when the event has a rate, and reais alone when it has none,
+BRL; a renderer shows the display currency beside each when the event has a rate, and BRL alone when it has none,
 which is the case when the setting is none, Tiingo had no rate, or the key is not set. Percents print to one decimal
 and amounts to cents, and events keep the exact figures. A missing rate never stops an event being recorded or delivered.
 

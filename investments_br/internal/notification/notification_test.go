@@ -22,7 +22,7 @@ func day(value string) decimal.Date {
 	return parsed
 }
 
-func TestReais(t *testing.T) {
+func TestBRL(t *testing.T) {
 	for in, want := range map[decimal.Decimal]string{
 		"12345.67":    "R$ 12.345,67",
 		"0":           "R$ 0,00",
@@ -32,7 +32,7 @@ func TestReais(t *testing.T) {
 		"12.345":      "R$ 12,35",
 		"not a money": "not a money",
 	} {
-		require.Equal(t, want, Reais(in), string(in))
+		require.Equal(t, want, BRL(in), string(in))
 	}
 }
 
@@ -46,7 +46,7 @@ func TestMoney(t *testing.T) {
 	euro := &domain.FXRate{Currency: "EUR", Rate: "6.03", Date: day("2026-11-27")}
 	require.Equal(t, "R$ 603,00 (€ 100.00 at 6.03 on 2026-11-27)", Money("603", euro))
 
-	require.Equal(t, "R$ 10,00", Money("10", &domain.FXRate{Currency: "USD", Rate: "0"}), "a bad rate shows reais alone")
+	require.Equal(t, "R$ 10,00", Money("10", &domain.FXRate{Currency: "USD", Rate: "0"}), "a bad rate shows BRL alone")
 }
 
 func TestPercent(t *testing.T) {

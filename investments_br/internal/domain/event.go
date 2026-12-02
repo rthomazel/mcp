@@ -48,7 +48,7 @@ const (
 	CurrencyNone = "NONE"
 )
 
-// FXRate is the rate of a display currency kept in an event: reais per one unit of the currency, on a date.
+// FXRate is the rate of a display currency kept in an event: BRL per one unit of the currency, on a date.
 type FXRate struct {
 	Currency string          `json:"currency"`
 	Rate     decimal.Decimal `json:"rate"`
@@ -81,10 +81,10 @@ type DataRunFailedData struct {
 	ErrorMessage   string        `json:"error_message,omitempty"`
 }
 
-// ToCurrency converts reais to a display currency: the reais over the rate, reais per unit. For display only.
+// ToCurrency converts BRL to a display currency: the BRL over the rate, BRL per unit. For display only.
 // Returns ErrInvalidInput for a rate that is not above zero or an amount that is not a number.
-func ToCurrency(reais, rate decimal.Decimal) (Amount, error) {
-	amount, err := NewAmount(reais)
+func ToCurrency(brl, rate decimal.Decimal) (Amount, error) {
+	amount, err := NewAmount(brl)
 	if err != nil {
 		return Amount{}, err
 	}

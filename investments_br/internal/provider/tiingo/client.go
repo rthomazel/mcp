@@ -47,7 +47,7 @@ func NewClient(apiKey, baseURL string) *Client {
 // Name returns the provider name.
 func (c *Client) Name() string { return providerName }
 
-// FetchRate returns the reais per unit of currency on the latest day on or before date that has a rate. USD is the
+// FetchRate returns the BRL per unit of currency on the latest day on or before date that has a rate. USD is the
 // USD/BRL close. Tiingo has no EUR/BRL, so EUR is that close times the EUR/USD close of the same day.
 func (c *Client) FetchRate(ctx context.Context, currency string, date decimal.Date) (domain.FXRate, error) {
 	switch strings.ToUpper(strings.TrimSpace(currency)) {
