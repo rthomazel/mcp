@@ -2,10 +2,12 @@ package postgres
 
 import (
 	"database/sql"
+	"time"
 
 	"github.com/jmoiron/sqlx"
 
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
+	"github.com/rthomazel/mcp/pkg/outbox"
 	"github.com/rthomazel/mcp/pkg/pgdb"
 	"github.com/rthomazel/mcp/pkg/updatelog"
 )
@@ -24,20 +26,27 @@ var (
 type Store struct {
 	db       *sqlx.DB
 	settings domain.ValuationSettings
+	events   *outbox.PGStore
 }
 
 // Settings are the store's tunables, taken from the server configuration.
 type Settings = domain.ValuationSettings
 
 // Open connects to the database and returns the store and a cleanup function.
-func Open(dsn string, settings Settings) (*Store, func() error, error) {
+func Open(dsn string, settings Settings, events domain.EventPolicy) (*Store, func() error, error) {
 	handle, err := pgdb.Open(dsn)
 	if err != nil {
 		return nil, nil, err
 	}
 
-	return &Store{db: handle, settings: settings}, handle.Close, nil
+	store := &Store{db: handle, settings: settings}
+	store.events = outbox.NewPGStore(handle, events, domain.Events.NotificationFailed, time.Now)
+
+	return store, handle.Close, nil
 }
+
+// Events returns the events outbox over the same connection.
+func (s *Store) Events() *outbox.PGStore { return s.events }
 
 // DB returns the underlying handle, used by the migration runner.
 func (s *Store) DB() *sql.DB {

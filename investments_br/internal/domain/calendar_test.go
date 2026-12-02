@@ -59,6 +59,13 @@ func TestNextBusinessDay(t *testing.T) {
 	require.Equal(t, "2026-11-26", NextBusinessDay(date2("2026-11-26")).Format(time.DateOnly))
 }
 
+func TestPreviousBusinessDay(t *testing.T) {
+	require.Equal(t, "2026-03-02", PreviousBusinessDay(date2("2026-03-03")).Format(time.DateOnly))
+	require.Equal(t, "2026-02-27", PreviousBusinessDay(date2("2026-03-02")).Format(time.DateOnly), "over the weekend")
+	require.Equal(t, "2026-02-13", PreviousBusinessDay(date2("2026-02-18")).Format(time.DateOnly), "over carnival")
+	require.Equal(t, "2026-03-02", PreviousBusinessDay(date2("2026-03-03")).Format(time.DateOnly))
+}
+
 func date2(value string) time.Time {
 	parsed, err := time.Parse(time.DateOnly, value)
 	if err != nil {

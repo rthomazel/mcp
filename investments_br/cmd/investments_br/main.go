@@ -13,14 +13,20 @@ import (
 
 	"github.com/rthomazel/mcp/investments_br/internal/config"
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
+	"github.com/rthomazel/mcp/investments_br/internal/fx"
 	"github.com/rthomazel/mcp/investments_br/internal/handlers"
+	"github.com/rthomazel/mcp/investments_br/internal/notification"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/bcb"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/brapi"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/cvm"
+	"github.com/rthomazel/mcp/investments_br/internal/provider/tiingo"
 	"github.com/rthomazel/mcp/investments_br/internal/storage/postgres"
+	"github.com/rthomazel/mcp/investments_br/internal/worker/monitor"
 	"github.com/rthomazel/mcp/investments_br/internal/worker/prices"
 	"github.com/rthomazel/mcp/investments_br/internal/worker/rates"
 	"github.com/rthomazel/mcp/investments_br/internal/worker/snapshots"
+	"github.com/rthomazel/mcp/pkg/notify"
+	"github.com/rthomazel/mcp/pkg/outbox"
 	"github.com/rthomazel/mcp/pkg/scheduler"
 	"github.com/rthomazel/mcp/pkg/serve"
 )
@@ -45,6 +51,9 @@ func run() error {
 
 	store, cleanup, err := postgres.Open(cfg.DSN, postgres.Settings{
 		StalePriceDays: cfg.StalePriceDays, StaleReportDays: cfg.StaleReportDays, TaxRules: taxRules,
+	}, domain.EventPolicy{
+		MaxFailures: cfg.EventMaxFailures, BackoffBase: cfg.EventBackoffBase, MaxAge: cfg.EventMaxAge,
+		Retention: cfg.EventRetention,
 	})
 	if err != nil {
 		return fmt.Errorf("opening store: %w", err)
@@ -73,10 +82,31 @@ func run() error {
 
 	snapshotJob := snapshots.NewJob(store, store, store.UpdateLog(), cfg.SnapshotLookbackDays, location)
 
-	runner, err := scheduler.New([]scheduler.Task{
+	// the display currency of the monitors' messages; without a key there is no rate and messages show reais alone
+	var fxProvider domain.FXProvider
+	if cfg.TiingoAPIKey != "" {
+		fxProvider = tiingo.NewClient(cfg.TiingoAPIKey, "")
+	}
+
+	fxSource := fx.NewSource(fxProvider, cfg.DisplayCurrency)
+
+	today := monitor.NewToday(location)
+	monitorList := []monitor.Monitor{
+		monitor.NewSnapshotIncomplete(store, store.Events(), today),
+		monitor.NewDataRunFailed(store.UpdateLog(), store.Events(), location),
+	}
+	monitorsConfig := monitor.NewConfigLoader(cfg.MonitorsConfigFile, monitorList)
+
+	tasks := []scheduler.Task{
 		rates.Task(job, cfg.RatesRunTimes), prices.Task(priceJob, cfg.PricesRunTimes),
 		snapshots.Task(snapshotJob, cfg.SnapshotRunTimes),
-	}, cfg.MarketTimezone)
+	}
+
+	for _, m := range monitorList {
+		tasks = append(tasks, monitor.Task(m, cfg.MonitorsRunTime, cfg.MonitorTimeout, monitorsConfig))
+	}
+
+	runner, err := scheduler.New(tasks, cfg.MarketTimezone)
 	if err != nil {
 		return fmt.Errorf("building scheduler: %w", err)
 	}
@@ -87,6 +117,14 @@ func run() error {
 
 	running.Go(func() { runner.Run(ctx) })
 
+	source := notify.NewSource(notify.NewConfigLoader(cfg.NotificationsConfigFile), notification.NewRenderers(store.UpdateLog()), cfg.TelegramBotToken)
+	eventsWorker := outbox.NewWorker(store.Events(), source, outbox.WorkerSettings{
+		TypePrefix: domain.NotificationPrefix, PollInterval: cfg.WorkerPollInterval, PruneInterval: cfg.WorkerPruneInterval,
+		BatchLimit: cfg.WorkerBatchLimit, HandlerTimeout: cfg.WorkerHandlerTimeout,
+	})
+
+	running.Go(func() { eventsWorker.Run(ctx) })
+
 	defer func() {
 		stop()
 		running.Wait()
@@ -94,12 +132,14 @@ func run() error {
 
 	slog.Info("rates job enabled", "provider", provider.Name(), "run_times", cfg.RatesRunTimes)
 	slog.Info("snapshot job enabled", "run_times", cfg.SnapshotRunTimes, "lookback_days", cfg.SnapshotLookbackDays)
+	slog.Info("monitors scheduled", "run_time", cfg.MonitorsRunTime, "count", len(monitorList))
+	slog.Info("display currency", "currency", cfg.DisplayCurrency, "enabled", fxSource.Enabled())
 	slog.Info("price job enabled", "providers", []string{quotes.Name(), quotas.Name()}, "run_times", cfg.PricesRunTimes)
 
 	tools := handlers.New(
 		handlers.Stores{
 			Instruments: store, Ledger: store, Valuations: store, Prices: store, Rates: store, Snapshots: store,
-			Updates: store.UpdateLog(),
+			Updates: store.UpdateLog(), Events: store.Events(),
 		},
 		handlers.Jobs{Rates: job, Prices: priceJob, Snapshots: snapshotJob},
 		location, cfg.QueryTimeout,

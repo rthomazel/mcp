@@ -1,0 +1,108 @@
+package notification
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/rthomazel/mcp/investments_br/internal/domain"
+	"github.com/rthomazel/mcp/pkg/notify"
+	"github.com/rthomazel/mcp/pkg/updatelog"
+)
+
+// DefaultFormat is the only format of a notification: plain text.
+const DefaultFormat = notify.DefaultFormat
+
+// SnapshotIncompleteRenderer describes the missing snapshots of a business day.
+type SnapshotIncompleteRenderer struct {
+	updates updatelog.Store
+}
+
+// DataRunFailedRenderer describes a run of a job that did not end well.
+type DataRunFailedRenderer struct{}
+
+// NotificationFailedRenderer announces an event whose delivery was given up on.
+type NotificationFailedRenderer struct{}
+
+// NewRenderers returns the renderer of each notifying event type by format.
+func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer {
+	return map[string]map[string]notify.Renderer{
+		domain.Events.SnapshotIncomplete: {DefaultFormat: &SnapshotIncompleteRenderer{updates: updates}},
+		domain.Events.DataRunFailed:      {DefaultFormat: &DataRunFailedRenderer{}},
+		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
+	}
+}
+
+// RenderPlainText names the date and the snapshot run that covered it, or that no run was recorded.
+func (r *SnapshotIncompleteRenderer) RenderPlainText(ctx context.Context, event domain.Event) (string, error) {
+	var data domain.SnapshotIncompleteData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding snapshot incomplete data: %w", err)
+	}
+
+	updates, err := r.updates.List(ctx, updatelog.Filter{DataType: domain.DataTypeSnapshots})
+	if err != nil {
+		return "", fmt.Errorf("listing snapshot runs: %w", err)
+	}
+
+	date := data.Date.Format(time.DateOnly)
+
+	for _, update := range updates {
+		if update.DateFrom == nil || update.DateTo == nil || data.Date.Before(*update.DateFrom) || data.Date.After(*update.DateTo) {
+			continue
+		}
+
+		text := fmt.Sprintf("There are no snapshots for %s. The latest snapshot run that covered it %s, from %s to %s, and saved %d rows",
+			date, update.Status, update.DateFrom.Format(time.DateOnly), update.DateTo.Format(time.DateOnly), update.RecordsUpdated)
+		if update.ErrorMessage != "" {
+			text += ": " + update.ErrorMessage
+		}
+
+		return text + ".", nil
+	}
+
+	return fmt.Sprintf("There are no snapshots for %s and no snapshot run is recorded for it: the daily job did not run.", date), nil
+}
+
+// RenderPlainText names the data type, the status and the run, with the error it logged.
+func (r *DataRunFailedRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.DataRunFailedData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding data run failed data: %w", err)
+	}
+
+	var text strings.Builder
+
+	fmt.Fprintf(&text, "The latest %s run %s", data.DataType, data.Status)
+
+	if data.Provider != "" {
+		fmt.Fprintf(&text, " (provider %s)", data.Provider)
+	}
+
+	fmt.Fprintf(&text, ". It started at %s and stored %d records", data.StartedAt, data.RecordsUpdated)
+
+	if data.DateFrom != nil && data.DateTo != nil {
+		fmt.Fprintf(&text, ", covering %s to %s", data.DateFrom.Format(time.DateOnly), data.DateTo.Format(time.DateOnly))
+	}
+
+	text.WriteString(".")
+
+	if data.ErrorMessage != "" {
+		text.WriteString(" " + data.ErrorMessage)
+	}
+
+	return text.String(), nil
+}
+
+// RenderPlainText names the failed event's type, recorded time and attempts, never its payload.
+func (r *NotificationFailedRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.NotificationFailedData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding notification failed data: %w", err)
+	}
+
+	return fmt.Sprintf("Delivery of a %s notification recorded at %s was given up on after %d failed attempts.",
+		data.EventType, data.RecordedAt.Format(time.RFC3339), data.Failures), nil
+}

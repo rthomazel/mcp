@@ -13,6 +13,13 @@ The settings of one monitor from its entry, as decoded from YAML: text, numbers,
 1. Held bool, every instrument with an active position
 2. Tickers []string, upper case, in the order written
 
+## IDSelection
+
+1. Held bool, every instrument with an active position
+2. IDs []int, positive, in the order written
+
+The selection of a server that names instruments by id.
+
 # Functions
 
 ## Params.Unknown(allowed ...string) error
@@ -69,3 +76,18 @@ A single instrument is written as a list of one.
 ## Params.list(key string) ([]any, bool, error)
 
 Return the setting as a non-empty list; any other shape is an error.
+
+## Params.InstrumentIDs(key string) (IDSelection, bool, error)
+
+1. if the setting is text, accept it only when it is the word held, ignoring case, and return Held.
+2. Otherwise read a non-empty list of whole numbers of 1 or more.
+3. Return the ids.
+
+#### Errors
+
+- **1.** any other text is an error naming the setting.
+- **2.** an item that is text, a fraction, zero or negative, or an id listed twice, is an error naming the setting.
+
+## Params.Integer(key string) (int, bool, error)
+
+Return the setting when it is a whole number; text and fractions are errors naming the setting.

@@ -4,9 +4,12 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strconv"
+	"strings"
 	"time"
 
+	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
 	"github.com/rthomazel/mcp/pkg/scheduler"
 )
@@ -37,6 +40,35 @@ type Config struct {
 	StaleReportDays int
 	// QueryTimeout is the deadline of the tools that read or write the database only.
 	QueryTimeout time.Duration
+
+	// NotificationsConfigFile and MonitorsConfigFile are the paths of the notifications and monitors files; empty
+	// leaves notifications unconfigured and runs no monitor.
+	NotificationsConfigFile string
+	MonitorsConfigFile      string
+	// TelegramBotToken is the bot token of the Telegram channel.
+	TelegramBotToken string
+	// MonitorsRunTime is the time of day every monitor runs, in the market timezone.
+	MonitorsRunTime scheduler.ClockTime
+	// MonitorTimeout is the deadline of one monitor run.
+	MonitorTimeout time.Duration
+	// DisplayCurrency is the currency amounts in messages are also shown in: USD, EUR or NONE.
+	DisplayCurrency string
+	// TiingoAPIKey is the key of the foreign exchange rates; without it the display currency is not shown.
+	TiingoAPIKey string
+
+	// EventMaxFailures is the failed attempts after which an event is given up on.
+	EventMaxFailures int
+	// EventBackoffBase is the delay after the first failure; each further failure doubles it.
+	EventBackoffBase time.Duration
+	// EventMaxAge is how long after it was recorded an event is still considered for handling.
+	EventMaxAge time.Duration
+	// EventRetention is how long a fully handled event is kept.
+	EventRetention time.Duration
+	// WorkerPollInterval, WorkerPruneInterval, WorkerBatchLimit and WorkerHandlerTimeout tune the events worker.
+	WorkerPollInterval   time.Duration
+	WorkerPruneInterval  time.Duration
+	WorkerBatchLimit     int
+	WorkerHandlerTimeout time.Duration
 }
 
 // Defaults returns the configuration with every default and no required value.
@@ -51,6 +83,17 @@ func Defaults() Config {
 		StalePriceDays:       5,
 		StaleReportDays:      10,
 		QueryTimeout:         30 * time.Second,
+		MonitorsRunTime:      scheduler.ClockTime{Hour: 9},
+		MonitorTimeout:       2 * time.Minute,
+		DisplayCurrency:      domain.CurrencyUSD,
+		EventMaxFailures:     10,
+		EventBackoffBase:     30 * time.Second,
+		EventMaxAge:          7 * 24 * time.Hour,
+		EventRetention:       365 * 24 * time.Hour,
+		WorkerPollInterval:   30 * time.Second,
+		WorkerPruneInterval:  24 * time.Hour,
+		WorkerBatchLimit:     100,
+		WorkerHandlerTimeout: 30 * time.Second,
 	}
 }
 
@@ -85,37 +128,77 @@ func Load() (*Config, error) {
 
 	for name, field := range map[string]*int{
 		"STALE_PRICE_DAYS": &cfg.StalePriceDays, "STALE_REPORT_DAYS": &cfg.StaleReportDays,
-		"SNAPSHOT_LOOKBACK_DAYS": &cfg.SnapshotLookbackDays,
+		"SNAPSHOT_LOOKBACK_DAYS": &cfg.SnapshotLookbackDays, "EVENT_MAX_FAILURES": &cfg.EventMaxFailures,
+		"WORKER_BATCH_LIMIT": &cfg.WorkerBatchLimit,
 	} {
 		if err := readPositiveInt(name, field); err != nil {
 			return nil, err
 		}
 	}
 
-	if err := readQueryTimeout(&cfg); err != nil {
+	for name, field := range map[string]*time.Duration{
+		"QUERY_TIMEOUT": &cfg.QueryTimeout, "MONITOR_TIMEOUT": &cfg.MonitorTimeout,
+		"EVENT_BACKOFF_BASE": &cfg.EventBackoffBase, "EVENT_MAX_AGE": &cfg.EventMaxAge,
+		"EVENT_RETENTION": &cfg.EventRetention, "WORKER_POLL_INTERVAL": &cfg.WorkerPollInterval,
+		"WORKER_PRUNE_INTERVAL": &cfg.WorkerPruneInterval, "WORKER_HANDLER_TIMEOUT": &cfg.WorkerHandlerTimeout,
+	} {
+		if err := readDuration(name, field); err != nil {
+			return nil, err
+		}
+	}
+
+	if err := readNotifications(&cfg); err != nil {
 		return nil, err
 	}
 
 	return &cfg, nil
 }
 
-// readQueryTimeout overrides the query timeout when its variable is set.
-func readQueryTimeout(cfg *Config) error {
-	v := os.Getenv("QUERY_TIMEOUT")
+// readDuration overrides *field with the positive duration in the variable, when set.
+func readDuration(name string, field *time.Duration) error {
+	v := os.Getenv(name)
 	if v == "" {
 		return nil
 	}
 
-	timeout, err := time.ParseDuration(v)
+	value, err := time.ParseDuration(v)
 	if err != nil {
-		return fmt.Errorf("parsing QUERY_TIMEOUT: %w", err)
+		return fmt.Errorf("parsing %s: %w", name, err)
 	}
 
-	if timeout <= 0 {
-		return fmt.Errorf("QUERY_TIMEOUT must be positive, got %s", v)
+	if value <= 0 {
+		return fmt.Errorf("%s must be positive, got %s", name, v)
 	}
 
-	cfg.QueryTimeout = timeout
+	*field = value
+
+	return nil
+}
+
+// readNotifications reads the files, the Telegram token, the monitors run time, the display currency and the key of
+// its rate.
+func readNotifications(cfg *Config) error {
+	cfg.NotificationsConfigFile = os.Getenv("NOTIFICATIONS_CONFIG_FILE")
+	cfg.MonitorsConfigFile = os.Getenv("MONITORS_CONFIG_FILE")
+	cfg.TelegramBotToken = os.Getenv("TELEGRAM_BOT_TOKEN")
+	cfg.TiingoAPIKey = os.Getenv("TIINGO_API_KEY")
+
+	if v := os.Getenv("MONITORS_RUN_TIME"); v != "" {
+		clock, err := scheduler.ParseClockTime(v)
+		if err != nil {
+			return fmt.Errorf("parsing MONITORS_RUN_TIME: %w", err)
+		}
+
+		cfg.MonitorsRunTime = clock
+	}
+
+	if v := strings.ToUpper(strings.TrimSpace(os.Getenv("DISPLAY_CURRENCY"))); v != "" {
+		if !slices.Contains([]string{domain.CurrencyUSD, domain.CurrencyEUR, domain.CurrencyNone}, v) {
+			return fmt.Errorf("DISPLAY_CURRENCY must be USD, EUR or NONE, got %q", os.Getenv("DISPLAY_CURRENCY"))
+		}
+
+		cfg.DisplayCurrency = v
+	}
 
 	return nil
 }

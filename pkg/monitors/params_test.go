@@ -110,3 +110,44 @@ func TestParamsInstruments(t *testing.T) {
 	require.NoError(t, err)
 	assert.False(t, ok)
 }
+
+func TestParamsInstrumentIDs(t *testing.T) {
+	params := decodeParams(t, "word: HELD\nlist: [3, 5]\none: 7\ntext: [\"3\"]\nzero: [0]\nfraction: [1.5]\ntwice: [2, 2]\nother: all\nempty: []")
+
+	selection, ok, err := params.InstrumentIDs("word")
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.Equal(t, IDSelection{Held: true}, selection)
+
+	selection, _, err = params.InstrumentIDs("list")
+	require.NoError(t, err)
+	assert.Equal(t, IDSelection{IDs: []int{3, 5}}, selection)
+
+	_, ok, err = params.InstrumentIDs("missing")
+	require.NoError(t, err)
+	assert.False(t, ok)
+
+	for _, key := range []string{"one", "text", "zero", "fraction", "twice", "other", "empty"} {
+		_, _, err := params.InstrumentIDs(key)
+		require.Error(t, err, key)
+		assert.Contains(t, err.Error(), `"`+key+`"`)
+	}
+}
+
+func TestParamsInteger(t *testing.T) {
+	params := decodeParams(t, "number: 10\ntext: \"10\"\nfraction: 1.5")
+
+	got, ok, err := params.Integer("number")
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.Equal(t, 10, got)
+
+	_, ok, err = params.Integer("missing")
+	require.NoError(t, err)
+	assert.False(t, ok)
+
+	for _, key := range []string{"text", "fraction"} {
+		_, _, err := params.Integer(key)
+		require.Error(t, err, key)
+	}
+}

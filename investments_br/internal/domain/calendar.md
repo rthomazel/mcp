@@ -21,3 +21,7 @@ Return the business days of the year, ascending.
 ## NextBusinessDay(date Date) Date
 
 Return date if it is a business day, else the first business day after it.
+
+## PreviousBusinessDay(date Date) Date
+
+Return the latest business day before date, which is never date itself.

@@ -14,10 +14,10 @@ Run run() with serve.Main: on error print the fatal message to stderr and exit w
 
 1. Set up logging with serve.SetupLogging, which logs that "investments-br-mcp" is starting with its version.
 2. Load the configuration with config.Load.
-3. Load the tax rules with loadTaxRules, then open the store with postgres.Open, passing the stale limits and the tax rules, and defer its cleanup.
+3. Load the tax rules with loadTaxRules, then open the store with postgres.Open, passing the stale limits, the tax rules and the outbox policy, and defer its cleanup.
 4. Apply pending migrations with migrate.
 5. Build the Central Bank client and the rates job over the store, its updates log, the client, the history start and the market timezone; build the brapi client with the configured token, the CVM client and the price job over the store, its updates log, the two clients and the market timezone; build the snapshot job over the store (as valuations and snapshots), its updates log, the lookback and the market timezone.
-6. Build a scheduler in the market timezone with the rates, price and snapshot tasks at their configured run times; start it in a goroutine that stops when the process shuts down, and log at info level that each job is enabled.
+6. Build the Tiingo client when there is a key, and the display currency source over it; build the monitors, snapshot incomplete and data run failed, and the loader of the monitors file. Build a scheduler in the market timezone with the rates, price and snapshot tasks at their configured run times and one task per monitor at the monitors run time; start it in a goroutine that stops when the process shuts down. Build the notification source over the notifications file, the renderers and the Telegram token, and the outbox worker over the store's events; start it the same way. Log at info level that each job, the monitors and the display currency are enabled.
 7. Build the tool layer with handlers.New over the store as every domain store, the updates log, the rates and price jobs and the snapshot job, the market timezone and the query timeout; serve over stdio with serve.Stdio as "investments-br-mcp" with version, registering its tools.
 
 #### Errors

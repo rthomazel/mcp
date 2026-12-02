@@ -34,6 +34,17 @@ type Stores struct {
 	Rates       domain.RateStore
 	Snapshots   domain.SnapshotStore
 	Updates     updatelog.Store
+	Events      Events
+}
+
+// Events is the part of the outbox the tools use: the events that need the operator, and removing them.
+type Events interface {
+	// GivenUp returns up to limit events whose delivery was given up on, newest first.
+	GivenUp(ctx context.Context, limit int) ([]domain.Event, error)
+	// Expired returns up to limit events that expired without being handled, newest first.
+	Expired(ctx context.Context, limit int) ([]domain.Event, error)
+	// Remove deletes an event given up on or expired.
+	Remove(ctx context.Context, id int64) error
 }
 
 // Runner is a job that runs on demand.
@@ -92,7 +103,8 @@ func (h *Handler) failure(ctx context.Context, tool string, err error) *mcp.Call
 // isCallerError matches this server's errors that are the caller's to fix.
 func isCallerError(err error) bool {
 	return errors.Is(err, domain.ErrInstrumentNotFound) || errors.Is(err, domain.ErrInstrumentExists) ||
-		errors.Is(err, domain.ErrNegativeBalance)
+		errors.Is(err, domain.ErrNegativeBalance) || errors.Is(err, domain.ErrEventNotFound) ||
+		errors.Is(err, domain.ErrEventNotRemovable)
 }
 
 // instrumentID reads a required instrument id.

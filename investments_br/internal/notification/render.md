@@ -1,0 +1,49 @@
+# Constants
+
+DefaultFormat = "plain", the only format of a notification.
+
+# Types
+
+## SnapshotIncompleteRenderer
+
+1. updates updatelog.Store
+
+## DataRunFailedRenderer and NotificationFailedRenderer
+
+No fields.
+
+Turn an event into plain text from the event alone, which is what notify.Renderer requires. Each monitor's renderer is tested with unrounded input, and shows what it prints rounded; events keep the exact figures.
+
+# Functions
+
+## NewRenderers(updates Store) map[string]map[string]Renderer
+
+Return the renderer of each notifying event type by format: snapshot incomplete, data run failed and notification failed. Later monitors add theirs.
+
+## SnapshotIncompleteRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+1. Decode the event's date.
+2. List the snapshots runs of the updates log.
+3. Find the newest whose range holds the date.
+4. If one is found, say there are no snapshots for the date and name how that run ended, its range, the rows it saved and its error.
+5. Otherwise say there are no snapshots and no run is recorded for the date: the daily job did not run.
+
+#### Errors
+
+- **1, 2.** return the wrapped error.
+
+## DataRunFailedRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Decode the run and name its data type, status, provider, start, records stored, the dates it covered and its error text.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## NotificationFailedRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the failed event's type, its recorded time and the attempts, never its payload.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
