@@ -61,6 +61,31 @@ type HighState struct {
 	IncreasePercent decimal.Decimal // over the previous high; empty without one
 }
 
+// MaxContributors is the most gainers and the most losers a movement reports.
+const MaxContributors = 3
+
+// Contributor is an instrument and its market movement over a window, in BRL.
+type Contributor struct {
+	InstrumentID int             `json:"instrument_id"`
+	Name         string          `json:"name"`
+	Movement     decimal.Decimal `json:"movement"`
+}
+
+// MarketMovement is the movement of the marked holdings' prices over a window ending at the latest snapshot date.
+type MarketMovement struct {
+	StartDate     decimal.Date     // last snapshot date on or before the window start
+	EndDate       decimal.Date     // latest snapshot date
+	StartValue    decimal.Decimal  // gross value of the marked holdings on StartDate
+	EndValue      decimal.Decimal  // gross value of the marked holdings on EndDate
+	Market        decimal.Decimal  // sum of daily units held at the previous snapshot times the price change
+	MarketPercent *decimal.Decimal // of StartValue; nil when it is zero
+	Trades        decimal.Decimal  // the value change minus Market
+	AtLeastUp     bool             // MarketPercent is at or above the threshold
+	AtLeastDown   bool             // MarketPercent is at or below minus the threshold
+	Gainers       []Contributor    // largest positive movements first, at most MaxContributors
+	Losers        []Contributor    // largest negative movements first, at most MaxContributors
+}
+
 // MonitorStore is the read side the market monitors use, implemented by internal/storage/postgres.
 type MonitorStore interface {
 	// GetPriceTarget returns the instrument's range on its latest price date, or nil when it has no price. A day with
@@ -77,6 +102,9 @@ type MonitorStore interface {
 	// GetInstrumentHighState returns the instrument's latest price against its highest earlier one, or nil when it
 	// has no price.
 	GetInstrumentHighState(ctx context.Context, instrumentID int) (*HighState, error)
+	// GetMarketMovement returns the market movement over window ending at the latest snapshot date, or nil when
+	// there is no snapshot on or before the window start. Returns ErrInvalidInput for a threshold that is not positive.
+	GetMarketMovement(ctx context.Context, window duration.Duration, threshold decimal.Decimal) (*MarketMovement, error)
 	// ListHeldInstrumentIDs returns the marked instruments with a price series that are held on the latest snapshot date.
 	ListHeldInstrumentIDs(ctx context.Context) ([]int, error)
 }
@@ -137,4 +165,20 @@ type InstrumentATHData struct {
 	IncreasePercent   decimal.Decimal `json:"increase_percent"`
 	LastAnnouncedDate *decimal.Date   `json:"last_announced_date,omitempty"`
 	FX                *FXRate         `json:"fx,omitempty"`
+}
+
+// PortfolioMovementData is the payload of Events.PortfolioMovement.
+type PortfolioMovementData struct {
+	Date          decimal.Date    `json:"date"`
+	Direction     string          `json:"direction"`
+	Window        string          `json:"window"`
+	StartDate     decimal.Date    `json:"start_date"`
+	StartValue    decimal.Decimal `json:"start_value"`
+	EndValue      decimal.Decimal `json:"end_value"`
+	Market        decimal.Decimal `json:"market"`
+	MarketPercent decimal.Decimal `json:"market_percent"`
+	Trades        decimal.Decimal `json:"trades"`
+	Gainers       []Contributor   `json:"gainers"`
+	Losers        []Contributor   `json:"losers"`
+	FX            *FXRate         `json:"fx,omitempty"`
 }

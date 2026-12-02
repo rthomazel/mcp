@@ -244,3 +244,129 @@ func (s *Store) ListHeldInstrumentIDs(ctx context.Context) ([]int, error) {
 
 	return ids, nil
 }
+
+const (
+	// marketMovesCTE gives the daily market movement of each marked holding held on two consecutive snapshot dates,
+	// the units of the earlier date times the price change, for the dates after $1, the window start. The price of a
+	// snapshot is its gross value over its units. Holdings with no units or no gross value are left out.
+	marketMovesCTE = `
+dates AS (SELECT DISTINCT date FROM snapshots),
+steps AS (SELECT date, LAG(date) OVER (ORDER BY date) AS prev FROM dates),
+moves AS (
+    SELECT cur.instrument_id, prv.units * cur.gross_value / cur.units - prv.gross_value AS movement
+    FROM steps
+    JOIN snapshots prv ON prv.date = steps.prev AND prv.valuation_method = 'MARKED' AND prv.units > 0 AND prv.gross_value IS NOT NULL
+    JOIN snapshots cur ON cur.date = steps.date AND cur.instrument_id = prv.instrument_id
+         AND cur.valuation_method = 'MARKED' AND cur.units > 0 AND cur.gross_value IS NOT NULL
+    WHERE steps.date > $1::date
+)`
+
+	// marketMovementSQL takes $1, the window start, and $2, the threshold in percent. The base is the last
+	// snapshot date on or before the start; no row without one. The threshold is compared by cross
+	// multiplication so no division rounds it, and never when the base value is zero.
+	marketMovementSQL = `WITH ` + marketMovesCTE + `, base AS (
+    SELECT date, COALESCE(SUM(gross_value) FILTER (WHERE valuation_method = 'MARKED'), 0) AS value FROM snapshots
+    WHERE date = (SELECT MAX(date) FROM snapshots WHERE date <= $1::date) GROUP BY date
+), latest AS (
+    SELECT date, COALESCE(SUM(gross_value) FILTER (WHERE valuation_method = 'MARKED'), 0) AS value FROM snapshots
+    WHERE date = (SELECT MAX(date) FROM snapshots) GROUP BY date
+), market AS (
+    SELECT COALESCE(SUM(movement), 0) AS total FROM moves
+)
+SELECT base.date, trim_scale(base.value)::text, latest.date, trim_scale(latest.value)::text,
+       trim_scale(market.total)::text,
+       trim_scale(latest.value - base.value - market.total)::text,
+       trim_scale(market.total / NULLIF(base.value, 0) * 100)::text,
+       base.value > 0 AND market.total * 100 >= $2::numeric * base.value,
+       base.value > 0 AND market.total * 100 <= -$2::numeric * base.value
+FROM base, latest, market`
+
+	// marketContributorsSQL takes $1, the window start, and lists the movement of each instrument, largest first.
+	marketContributorsSQL = `WITH ` + marketMovesCTE + `
+SELECT i.id, i.name, trim_scale(SUM(moves.movement))::text
+FROM moves JOIN instruments i ON i.id = moves.instrument_id
+GROUP BY i.id, i.name
+ORDER BY SUM(moves.movement) DESC, i.id`
+)
+
+// GetMarketMovement returns the market movement over window ending at the latest snapshot date, and the
+// instruments that contributed most.
+func (s *Store) GetMarketMovement(ctx context.Context, window duration.Duration, threshold decimal.Decimal) (*domain.MarketMovement, error) {
+	if threshold.Sign() <= 0 {
+		return nil, fmt.Errorf("%w: the threshold %q must be positive", domain.ErrInvalidInput, threshold)
+	}
+
+	var latest sql.NullTime
+	if err := s.db.GetContext(ctx, &latest, `SELECT MAX(date) FROM snapshots`); err != nil {
+		return nil, fmt.Errorf("reading latest snapshot date: %w", err)
+	}
+
+	if !latest.Valid {
+		return nil, nil //nolint:nilnil // no snapshots
+	}
+
+	start := window.Before(latest.Time)
+
+	var (
+		movement domain.MarketMovement
+		percent  sql.NullString
+	)
+
+	err := s.db.QueryRowxContext(ctx, marketMovementSQL, start, string(threshold)).Scan(
+		&movement.StartDate, &movement.StartValue, &movement.EndDate, &movement.EndValue,
+		&movement.Market, &movement.Trades, &percent, &movement.AtLeastUp, &movement.AtLeastDown)
+	if errors.Is(err, sql.ErrNoRows) {
+		return nil, nil //nolint:nilnil // no snapshot on or before the window start
+	}
+
+	if err != nil {
+		return nil, fmt.Errorf("reading market movement: %w", err)
+	}
+
+	movement.MarketPercent = decimalPtr(percent)
+
+	if err := s.addContributors(ctx, start, &movement); err != nil {
+		return nil, err
+	}
+
+	return &movement, nil
+}
+
+func (s *Store) addContributors(ctx context.Context, start decimal.Date, movement *domain.MarketMovement) error {
+	var all []domain.Contributor
+
+	rows, err := s.db.QueryxContext(ctx, marketContributorsSQL, start)
+	if err != nil {
+		return fmt.Errorf("reading market movement contributors: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var contributor domain.Contributor
+		if err := rows.Scan(&contributor.InstrumentID, &contributor.Name, &contributor.Movement); err != nil {
+			return fmt.Errorf("scanning contributor: %w", err)
+		}
+
+		all = append(all, contributor)
+	}
+
+	if err := rows.Err(); err != nil {
+		return fmt.Errorf("reading market movement contributors: %w", err)
+	}
+
+	movement.Gainers, movement.Losers = []domain.Contributor{}, []domain.Contributor{}
+
+	for _, contributor := range all {
+		if contributor.Movement.Sign() > 0 && len(movement.Gainers) < domain.MaxContributors {
+			movement.Gainers = append(movement.Gainers, contributor)
+		}
+	}
+
+	for i := len(all) - 1; i >= 0; i-- {
+		if all[i].Movement.Sign() < 0 && len(movement.Losers) < domain.MaxContributors {
+			movement.Losers = append(movement.Losers, all[i])
+		}
+	}
+
+	return nil
+}

@@ -57,3 +57,18 @@ List the marked instruments that have a price and a snapshot row on the latest s
 #### Errors
 
 - Return the wrapped database error.
+
+## Store.GetMarketMovement(ctx Context, window Duration, threshold Decimal) (\*MarketMovement, error)
+
+1. Refuse a threshold that is not positive.
+2. Take the latest snapshot date; with none, return nil.
+3. Count the window back from it to the start, and read in the database the marked value on the last snapshot date on or before the start and on the latest, and the market movement of each step after the start, which leaves out units bought or sold on the later day and holdings opened or closed on it.
+4. Compare the movement with the threshold by cross multiplication, never when the start value is zero.
+5. Read the movement of each instrument and keep the three largest gains and the three largest losses.
+
+#### Errors
+
+- **1.** return ErrInvalidInput.
+- **2-5.** return the wrapped database error.
+
+A holding with no units or no gross value on a day has no movement that day; a carried-forward price moves nothing.

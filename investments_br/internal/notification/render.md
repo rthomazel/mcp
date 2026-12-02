@@ -79,3 +79,11 @@ Name the instrument, the new high and its increase over the previous high with i
 #### Errors
 
 - Return the wrapped error for data that does not decode.
+
+## PortfolioMovementRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the movement as a percent and in BRL over the window with its dates, the values before and after with how much was prices and how much trades, and the largest gains and losses by instrument name; every amount with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.

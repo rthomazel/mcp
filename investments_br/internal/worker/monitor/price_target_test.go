@@ -32,6 +32,7 @@ type monitorStore struct {
 	drawdown   domain.DrawdownState
 	high       *domain.HighState
 	held       []int
+	movement   *domain.MarketMovement
 	asked      struct {
 		window, lookback duration.Duration
 	}
@@ -43,6 +44,10 @@ func (s *monitorStore) GetInstrumentDrawdownState(context.Context, int, decimal.
 
 func (s *monitorStore) GetInstrumentHighState(context.Context, int) (*domain.HighState, error) {
 	return s.high, nil
+}
+
+func (s *monitorStore) GetMarketMovement(context.Context, duration.Duration, decimal.Decimal) (*domain.MarketMovement, error) {
+	return s.movement, nil
 }
 
 func (s *monitorStore) ListHeldInstrumentIDs(context.Context) ([]int, error) { return s.held, nil }

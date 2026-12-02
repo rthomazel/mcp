@@ -18,6 +18,7 @@ type EventTypes struct {
 	PriceVolatility    string
 	InstrumentDrawdown string
 	InstrumentATH      string
+	PortfolioMovement  string
 }
 
 // Events holds the event type names.
@@ -29,6 +30,7 @@ var Events = EventTypes{
 	PriceVolatility:    "notification.price.volatility",
 	InstrumentDrawdown: "notification.instrument.drawdown",
 	InstrumentATH:      "notification.instrument.ath",
+	PortfolioMovement:  "notification.portfolio.movement",
 }
 
 // NotificationPrefix starts the type of every event that produces a notification.

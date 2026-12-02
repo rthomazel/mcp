@@ -35,6 +35,9 @@ type InstrumentDrawdownRenderer struct{}
 // InstrumentATHRenderer describes an instrument that closed at a new all-time high.
 type InstrumentATHRenderer struct{}
 
+// PortfolioMovementRenderer describes a move of the marked holdings caused by prices.
+type PortfolioMovementRenderer struct{}
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -47,6 +50,7 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.PriceVolatility:    {DefaultFormat: &PriceVolatilityRenderer{}},
 		domain.Events.InstrumentDrawdown: {DefaultFormat: &InstrumentDrawdownRenderer{}},
 		domain.Events.InstrumentATH:      {DefaultFormat: &InstrumentATHRenderer{}},
+		domain.Events.PortfolioMovement:  {DefaultFormat: &PortfolioMovementRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -180,4 +184,38 @@ func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.
 	}
 
 	return text, nil
+}
+
+// RenderPlainText names the window, the movement as a percent and in BRL, the values before and after, how much of
+// the change was the market and how much trades, and the largest contributors.
+func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PortfolioMovementData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding portfolio movement data: %w", err)
+	}
+
+	var text strings.Builder
+
+	fmt.Fprintf(&text, "The marked holdings moved %s (%s) with the market over %s, from %s to %s. Their value went from %s to %s: %s from prices and %s from trades.",
+		Percent(data.MarketPercent), Money(data.Market, data.FX), data.Window, data.StartDate.Format(time.DateOnly),
+		data.Date.Format(time.DateOnly), Money(data.StartValue, data.FX), Money(data.EndValue, data.FX),
+		Money(data.Market, data.FX), Money(data.Trades, data.FX))
+
+	for _, group := range []struct {
+		label string
+		items []domain.Contributor
+	}{{"Largest gains", data.Gainers}, {"Largest losses", data.Losers}} {
+		if len(group.items) == 0 {
+			continue
+		}
+
+		names := make([]string, len(group.items))
+		for i, item := range group.items {
+			names[i] = item.Name + " " + Money(item.Movement, data.FX)
+		}
+
+		fmt.Fprintf(&text, " %s: %s.", group.label, strings.Join(names, ", "))
+	}
+
+	return text.String(), nil
 }

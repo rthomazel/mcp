@@ -76,3 +76,21 @@ Return the instrument's latest price against its highest earlier one, or nil whe
 ## MonitorStore.ListHeldInstrumentIDs(ctx Context) ([]int, error)
 
 Return the marked instruments with a price series that have a holding on the latest snapshot date.
+
+## Contributor and MarketMovement
+
+A contributor is an instrument id, name and its market movement in BRL. MaxContributors = 3 is the most gainers and losers reported.
+
+The movement is over a window ending at the latest snapshot date: the start date (the last snapshot date on or before the window start), the end date, the gross value of the marked holdings on each, the market movement (the sum over the days of the units held at the earlier snapshot times the change of the price, a price being a snapshot's gross value over its units), the trades (the value change minus the market), the market movement as a percent of the start value (nil when that is zero), whether it reaches the threshold up or down, and the largest gainers and losers. Only marked holdings are in it; accrual and manual holdings grow by the rate, not the market.
+
+## PortfolioMovementData
+
+The payload of the portfolio movement event: the window figures, the percent, the contributors and the display currency rate when there is one.
+
+## MonitorStore.GetMarketMovement(ctx Context, window Duration, threshold Decimal) (\*MarketMovement, error)
+
+Return the market movement over the window ending at the latest snapshot date, or nil when there is no snapshot, or none on or before the window start.
+
+#### Errors
+
+- Return ErrInvalidInput for a threshold that is not positive.

@@ -158,3 +158,18 @@ func TestInstrumentExtremeRenderers(t *testing.T) {
 		require.Error(t, err)
 	}
 }
+
+func TestPortfolioMovementRenderer(t *testing.T) {
+	event := domain.Event{Data: []byte(`{"date":"2026-12-01T00:00:00Z","direction":"up","window":"1d","start_date":"2026-11-30T00:00:00Z",` +
+		`"start_value":"2000","end_value":"2600","market":"50","market_percent":"2.5","trades":"550",` +
+		`"gainers":[{"instrument_id":4,"name":"BOVA11","movement":"100"}],"losers":[{"instrument_id":5,"name":"Fund A","movement":"-50"}]}`)}
+
+	text, err := (&PortfolioMovementRenderer{}).RenderPlainText(context.Background(), event)
+	require.NoError(t, err)
+	require.Equal(t, "The marked holdings moved +2.5% (R$ 50,00) with the market over 1d, from 2026-11-30 to 2026-12-01. "+
+		"Their value went from R$ 2.000,00 to R$ 2.600,00: R$ 50,00 from prices and R$ 550,00 from trades. "+
+		"Largest gains: BOVA11 R$ 100,00. Largest losses: Fund A R$ -50,00.", text)
+
+	_, err = (&PortfolioMovementRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}

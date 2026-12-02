@@ -161,3 +161,57 @@ func TestInstrumentExtremes(t *testing.T) {
 	require.NoError(t, err)
 	require.Empty(t, held, "nothing is on a snapshot")
 }
+
+func TestGetMarketMovement(t *testing.T) {
+	ctx := context.Background()
+	store := newTestStore(t)
+	listed := etf(t, store)
+	quota := fund(t, store, "FUND_EQUITY", domain.TaxBasisAssumed)
+
+	none, err := store.GetMarketMovement(ctx, duration.Duration{Days: 1}, "2")
+	require.NoError(t, err)
+	require.Nil(t, none, "no snapshots")
+
+	insert := func(date string, id int, units, gross string) {
+		_, err := store.db.ExecContext(ctx, `INSERT INTO snapshots (date, instrument_id, valuation_method, units, gross_value, value_date)
+VALUES ($1, $2, 'MARKED', $3::numeric, $4::numeric, $1)`, date, id, units, gross)
+		require.NoError(t, err)
+	}
+
+	// the listed instrument rises 10%, then 5 more units are bought at the same price; the fund loses 5%
+	insert("2026-11-02", listed.ID, "10", "1000")
+	insert("2026-11-03", listed.ID, "10", "1100")
+	insert("2026-11-04", listed.ID, "15", "1650")
+	insert("2026-11-02", quota.ID, "100", "1000")
+	insert("2026-11-03", quota.ID, "100", "950")
+	insert("2026-11-04", quota.ID, "100", "950")
+
+	got, err := store.GetMarketMovement(ctx, duration.Duration{Days: 2}, "2")
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	require.True(t, got.StartDate.Equal(day("2026-11-02")))
+	require.True(t, got.EndDate.Equal(day("2026-11-04")))
+	require.EqualValues(t, "2000", got.StartValue)
+	require.EqualValues(t, "2600", got.EndValue)
+	require.EqualValues(t, "50", got.Market)
+	require.EqualValues(t, "550", got.Trades, "the units bought are trades, not market")
+	require.EqualValues(t, "2.5", *got.MarketPercent)
+	require.True(t, got.AtLeastUp)
+	require.False(t, got.AtLeastDown)
+	require.Len(t, got.Gainers, 1)
+	require.Equal(t, listed.ID, got.Gainers[0].InstrumentID)
+	require.EqualValues(t, "100", got.Gainers[0].Movement)
+	require.Len(t, got.Losers, 1)
+	require.EqualValues(t, "-50", got.Losers[0].Movement)
+
+	above, err := store.GetMarketMovement(ctx, duration.Duration{Days: 2}, "3")
+	require.NoError(t, err)
+	require.False(t, above.AtLeastUp, "2.5% is below a threshold of 3")
+
+	_, err = store.GetMarketMovement(ctx, duration.Duration{Days: 2}, "0")
+	require.ErrorIs(t, err, domain.ErrInvalidInput)
+
+	short, err := store.GetMarketMovement(ctx, duration.Duration{Days: 30}, "2")
+	require.NoError(t, err)
+	require.Nil(t, short, "no snapshot on or before the window start")
+}
