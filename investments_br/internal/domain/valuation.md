@@ -4,6 +4,7 @@
 
 1. StalePriceDays int, the age in days of a price or quota past which a value is flagged
 2. StaleReportDays int, the age in days of a reported value past which a value is flagged
+3. TaxRules TaxRules, the tax rules by category the net values are worked out from
 
 The valuation's tunables, taken from the server configuration; the packages hold no defaults.
 
@@ -18,8 +19,12 @@ The valuation's tunables, taken from the server configuration; the packages hold
 7. ValueDate Date, the date of the price, quota, rate or report the value rests on
 8. CarriedForward bool, no new source value arrived that day and the last is kept
 9. MarketValue Decimal, what a sale would fetch, from the latest report, empty for none
-10. CurveCheck \*CurveCheck, nil when there is no report to compare with
-11. Incomplete []string, the reasons the value cannot be trusted as it stands, empty when it can
+10. EstimatedTax Decimal, the tax a redemption of every lot on the date would cost, empty when the net is withheld
+11. NetValue Decimal, the gross less the tax, empty when withheld
+12. NetWithheld string, why the net is withheld, empty when it was worked out
+13. Lots []LotTax, the tax of each lot, for a net worked out lot by lot
+14. CurveCheck \*CurveCheck, nil when there is no report to compare with
+15. Incomplete []string, the reasons the value cannot be trusted as it stands, empty when it can
 
 The value of one holding on a date.
 

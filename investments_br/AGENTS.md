@@ -6,7 +6,7 @@ The general guidelines, commits, code style and Go conventions are the same as t
 
 Brazilian portfolio server in reais, Go and PostgreSQL, a sibling of the US server with its own database. Spec-driven: read `../investments_us/spc/brazil-portfolio/spec.md` and `plan.md` first, then the spec of the stage at hand under `spc/`. Software models are colocated with the code they describe, same path with a `.md` extension (`main.go` → `main.md`). Models are approved before code is written, and are updated in the same change as the code they cover.
 
-Money, quantities and rates are PostgreSQL NUMERIC. Go carries them as decimal strings (`pkg/decimal`) and does decimal arithmetic only in the valuation (`internal/domain/accrual.go`, on `shopspring/decimal`). The schema backstops numbers and logic over numbers within a row; the application owns the rules over classes, methods, event types, text formats and across tables.
+Money, quantities and rates are PostgreSQL NUMERIC. Go carries them as decimal strings (`pkg/decimal`) and does decimal arithmetic only in the valuation and the tax (`internal/domain/accrual.go` and `tax.go`, on `shopspring/decimal`). The schema backstops numbers and logic over numbers within a row; the application owns the rules over classes, methods, event types, text formats and across tables.
 
 Layout:
 

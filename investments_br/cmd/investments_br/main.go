@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"os"
 	"sync"
 	"time"
 	_ "time/tzdata" // embed zone data so lookups do not depend on the host
@@ -11,12 +12,14 @@ import (
 	"github.com/mark3labs/mcp-go/server"
 
 	"github.com/rthomazel/mcp/investments_br/internal/config"
+	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/bcb"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/brapi"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/cvm"
 	"github.com/rthomazel/mcp/investments_br/internal/storage/postgres"
 	"github.com/rthomazel/mcp/investments_br/internal/worker/prices"
 	"github.com/rthomazel/mcp/investments_br/internal/worker/rates"
+	"github.com/rthomazel/mcp/investments_br/internal/worker/snapshots"
 	"github.com/rthomazel/mcp/pkg/scheduler"
 	"github.com/rthomazel/mcp/pkg/serve"
 )
@@ -34,8 +37,13 @@ func run() error {
 		return fmt.Errorf("loading config: %w", err)
 	}
 
+	taxRules, err := loadTaxRules(cfg.TaxRulesFile)
+	if err != nil {
+		return fmt.Errorf("loading tax rules: %w", err)
+	}
+
 	store, cleanup, err := postgres.Open(cfg.DSN, postgres.Settings{
-		StalePriceDays: cfg.StalePriceDays, StaleReportDays: cfg.StaleReportDays,
+		StalePriceDays: cfg.StalePriceDays, StaleReportDays: cfg.StaleReportDays, TaxRules: taxRules,
 	})
 	if err != nil {
 		return fmt.Errorf("opening store: %w", err)
@@ -62,8 +70,11 @@ func run() error {
 	quotas := cvm.NewClient("")
 	priceJob := prices.NewJob(store, store.UpdateLog(), quotes, quotas, location)
 
+	snapshotJob := snapshots.NewJob(store, store, store.UpdateLog(), cfg.SnapshotLookbackDays, location)
+
 	runner, err := scheduler.New([]scheduler.Task{
 		rates.Task(job, cfg.RatesRunTimes), prices.Task(priceJob, cfg.PricesRunTimes),
+		snapshots.Task(snapshotJob, cfg.SnapshotRunTimes),
 	}, cfg.MarketTimezone)
 	if err != nil {
 		return fmt.Errorf("building scheduler: %w", err)
@@ -81,10 +92,26 @@ func run() error {
 	}()
 
 	slog.Info("rates job enabled", "provider", provider.Name(), "run_times", cfg.RatesRunTimes)
+	slog.Info("snapshot job enabled", "run_times", cfg.SnapshotRunTimes, "lookback_days", cfg.SnapshotLookbackDays)
 	slog.Info("price job enabled", "providers", []string{quotes.Name(), quotas.Name()}, "run_times", cfg.PricesRunTimes)
 
 	// the tools arrive with the MCP surface stage
 	return serve.Stdio("investments-br-mcp", version, func(*server.MCPServer) {
 		slog.Info("no tools registered yet")
 	})
+}
+
+// loadTaxRules reads the tax rules file, or returns the default rules when no file is named.
+func loadTaxRules(path string) (domain.TaxRules, error) {
+	if path == "" {
+		return domain.DefaultTaxRules(), nil
+	}
+
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, fmt.Errorf("opening %s: %w", path, err)
+	}
+	defer func() { _ = file.Close() }()
+
+	return domain.ParseTaxRules(file)
 }

@@ -179,3 +179,27 @@ func (a Amount) Negated() Amount { return Amount{a.value.Neg()} }
 func (a Amount) Text() decimal.Decimal {
 	return decimal.Decimal(a.value.Round(resultPlaces).String())
 }
+
+// Percent is the amount times a rate in percent, over a hundred.
+func (a Amount) Percent(rate decimal.Decimal) (Amount, error) {
+	value, err := parse("rate", rate)
+
+	return Amount{a.value.Mul(value).Div(percentScale)}, err
+}
+
+// Ratio is the amount times numerator over denominator, which must not be zero.
+func (a Amount) Ratio(numerator, denominator Amount) Amount {
+	return Amount{a.value.Mul(numerator.value).DivRound(denominator.value, growthPlaces)}
+}
+
+// Sign is -1, 0 or 1.
+func (a Amount) Sign() int { return a.value.Sign() }
+
+// Floor is the amount, or zero when it is negative.
+func (a Amount) Floor() Amount {
+	if a.value.Sign() < 0 {
+		return Amount{}
+	}
+
+	return a
+}

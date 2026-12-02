@@ -15,7 +15,7 @@ import (
 const (
 	// heldSQL lists the holdings with a lot opened on or before the date, and the first of those dates.
 	heldSQL = `
-SELECT i.id, i.class, i.valuation_method, min(o.effective_date)
+SELECT i.id, i.class, i.valuation_method, i.tax_category, i.tax_basis, min(o.effective_date)
 FROM instruments i
 JOIN lots l ON l.instrument_id = i.id
 JOIN transactions o ON o.id = l.opening_transaction_id
@@ -25,7 +25,7 @@ ORDER BY i.name, i.id`
 
 	// markedSQL values the marked holdings: the units on the date times the latest price on or before it.
 	markedSQL = `
-SELECT i.id, held.units::text, p.date, (held.units * p.price)::text, p.carried_forward
+SELECT i.id, held.units::text, p.date, (held.units * p.price)::text, p.carried_forward, p.price::text
 FROM instruments i
 CROSS JOIN LATERAL (
 	SELECT COALESCE(sum(t.quantity_change), 0) AS units
@@ -91,10 +91,12 @@ SET gross_value = EXCLUDED.gross_value, market_value = EXCLUDED.market_value,
 
 // held is a holding to value.
 type held struct {
-	id     int
-	class  string
-	method string
-	first  time.Time
+	id          int
+	class       string
+	method      string
+	taxCategory string
+	taxBasis    string
+	first       time.Time
 }
 
 type markedRow struct {
@@ -102,6 +104,7 @@ type markedRow struct {
 	priceDate sql.NullTime
 	value     sql.NullString
 	carried   sql.NullBool
+	price     sql.NullString
 }
 
 type reportedRow struct {
@@ -154,6 +157,10 @@ func (s *Store) GetValuations(ctx context.Context, date decimal.Date, filter dom
 			}
 		}
 
+		if err := s.applyTax(&valuation, holding, books); err != nil {
+			return nil, err
+		}
+
 		valuations = append(valuations, valuation)
 	}
 
@@ -171,7 +178,7 @@ func (s *Store) heldOn(ctx context.Context, date decimal.Date, filter domain.Val
 
 	for rows.Next() {
 		var holding held
-		if err := rows.Scan(&holding.id, &holding.class, &holding.method, &holding.first); err != nil {
+		if err := rows.Scan(&holding.id, &holding.class, &holding.method, &holding.taxCategory, &holding.taxBasis, &holding.first); err != nil {
 			return nil, fmt.Errorf("scanning holding: %w", err)
 		}
 
@@ -187,6 +194,7 @@ type books struct {
 	marked   map[int]markedRow
 	reported map[int]reportedRow
 	accrual  map[int]accrualRow
+	lots     map[int][]lotRow
 	filter   domain.ValuationFilter
 }
 
@@ -204,7 +212,7 @@ func (s *Store) readBooks(ctx context.Context, date time.Time, filter domain.Val
 			row markedRow
 		)
 
-		if err := rows.Scan(&id, &row.units, &row.priceDate, &row.value, &row.carried); err != nil {
+		if err := rows.Scan(&id, &row.units, &row.priceDate, &row.value, &row.carried, &row.price); err != nil {
 			_ = rows.Close()
 
 			return result, fmt.Errorf("scanning marked value: %w", err)
@@ -223,7 +231,11 @@ func (s *Store) readBooks(ctx context.Context, date time.Time, filter domain.Val
 		return result, err
 	}
 
-	result.accrual, err = s.accrualOn(ctx, date, filter.InstrumentID)
+	if result.accrual, err = s.accrualOn(ctx, date, filter.InstrumentID); err != nil {
+		return result, err
+	}
+
+	result.lots, err = s.lotsOn(ctx, date, filter.InstrumentID)
 
 	return result, err
 }

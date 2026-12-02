@@ -15,6 +15,8 @@ type ValuationSettings struct {
 	StalePriceDays int
 	// StaleReportDays is the age in days of a reported value past which the value is flagged.
 	StaleReportDays int
+	// TaxRules are the tax rules by category the net values are worked out from.
+	TaxRules TaxRules
 }
 
 // Valuation is the value of one holding on a date. A liability has a negative value.
@@ -33,6 +35,13 @@ type Valuation struct {
 	CarriedForward bool
 	// MarketValue is what a sale would fetch, from the latest report, for a holding with a reported pair.
 	MarketValue decimal.Decimal
+	// EstimatedTax is the tax a redemption of every lot on the date would cost, and NetValue the gross less it;
+	// both are empty when NetWithheld says why the net is not known.
+	EstimatedTax decimal.Decimal
+	NetValue     decimal.Decimal
+	NetWithheld  string
+	// Lots are the tax of each lot, for a holding with a net worked out lot by lot.
+	Lots []LotTax
 	// CurveCheck compares the curve derived from the terms with the operator's own figure.
 	CurveCheck *CurveCheck
 	// Incomplete lists why the value cannot be trusted as it stands, empty when it can.

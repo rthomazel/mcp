@@ -5,7 +5,9 @@
 1. id int
 2. class string
 3. method string
-4. first Time, the first date a lot of the holding opened
+4. taxCategory string
+5. taxBasis string
+6. first Time, the first date a lot of the holding opened
 
 A holding to value.
 
@@ -16,8 +18,8 @@ A holding to value.
 1. Reject a zero date.
 2. List the holdings with a lot opened on or before the date, ordered by name then id, optionally only the one named. Return an empty list when there are none.
 3. Ensure the business calendar from the earliest opening to the date.
-4. Read, on the date: for the marked holdings the units and the latest price on or before it; for every holding the latest report on or before it; for the accrual holdings the value by lot.
-5. For each holding value it by its method, below, and return the valuations.
+4. Read, on the date: for the marked holdings the units and the latest price on or before it; for every holding the latest report on or before it; for the accrual holdings the value by lot; for every holding what the ledger says of each lot, as tax.md describes.
+5. For each holding value it by its method, below, then work out its net with applyTax (tax.md), and return the valuations.
 
 The marked value is the units times the price, in the database. With no units the value is 0 and the value date is the date, and no price is needed. Otherwise: no price is incomplete "no price on or before the date" with no value; the value date is the price's date; the value is carried forward when the price is older than the date or the stored row says the quota was repeated; a price older than StalePriceDays is incomplete "the price is N days old".
 
