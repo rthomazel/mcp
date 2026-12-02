@@ -9,6 +9,7 @@ import (
 
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
+	"github.com/rthomazel/mcp/pkg/duration"
 )
 
 type instruments struct {
@@ -26,10 +27,20 @@ func (instruments) GetInstrument(_ context.Context, id int) (domain.Instrument, 
 type monitorStore struct {
 	domain.MonitorStore
 
-	target *domain.PriceTarget
+	target     *domain.PriceTarget
+	volatility *domain.PriceVolatility
+	asked      struct {
+		window, lookback duration.Duration
+	}
 }
 
-func (s monitorStore) GetPriceTarget(context.Context, int, decimal.Decimal) (*domain.PriceTarget, error) {
+func (s *monitorStore) GetPriceVolatility(_ context.Context, _ int, window, lookback duration.Duration, _ decimal.Decimal) (*domain.PriceVolatility, error) {
+	s.asked.window, s.asked.lookback = window, lookback
+
+	return s.volatility, nil
+}
+
+func (s *monitorStore) GetPriceTarget(context.Context, int, decimal.Decimal) (*domain.PriceTarget, error) {
 	return s.target, nil
 }
 
@@ -52,7 +63,7 @@ func TestPriceTarget(t *testing.T) {
 
 	t.Run("a reached target is announced once", func(t *testing.T) {
 		sink := &events{}
-		m := NewPriceTarget(monitorStore{target: reached}, instruments{}, sink, noFX{})
+		m := NewPriceTarget(&monitorStore{target: reached}, instruments{}, sink, noFX{})
 
 		require.NoError(t, m.Run(context.Background(), params))
 		require.NoError(t, m.Run(context.Background(), params))
@@ -73,14 +84,14 @@ func TestPriceTarget(t *testing.T) {
 			"not reached": {Date: day("2026-12-01"), Low: "120", High: "123", Close: "121"},
 		} {
 			sink := &events{}
-			require.NoError(t, NewPriceTarget(monitorStore{target: target}, instruments{}, sink, noFX{}).Run(context.Background(), params), name)
+			require.NoError(t, NewPriceTarget(&monitorStore{target: target}, instruments{}, sink, noFX{}).Run(context.Background(), params), name)
 			require.Empty(t, sink.recorded, name)
 		}
 	})
 
 	t.Run("an unregistered instrument is skipped", func(t *testing.T) {
 		sink := &events{}
-		m := NewPriceTarget(monitorStore{target: reached}, instruments{}, sink, noFX{})
+		m := NewPriceTarget(&monitorStore{target: reached}, instruments{}, sink, noFX{})
 
 		require.NoError(t, m.Run(context.Background(), targets(map[string]any{"instrument": 99, "price": "1"})))
 		require.Empty(t, sink.recorded)

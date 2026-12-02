@@ -55,3 +55,11 @@ Name the failed event's type, its recorded time and the attempts, never its payl
 #### Errors
 
 - Return the wrapped error for data that does not decode.
+
+## PriceVolatilityRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the instrument, the move over the window with its dates, the variation against the threshold, the usual move over the look-back with the number of moves, and the close with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.

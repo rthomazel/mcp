@@ -1,8 +1,14 @@
 package monitor
 
 import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
 	"time"
 
+	"github.com/rthomazel/mcp/investments_br/internal/domain"
+	"github.com/rthomazel/mcp/pkg/duration"
 	"github.com/rthomazel/mcp/pkg/fileloader"
 	"github.com/rthomazel/mcp/pkg/monitors"
 	"github.com/rthomazel/mcp/pkg/scheduler"
@@ -16,6 +22,14 @@ type (
 	Params      = monitors.Params
 	Config      = monitors.Config
 	IDSelection = monitors.IDSelection
+	direction   = monitors.Direction
+)
+
+const (
+	directionKey  = monitors.DirectionKey
+	directionUp   = monitors.DirectionUp
+	directionDown = monitors.DirectionDown
+	directionBoth = monitors.DirectionBoth
 )
 
 // Today gives the current date in the market timezone, so a monitor can be tested at any day.
@@ -41,4 +55,31 @@ func Task(monitor Monitor, at scheduler.ClockTime, timeout time.Duration, loader
 // NewConfigLoader builds the loader of the monitors file; an empty path means no monitor runs.
 func NewConfigLoader(path string, list []Monitor) *fileloader.Loader[Config] {
 	return monitors.NewConfigLoader(path, list)
+}
+
+func directionFrom(params Params) (direction, error) { return monitors.DirectionFrom(params) }
+
+func lastEventDate(ctx context.Context, events domain.EventStore, eventType, subjectPrefix string) (*decimal.Date, error) {
+	return monitors.LastEventDate(ctx, events, eventType, subjectPrefix)
+}
+
+func withinInterval(last *decimal.Date, interval duration.Duration, latest decimal.Date) bool {
+	return monitors.WithinInterval(last, interval, latest)
+}
+
+// instrumentName reads the name of an instrument for a message. An instrument that is not registered is logged
+// as a warning for the monitor and reported as not found, so the monitor skips it.
+func instrumentName(ctx context.Context, instruments domain.InstrumentStore, monitor string, id int) (string, bool, error) {
+	instrument, err := instruments.GetInstrument(ctx, id)
+	if errors.Is(err, domain.ErrInstrumentNotFound) {
+		slog.WarnContext(ctx, monitor+" monitor: not a registered instrument", "instrument", id)
+
+		return "", false, nil
+	}
+
+	if err != nil {
+		return "", false, fmt.Errorf("reading instrument: %w", err)
+	}
+
+	return instrument.Name, true, nil
 }

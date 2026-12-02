@@ -119,3 +119,17 @@ func TestPriceTargetRenderer(t *testing.T) {
 	_, err = (&PriceTargetRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
 }
+
+func TestPriceVolatilityRenderer(t *testing.T) {
+	event := domain.Event{Data: []byte(`{"instrument_id":4,"name":"BOVA11","date":"2026-12-01T00:00:00Z","direction":"up",` +
+		`"window":"1d","lookback":"3mo","start_date":"2026-11-30T00:00:00Z","move_percent":"2.43","variation":"2.4",` +
+		`"threshold":"2","volatility_percent":"1.01","moves":60,"close":"125"}`)}
+
+	text, err := (&PriceVolatilityRenderer{}).RenderPlainText(context.Background(), event)
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 moved +2.4% over 1d, from 2026-11-30 to 2026-12-01: 2.4 standard deviations against a threshold of 2, "+
+		"with a usual move of +1.0% over the last 3mo (60 moves). Close: R$ 125,00.", text)
+
+	_, err = (&PriceVolatilityRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}

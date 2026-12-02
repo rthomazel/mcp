@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 	"strconv"
 	"strings"
 
@@ -76,15 +75,9 @@ func (m *PriceTarget) Run(ctx context.Context, params Params) error {
 
 // judge records the event of one target. An instrument that is not registered is logged and skipped.
 func (m *PriceTarget) judge(ctx context.Context, target priceTargetEntry) error {
-	instrument, err := m.instruments.GetInstrument(ctx, target.instrument)
-	if errors.Is(err, domain.ErrInstrumentNotFound) {
-		slog.WarnContext(ctx, "price target monitor: not a registered instrument", "instrument", target.instrument)
-
-		return nil
-	}
-
-	if err != nil {
-		return fmt.Errorf("reading instrument: %w", err)
+	name, ok, err := instrumentName(ctx, m.instruments, "price target", target.instrument)
+	if err != nil || !ok {
+		return err
 	}
 
 	result, err := m.store.GetPriceTarget(ctx, target.instrument, target.price)
@@ -97,7 +90,7 @@ func (m *PriceTarget) judge(ctx context.Context, target priceTargetEntry) error 
 	}
 
 	data, err := json.Marshal(domain.PriceTargetData{
-		InstrumentID: target.instrument, Name: instrument.Name, Price: target.price, Date: result.Date,
+		InstrumentID: target.instrument, Name: name, Price: target.price, Date: result.Date,
 		Low: result.Low, High: result.High, Close: result.Close, Note: target.note, FX: m.fx.Rate(ctx, result.Date),
 	})
 	if err != nil {

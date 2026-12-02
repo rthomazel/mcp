@@ -26,6 +26,9 @@ type DataRunFailedRenderer struct{}
 // PriceTargetRenderer describes a price range that reached a target.
 type PriceTargetRenderer struct{}
 
+// PriceVolatilityRenderer describes a price move that is large against the instrument's usual moves.
+type PriceVolatilityRenderer struct{}
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -35,6 +38,7 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.SnapshotIncomplete: {DefaultFormat: &SnapshotIncompleteRenderer{updates: updates}},
 		domain.Events.DataRunFailed:      {DefaultFormat: &DataRunFailedRenderer{}},
 		domain.Events.PriceTarget:        {DefaultFormat: &PriceTargetRenderer{}},
+		domain.Events.PriceVolatility:    {DefaultFormat: &PriceVolatilityRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -126,4 +130,17 @@ func (r *PriceTargetRenderer) RenderPlainText(_ context.Context, event domain.Ev
 	}
 
 	return text, nil
+}
+
+// RenderPlainText names the instrument, the move and how many standard deviations it is, and the close.
+func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PriceVolatilityData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding price volatility data: %w", err)
+	}
+
+	return fmt.Sprintf("%s moved %s over %s, from %s to %s: %s standard deviations against a threshold of %s, "+
+		"with a usual move of %s over the last %s (%d moves). Close: %s.",
+		data.Name, Percent(data.MovePercent), data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
+		data.Variation, data.Threshold, Percent(data.VolatilityPercent), data.Lookback, data.Moves, Money(data.Close, data.FX)), nil
 }
