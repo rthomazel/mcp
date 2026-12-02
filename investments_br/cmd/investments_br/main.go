@@ -13,6 +13,7 @@ import (
 
 	"github.com/rthomazel/mcp/investments_br/internal/config"
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
+	"github.com/rthomazel/mcp/investments_br/internal/handlers"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/bcb"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/brapi"
 	"github.com/rthomazel/mcp/investments_br/internal/provider/cvm"
@@ -95,10 +96,16 @@ func run() error {
 	slog.Info("snapshot job enabled", "run_times", cfg.SnapshotRunTimes, "lookback_days", cfg.SnapshotLookbackDays)
 	slog.Info("price job enabled", "providers", []string{quotes.Name(), quotas.Name()}, "run_times", cfg.PricesRunTimes)
 
-	// the tools arrive with the MCP surface stage
-	return serve.Stdio("investments-br-mcp", version, func(*server.MCPServer) {
-		slog.Info("no tools registered yet")
-	})
+	tools := handlers.New(
+		handlers.Stores{
+			Instruments: store, Ledger: store, Valuations: store, Prices: store, Rates: store, Snapshots: store,
+			Updates: store.UpdateLog(),
+		},
+		handlers.Jobs{Rates: job, Prices: priceJob, Snapshots: snapshotJob},
+		location, cfg.QueryTimeout,
+	)
+
+	return serve.Stdio("investments-br-mcp", version, func(s *server.MCPServer) { tools.Register(s) })
 }
 
 // loadTaxRules reads the tax rules file, or returns the default rules when no file is named.
