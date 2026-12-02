@@ -14,6 +14,7 @@ Layout:
 - `internal/domain` holds business types, validation, errors and the store interfaces. It imports no other project package and every other package may import it.
 - `internal/storage/postgres` implements the store interfaces over a shared `Store` core; each method is its own unit of work. A method that changes an instrument's ledger locks the instrument row first, which serializes its writers.
 - `internal/config` reads configuration from the environment, set in the `.env` of the service directory. `cmd/investments_br` wires it together.
+- `internal/handlers` is the MCP tool layer (spec `spc/tools/spec.md`): tools name instruments by id, results are views with snake_case keys, exact decimal strings and null for absent values, and totals are sums from `domain.SumValuations` that are withheld when a holding lacks the figure.
 - Handlers, workers and later layers depend on the domain store interfaces and take only the stores they use.
 
 The database holds no functions: the growth of accrual holdings is `domain.Curve.Growth`, fed by queries in `internal/storage/postgres/accrual.go`. Tests compare the valuation with figures computed independently.

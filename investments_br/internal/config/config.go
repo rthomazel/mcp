@@ -35,6 +35,8 @@ type Config struct {
 	StalePriceDays int
 	// StaleReportDays is the age in days of a reported value past which a value is flagged.
 	StaleReportDays int
+	// QueryTimeout is the deadline of the tools that read or write the database only.
+	QueryTimeout time.Duration
 }
 
 // Defaults returns the configuration with every default and no required value.
@@ -48,6 +50,7 @@ func Defaults() Config {
 		SnapshotLookbackDays: 7,
 		StalePriceDays:       5,
 		StaleReportDays:      10,
+		QueryTimeout:         30 * time.Second,
 	}
 }
 
@@ -89,7 +92,32 @@ func Load() (*Config, error) {
 		}
 	}
 
+	if err := readQueryTimeout(&cfg); err != nil {
+		return nil, err
+	}
+
 	return &cfg, nil
+}
+
+// readQueryTimeout overrides the query timeout when its variable is set.
+func readQueryTimeout(cfg *Config) error {
+	v := os.Getenv("QUERY_TIMEOUT")
+	if v == "" {
+		return nil
+	}
+
+	timeout, err := time.ParseDuration(v)
+	if err != nil {
+		return fmt.Errorf("parsing QUERY_TIMEOUT: %w", err)
+	}
+
+	if timeout <= 0 {
+		return fmt.Errorf("QUERY_TIMEOUT must be positive, got %s", v)
+	}
+
+	cfg.QueryTimeout = timeout
+
+	return nil
 }
 
 // readRates overrides the rates run times and history start when their variables are set.

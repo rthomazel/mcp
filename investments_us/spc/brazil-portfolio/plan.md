@@ -60,7 +60,7 @@ workflows, and is a separate change before any Brazil code.
 9. **Snapshots and ingestion (done).** Daily job, idempotent snapshots, rebuilds, updates log.
 10. **Events and monitors.** The Brazil monitors over the shared outbox and monitor framework,
     and notification messages in reais.
-11. **MCP surface.** Tools mirroring the USD server plus rate, terms and price and value
+11. **MCP surface (done).** Tools mirroring the USD server plus rate, terms and price and value
     writing tools; registration in LiteLLM.
 12. **Hardening and rollout.** Tests, logging, image, LGA stack, then the read-only
     combined view as a separate later piece.

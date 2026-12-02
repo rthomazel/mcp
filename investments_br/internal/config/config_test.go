@@ -2,6 +2,7 @@ package config
 
 import (
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
 
@@ -34,6 +35,7 @@ func TestLoad(t *testing.T) {
 		require.Empty(t, cfg.TaxRulesFile)
 		require.Equal(t, 5, cfg.StalePriceDays)
 		require.Equal(t, 10, cfg.StaleReportDays)
+		require.Equal(t, 30*time.Second, cfg.QueryTimeout)
 	})
 
 	t.Run("overrides the timezone", func(t *testing.T) {
@@ -109,6 +111,7 @@ func TestLoadRates(t *testing.T) {
 		t.Setenv("RATES_HISTORY_START", "2022-05-01")
 		t.Setenv("STALE_PRICE_DAYS", "3")
 		t.Setenv("STALE_REPORT_DAYS", "14")
+		t.Setenv("QUERY_TIMEOUT", "5s")
 
 		cfg, err := Load()
 		require.NoError(t, err)
@@ -116,6 +119,7 @@ func TestLoadRates(t *testing.T) {
 		require.Equal(t, "2022-05-01", cfg.RatesHistoryStart.Format("2006-01-02"))
 		require.Equal(t, 3, cfg.StalePriceDays)
 		require.Equal(t, 14, cfg.StaleReportDays)
+		require.Equal(t, 5*time.Second, cfg.QueryTimeout)
 	})
 
 	for name, env := range map[string][2]string{
@@ -123,6 +127,8 @@ func TestLoadRates(t *testing.T) {
 		"bad history start": {"RATES_HISTORY_START", "01/05/2022"},
 		"bad stale days":    {"STALE_PRICE_DAYS", "x"},
 		"zero stale days":   {"STALE_REPORT_DAYS", "0"},
+		"bad timeout":       {"QUERY_TIMEOUT", "soon"},
+		"zero timeout":      {"QUERY_TIMEOUT", "0s"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv(env[0], env[1])
