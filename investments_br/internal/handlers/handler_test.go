@@ -200,6 +200,21 @@ func (f *fakeUpdates) List(_ context.Context, filter updatelog.Filter) ([]update
 	return matching, nil
 }
 
+type fakeEvents struct {
+	givenUp, expired []domain.Event
+	removed          []int64
+	err              error
+}
+
+func (f *fakeEvents) GivenUp(context.Context, int) ([]domain.Event, error) { return f.givenUp, nil }
+func (f *fakeEvents) Expired(context.Context, int) ([]domain.Event, error) { return f.expired, nil }
+
+func (f *fakeEvents) Remove(_ context.Context, id int64) error {
+	f.removed = append(f.removed, id)
+
+	return f.err
+}
+
 type fakeRunner struct {
 	runs int
 	err  error
@@ -233,6 +248,7 @@ type rig struct {
 	rates       *fakeRates
 	snapshots   *fakeSnapshots
 	updates     *fakeUpdates
+	events      *fakeEvents
 	ratesJob    *fakeRunner
 	pricesJob   *fakeRunner
 	rebuilder   *fakeRebuilder
@@ -247,14 +263,14 @@ func newRig(t *testing.T) *rig {
 	r := &rig{
 		instruments: &fakeInstruments{instruments: []domain.Instrument{{ID: 2, Name: "CDB bank"}, {ID: 4, Name: "IMAB11"}}},
 		ledger:      &fakeLedger{}, valuations: &fakeValuations{}, prices: &fakePrices{}, rates: &fakeRates{},
-		snapshots: &fakeSnapshots{}, updates: &fakeUpdates{}, ratesJob: &fakeRunner{}, pricesJob: &fakeRunner{},
+		snapshots: &fakeSnapshots{}, updates: &fakeUpdates{}, events: &fakeEvents{}, ratesJob: &fakeRunner{}, pricesJob: &fakeRunner{},
 		rebuilder: &fakeRebuilder{},
 	}
 
 	r.Handler = New(
 		Stores{
 			Instruments: r.instruments, Ledger: r.ledger, Valuations: r.valuations, Prices: r.prices, Rates: r.rates,
-			Snapshots: r.snapshots, Updates: r.updates,
+			Snapshots: r.snapshots, Updates: r.updates, Events: r.events,
 		},
 		Jobs{Rates: r.ratesJob, Prices: r.pricesJob, Snapshots: r.rebuilder},
 		location, time.Second,
@@ -319,7 +335,7 @@ func TestRegisterAddsEveryTool(t *testing.T) {
 	want := []string{
 		"add_instrument", "list_instruments", "add_transaction", "list_transactions", "list_lots", "get_portfolio",
 		"record_value", "get_snapshots", "rebuild_snapshots", "get_prices", "record_price", "get_rates", "record_rate",
-		"refresh_rates", "refresh_prices", "list_updates", "get_status",
+		"refresh_rates", "refresh_prices", "list_updates", "get_status", "remove_event",
 	}
 
 	tools := s.ListTools()
@@ -334,6 +350,8 @@ func TestRegisterAddsEveryTool(t *testing.T) {
 	}
 
 	require.True(t, *tools["rebuild_snapshots"].Tool.Annotations.DestructiveHint)
+	require.True(t, *tools["remove_event"].Tool.Annotations.DestructiveHint)
+	require.False(t, *tools["remove_event"].Tool.Annotations.IdempotentHint)
 }
 
 func TestAddInstrument(t *testing.T) {
@@ -705,6 +723,31 @@ func TestGetStatus(t *testing.T) {
 		require.Len(t, view["problems"], 4)
 	})
 
+	t.Run("events given up on make it unhealthy, expired ones do not", func(t *testing.T) {
+		r := newRig(t)
+		healthy(r)
+
+		subject := "2026-12-01"
+		created := time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)
+		r.events.expired = []domain.Event{{ID: 4, Type: "notification.price.target", CreatedAt: created}}
+
+		_, view := call(t, r.HandleGetStatus, nil)
+		require.Equal(t, true, view["healthy"], view["problems"])
+		require.Len(t, view["expired_events"], 1)
+		require.Empty(t, view["given_up_events"])
+
+		r.events.givenUp = []domain.Event{{ID: 9, Type: "notification.snapshot.incomplete", Subject: &subject, CreatedAt: created, Failures: 10}}
+
+		_, view = call(t, r.HandleGetStatus, nil)
+		require.Equal(t, false, view["healthy"])
+
+		event := view["given_up_events"].([]any)[0].(map[string]any)
+		require.EqualValues(t, 9, event["id"])
+		require.Equal(t, "2026-12-01", event["subject"])
+		require.Equal(t, "2026-12-02T12:00:00Z", event["recorded_at"])
+		require.NotContains(t, event, "data", "an event's own data is never shown")
+	})
+
 	t.Run("nothing held yet", func(t *testing.T) {
 		r := newRig(t)
 		healthy(r)
@@ -716,8 +759,23 @@ func TestGetStatus(t *testing.T) {
 	})
 }
 
-func TestPreviousBusinessDay(t *testing.T) {
-	require.Equal(t, day("2026-03-02"), previousBusinessDay(day("2026-03-03")))
-	require.Equal(t, day("2026-02-27"), previousBusinessDay(day("2026-03-02")), "over the weekend")
-	require.Equal(t, day("2026-02-13"), previousBusinessDay(day("2026-02-18")), "over carnival")
+func TestRemoveEvent(t *testing.T) {
+	r := newRig(t)
+
+	_, view := call(t, r.HandleRemoveEvent, map[string]any{"id": 9})
+	require.EqualValues(t, 9, view["removed"])
+	require.Equal(t, []int64{9}, r.events.removed)
+
+	result, _ := call(t, r.HandleRemoveEvent, map[string]any{})
+	require.Contains(t, errorText(t, result), "id")
+
+	r.events.err = domain.ErrEventNotRemovable
+
+	result, _ = call(t, r.HandleRemoveEvent, map[string]any{"id": 3})
+	require.Contains(t, errorText(t, result), "not")
+
+	r.events.err = domain.ErrEventNotFound
+
+	result, _ = call(t, r.HandleRemoveEvent, map[string]any{"id": 3})
+	require.Contains(t, errorText(t, result), "not found")
 }

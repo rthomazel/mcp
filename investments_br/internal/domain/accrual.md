@@ -39,3 +39,7 @@ A sum of money in the valuation and the tax, the one place Go does arithmetic on
 5. Ratio(numerator, denominator Amount) is the amount times the numerator over the denominator, to 24 places; the denominator must not be zero.
 6. Sign is -1, 0 or 1.
 7. Floor is the amount, or zero when it is negative.
+
+## Amount.Fixed(places int32) Decimal
+
+The amount rounded to the places and always written with them, for display.

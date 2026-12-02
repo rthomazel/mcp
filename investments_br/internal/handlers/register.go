@@ -193,7 +193,15 @@ func (h *Handler) registerOperations(s *server.MCPServer) {
 	), h.HandleListUpdates)
 
 	s.AddTool(mcp.NewTool("get_status",
-		mcp.WithDescription("Check whether the data is healthy, as of today in São Paulo. Returns one verdict, healthy or not, with a reason for each problem, and the facts behind it: the number of instruments, the latest date of each rate series, the latest stored price date, the latest snapshot date against the business day before today that snapshots are expected through, and the latest run of each data type. It is unhealthy when a rate series is empty, a priced instrument has no price, the snapshots lag, or a data type's latest run failed or was incomplete. Use refresh_rates and refresh_prices for missing data, rebuild_snapshots for snapshots, and list_updates for the raw log."),
+		mcp.WithDescription("Check whether the data is healthy, as of today in São Paulo. Returns one verdict, healthy or not, with a reason for each problem, and the facts behind it: the number of instruments, the latest date of each rate series, the latest stored price date, the latest snapshot date against the business day before today that snapshots are expected through, and the latest run of each data type, the notification events given up on, each with the id remove_event takes, and the expired events that were never handled. It is unhealthy when a rate series is empty, a priced instrument has no price, the snapshots lag, a data type's latest run failed or was incomplete, or an event was given up on; expired events are reported apart from the verdict. Use refresh_rates and refresh_prices for missing data, rebuild_snapshots for snapshots, remove_event for an event dealt with, and list_updates for the raw log."),
 		mcp.WithReadOnlyHintAnnotation(true),
 	), h.HandleGetStatus)
+
+	s.AddTool(mcp.NewTool("remove_event",
+		mcp.WithDescription("Remove a notification event from the outbox once its failed delivery has been dealt with, by the id get_status lists for an event given up on or expired. Only those two can be removed: an event that is pending, backing off or already handled is refused and nothing is deleted. Removing deletes the record permanently and does not resend it, and a problem that is still unresolved can be announced again by its monitor. Returns the removed id. This is the only change the agent can make to the outbox."),
+		mcp.WithInteger("id", mcp.Required(), mcp.Min(1), mcp.Description("The event id from get_status.")),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(true),
+		mcp.WithIdempotentHintAnnotation(false),
+	), h.HandleRemoveEvent)
 }

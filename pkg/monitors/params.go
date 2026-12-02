@@ -1,8 +1,10 @@
 package monitors
 
 import (
+	"errors"
 	"fmt"
 	"maps"
+	"math"
 	"slices"
 	"strings"
 
@@ -22,6 +24,13 @@ type Params map[string]any
 type Selection struct {
 	Held    bool
 	Tickers []string
+}
+
+// IDSelection is the instruments a monitor of a server that names them by id watches: every held
+// instrument, or the listed ids.
+type IDSelection struct {
+	Held bool
+	IDs  []int
 }
 
 // Unknown returns an error naming the first setting, in name order, that is
@@ -149,6 +158,73 @@ func (p Params) Instruments(key string) (Selection, bool, error) {
 	}
 
 	return selection, true, nil
+}
+
+// InstrumentIDs reads the word held or a non-empty list of distinct instrument ids, positive whole
+// numbers in the order written. A single id is a list of one.
+func (p Params) InstrumentIDs(key string) (IDSelection, bool, error) {
+	if word, isText := p[key].(string); isText {
+		if strings.ToLower(strings.TrimSpace(word)) == heldWord {
+			return IDSelection{Held: true}, true, nil
+		}
+
+		return IDSelection{}, true, fmt.Errorf("setting %q must be %q or a list of instrument ids, got %q", key, heldWord, word)
+	}
+
+	items, ok, err := p.list(key)
+	if err != nil || !ok {
+		return IDSelection{}, ok, err
+	}
+
+	var selection IDSelection
+
+	for _, item := range items {
+		id, err := wholeNumber(item)
+		if err != nil || id < 1 {
+			return IDSelection{}, true, fmt.Errorf("setting %q must list instrument ids as positive whole numbers", key)
+		}
+
+		if slices.Contains(selection.IDs, id) {
+			return IDSelection{}, true, fmt.Errorf("setting %q lists %d more than once", key, id)
+		}
+
+		selection.IDs = append(selection.IDs, id)
+	}
+
+	return selection, true, nil
+}
+
+// Integer reads a setting that must be a whole number.
+func (p Params) Integer(key string) (int, bool, error) {
+	value, ok := p[key]
+	if !ok {
+		return 0, false, nil
+	}
+
+	number, err := wholeNumber(value)
+	if err != nil {
+		return 0, true, fmt.Errorf("setting %q must be a whole number", key)
+	}
+
+	return number, true, nil
+}
+
+// wholeNumber reads a YAML number that has no fraction; text is not a number.
+func wholeNumber(value any) (int, error) {
+	switch number := value.(type) {
+	case int:
+		return number, nil
+	case int64:
+		return int(number), nil
+	case uint64:
+		return int(number), nil //nolint:gosec // monitor settings are small
+	case float64:
+		if number == math.Trunc(number) {
+			return int(number), nil
+		}
+	}
+
+	return 0, errors.New("not a whole number")
 }
 
 func (p Params) list(key string) ([]any, bool, error) {

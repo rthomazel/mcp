@@ -67,7 +67,10 @@ Operations:
 - `get_status` says whether the data is healthy: the latest date of each rate series, the latest stored price and snapshot
   dates, the number of instruments, and every data type's latest run, with a reason for each problem. The verdict is
   healthy only when no data type's latest run failed or was incomplete, every priced instrument has a price, and the
-  snapshots reach the latest business day before today, since today's are written in the evening.
+  snapshots reach the latest business day before today, since today's are written in the evening. It also lists the
+  events given up on and the expired ones (id, type, subject, recorded time, failures, never the data); events given up
+  on are a problem.
+- `remove_event` removes an event the outbox gave up on or that expired, after the operator has seen it.
 
 ### Parameters
 
@@ -81,7 +84,7 @@ minutes. Every other tool has the query timeout of the configuration (`QUERY_TIM
 
 ### Hints
 
-Reads carry the read-only hint. `rebuild_snapshots` carries the destructive hint, since it replaces stored rows. The
+Reads carry the read-only hint. `rebuild_snapshots` and `remove_event` carry the destructive hint, since they replace or delete stored rows. The
 refreshes, the rebuild and the record tools for prices, rates and values carry the idempotent hint.
 
 ## Errors
@@ -92,7 +95,7 @@ refreshes, the rebuild and the record tools for prices, rates and values carry t
 
 ## Non-goals
 
-- The notification outbox, monitors and their tools: stage 10.
+- The monitors themselves: stage 10, see spc/notifications and spc/monitors.
 - A value history with windows and drawdown: `get_snapshots` gives the series and its totals.
 - Editing or deleting ledger entries and instruments.
 

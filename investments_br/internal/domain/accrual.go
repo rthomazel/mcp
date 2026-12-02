@@ -180,6 +180,11 @@ func (a Amount) Text() decimal.Decimal {
 	return decimal.Decimal(a.value.Round(resultPlaces).String())
 }
 
+// Fixed is the amount rounded to the given places, always written with them: for display.
+func (a Amount) Fixed(places int32) decimal.Decimal {
+	return decimal.Decimal(a.value.StringFixed(places))
+}
+
 // Percent is the amount times a rate in percent, over a hundred.
 func (a Amount) Percent(rate decimal.Decimal) (Amount, error) {
 	value, err := parse("rate", rate)

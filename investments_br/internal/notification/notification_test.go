@@ -1,0 +1,107 @@
+package notification
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/rthomazel/mcp/investments_br/internal/domain"
+	"github.com/rthomazel/mcp/pkg/decimal"
+	"github.com/rthomazel/mcp/pkg/outbox"
+	"github.com/rthomazel/mcp/pkg/updatelog"
+)
+
+func day(value string) decimal.Date {
+	parsed, err := time.Parse(time.DateOnly, value)
+	if err != nil {
+		panic(err)
+	}
+
+	return parsed
+}
+
+func TestBRL(t *testing.T) {
+	for in, want := range map[decimal.Decimal]string{
+		"12345.67":    "R$ 12.345,67",
+		"0":           "R$ 0,00",
+		"999.999":     "R$ 1.000,00",
+		"-1234567.8":  "R$ -1.234.567,80",
+		"1000000":     "R$ 1.000.000,00",
+		"12.345":      "R$ 12,35",
+		"not a money": "not a money",
+	} {
+		require.Equal(t, want, BRL(in), string(in))
+	}
+}
+
+func TestMoney(t *testing.T) {
+	rate := &domain.FXRate{Currency: "USD", Rate: "5.5726", Date: day("2026-11-27")}
+
+	require.Equal(t, "R$ 12.345,67", Money("12345.67", nil))
+	require.Equal(t, "R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)", Money("12345.67", rate))
+	require.Equal(t, "R$ -100,00 (US$ -17.94 at 5.5726 on 2026-11-27)", Money("-100", rate))
+
+	euro := &domain.FXRate{Currency: "EUR", Rate: "6.03", Date: day("2026-11-27")}
+	require.Equal(t, "R$ 603,00 (€ 100.00 at 6.03 on 2026-11-27)", Money("603", euro))
+
+	require.Equal(t, "R$ 10,00", Money("10", &domain.FXRate{Currency: "USD", Rate: "0"}), "a bad rate shows BRL alone")
+}
+
+func TestPercent(t *testing.T) {
+	require.Equal(t, "-3.4%", Percent("-3.449"))
+	require.Equal(t, "+1.0%", Percent("0.96"))
+	require.Equal(t, "+0.0%", Percent("0"))
+	require.Equal(t, "x%", Percent("x"))
+}
+
+type updates struct{ rows []updatelog.Update }
+
+func (u *updates) Record(context.Context, updatelog.Update) error { return nil }
+
+func (u *updates) List(context.Context, updatelog.Filter) ([]updatelog.Update, error) {
+	return u.rows, nil
+}
+
+func render(t *testing.T, eventType string, store updatelog.Store, data string) string {
+	t.Helper()
+
+	renderer := NewRenderers(store)[eventType][DefaultFormat]
+	require.NotNil(t, renderer, eventType)
+
+	text, err := renderer.RenderPlainText(context.Background(), outbox.Event{Type: eventType, Data: []byte(data)})
+	require.NoError(t, err)
+
+	return text
+}
+
+func TestSnapshotIncompleteRenderer(t *testing.T) {
+	from, to := day("2026-11-24"), day("2026-12-01")
+	store := &updates{rows: []updatelog.Update{
+		{DataType: "snapshots", Status: "failed", DateFrom: &from, DateTo: &to, RecordsUpdated: 3, ErrorMessage: "valuing 2026-12-01: boom"},
+	}}
+
+	text := render(t, domain.Events.SnapshotIncomplete, store, `{"date":"2026-12-01T00:00:00Z"}`)
+	require.Equal(t, "There are no snapshots for 2026-12-01. The latest snapshot run that covered it failed, from 2026-11-24 to 2026-12-01, and saved 3 rows: valuing 2026-12-01: boom.", text)
+
+	text = render(t, domain.Events.SnapshotIncomplete, store, `{"date":"2026-12-02T00:00:00Z"}`)
+	require.Contains(t, text, "no snapshot run is recorded")
+
+	_, err := NewRenderers(store)[domain.Events.SnapshotIncomplete][DefaultFormat].RenderPlainText(context.Background(), outbox.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}
+
+func TestDataRunFailedRenderer(t *testing.T) {
+	text := render(t, domain.Events.DataRunFailed, nil,
+		`{"data_type":"prices","status":"incomplete","started_at":"2026-12-02T22:00:00Z","records_updated":4,"date_from":"2026-11-30T00:00:00Z","date_to":"2026-12-02T00:00:00Z","provider":"brapi","error_message":"IMAB11: brapi answered 429"}`)
+	require.Equal(t, "The latest prices run incomplete (provider brapi). It started at 2026-12-02T22:00:00Z and stored 4 records, covering 2026-11-30 to 2026-12-02. IMAB11: brapi answered 429", text)
+
+	text = render(t, domain.Events.DataRunFailed, nil, `{"data_type":"snapshots","status":"failed","started_at":"2026-12-02T23:00:00Z","records_updated":0}`)
+	require.Equal(t, "The latest snapshots run failed. It started at 2026-12-02T23:00:00Z and stored 0 records.", text)
+}
+
+func TestNotificationFailedRenderer(t *testing.T) {
+	text := render(t, domain.Events.NotificationFailed, nil, `{"event_id":9,"event_type":"notification.price.target","recorded_at":"2026-12-02T09:00:00Z","failures":10}`)
+	require.Equal(t, "Delivery of a notification.price.target notification recorded at 2026-12-02T09:00:00Z was given up on after 10 failed attempts.", text)
+}

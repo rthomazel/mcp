@@ -3,6 +3,7 @@ package handlers
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/mark3labs/mcp-go/mcp"
 
@@ -51,6 +52,29 @@ type statusView struct {
 	LatestSnapshot  *string                `json:"latest_snapshot_date"`
 	ExpectedSnapDay string                 `json:"snapshots_expected_through"`
 	LatestRuns      map[string]*updateView `json:"latest_runs"`
+	GivenUpEvents   []eventView            `json:"given_up_events"`
+	ExpiredEvents   []eventView            `json:"expired_events"`
+}
+
+// eventView is an outbox event that needs the operator. It never carries the event's own data.
+type eventView struct {
+	ID         int64   `json:"id"`
+	Type       string  `json:"type"`
+	Subject    *string `json:"subject"`
+	RecordedAt string  `json:"recorded_at"`
+	Failures   int     `json:"failures"`
+}
+
+func toEventViews(events []domain.Event) []eventView {
+	views := make([]eventView, 0, len(events))
+	for _, event := range events {
+		views = append(views, eventView{
+			ID: event.ID, Type: event.Type, Subject: event.Subject, RecordedAt: event.CreatedAt.Format(time.RFC3339),
+			Failures: event.Failures,
+		})
+	}
+
+	return views
 }
 
 // HandleGetStatus says whether the data is healthy.
@@ -62,7 +86,7 @@ func (h *Handler) HandleGetStatus(ctx context.Context, _ mcp.CallToolRequest) (*
 
 	today := h.today()
 	view := statusView{
-		Problems: []string{}, Today: formatDate(today), ExpectedSnapDay: formatDate(previousBusinessDay(today)),
+		Problems: []string{}, Today: formatDate(today), ExpectedSnapDay: formatDate(domain.PreviousBusinessDay(today)),
 		LatestRates: map[string]*string{}, LatestRuns: map[string]*updateView{},
 	}
 
@@ -81,11 +105,15 @@ func (h *Handler) HandleGetStatus(ctx context.Context, _ mcp.CallToolRequest) (*
 		return h.failure(ctx, tool, err), nil
 	}
 
-	if err := h.statusSnapshots(ctx, &view, previousBusinessDay(today)); err != nil {
+	if err := h.statusSnapshots(ctx, &view, domain.PreviousBusinessDay(today)); err != nil {
 		return h.failure(ctx, tool, err), nil
 	}
 
 	if err := h.statusRuns(ctx, &view); err != nil {
+		return h.failure(ctx, tool, err), nil
+	}
+
+	if err := h.statusEvents(ctx, &view); err != nil {
 		return h.failure(ctx, tool, err), nil
 	}
 
@@ -166,6 +194,29 @@ func (h *Handler) statusSnapshots(ctx context.Context, view *statusView, expecte
 	return nil
 }
 
+// statusEvents lists the events given up on, which make the verdict unhealthy, and the expired ones, which do not.
+func (h *Handler) statusEvents(ctx context.Context, view *statusView) error {
+	limit := updatelog.Filter{}.ResolvedLimit()
+
+	givenUp, err := h.stores.Events.GivenUp(ctx, limit)
+	if err != nil {
+		return fmt.Errorf("listing events given up on: %w", err)
+	}
+
+	expired, err := h.stores.Events.Expired(ctx, limit)
+	if err != nil {
+		return fmt.Errorf("listing expired events: %w", err)
+	}
+
+	view.GivenUpEvents, view.ExpiredEvents = toEventViews(givenUp), toEventViews(expired)
+
+	if len(givenUp) > 0 {
+		view.Problems = append(view.Problems, fmt.Sprintf("%d notification events were given up on", len(givenUp)))
+	}
+
+	return nil
+}
+
 func (h *Handler) statusRuns(ctx context.Context, view *statusView) error {
 	for _, dataType := range domain.UpdateDataTypes {
 		updates, err := h.stores.Updates.List(ctx, updatelog.Filter{DataType: dataType, Limit: 1})
@@ -190,11 +241,21 @@ func (h *Handler) statusRuns(ctx context.Context, view *statusView) error {
 	return nil
 }
 
-// previousBusinessDay is the latest business day before date.
-func previousBusinessDay(date decimal.Date) decimal.Date {
-	for day := date.AddDate(0, 0, -1); ; day = day.AddDate(0, 0, -1) {
-		if domain.IsBusinessDay(day) {
-			return day
-		}
+// HandleRemoveEvent removes an outbox event that was given up on or has expired.
+func (h *Handler) HandleRemoveEvent(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
+	const tool = "remove_event"
+
+	id := req.GetInt("id", 0)
+	if id < 1 {
+		return h.failure(ctx, tool, fmt.Errorf("%w: missing required parameter: id", domain.ErrInvalidInput)), nil
 	}
+
+	ctx, cancel := h.withTimeout(ctx, false)
+	defer cancel()
+
+	if err := h.stores.Events.Remove(ctx, int64(id)); err != nil {
+		return h.failure(ctx, tool, err), nil
+	}
+
+	return jsonResult(map[string]int{"removed": id})
 }

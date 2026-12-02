@@ -58,8 +58,9 @@ workflows, and is a separate change before any Brazil code.
 8. **Tax (done).** Regressive table, IOF, per-lot fund rules, come-cotas, pension layers and the
    exemptions, with documented gaps.
 9. **Snapshots and ingestion (done).** Daily job, idempotent snapshots, rebuilds, updates log.
-10. **Events and monitors.** The Brazil monitors over the shared outbox and monitor framework,
-    and notification messages in reais.
+10. **Events and monitors (in progress).** The Brazil monitors over the shared outbox and monitor framework,
+    and notification messages in BRL. Three pull requests: infrastructure, market monitors, holding
+    monitors. TODO later: a tool to handle a split by hand, since closes are unadjusted.
 11. **MCP surface (done).** Tools mirroring the USD server plus rate, terms and price and value
     writing tools; registration in LiteLLM.
 12. **Hardening and rollout.** Tests, logging, image, LGA stack, then the read-only

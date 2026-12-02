@@ -36,6 +36,11 @@ func TestLoad(t *testing.T) {
 		require.Equal(t, 5, cfg.StalePriceDays)
 		require.Equal(t, 10, cfg.StaleReportDays)
 		require.Equal(t, 30*time.Second, cfg.QueryTimeout)
+		require.Equal(t, scheduler.ClockTime{Hour: 9}, cfg.MonitorsRunTime)
+		require.Equal(t, "USD", cfg.DisplayCurrency)
+		require.Equal(t, 10, cfg.EventMaxFailures)
+		require.Equal(t, 365*24*time.Hour, cfg.EventRetention)
+		require.Empty(t, cfg.MonitorsConfigFile)
 	})
 
 	t.Run("overrides the timezone", func(t *testing.T) {
@@ -129,6 +134,61 @@ func TestLoadRates(t *testing.T) {
 		"zero stale days":   {"STALE_REPORT_DAYS", "0"},
 		"bad timeout":       {"QUERY_TIMEOUT", "soon"},
 		"zero timeout":      {"QUERY_TIMEOUT", "0s"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv(env[0], env[1])
+
+			_, err := Load()
+			require.ErrorContains(t, err, env[0])
+		})
+	}
+}
+
+func TestLoadNotifications(t *testing.T) {
+	t.Setenv("DSN", "postgres://x")
+	t.Setenv("MARKET_TIMEZONE", "")
+
+	t.Run("overrides", func(t *testing.T) {
+		t.Setenv("NOTIFICATIONS_CONFIG_FILE", "/etc/notifications.yml")
+		t.Setenv("MONITORS_CONFIG_FILE", "/etc/monitors.yml")
+		t.Setenv("TELEGRAM_BOT_TOKEN", "token")
+		t.Setenv("TIINGO_API_KEY", "key")
+		t.Setenv("MONITORS_RUN_TIME", "21:30")
+		t.Setenv("DISPLAY_CURRENCY", " eur ")
+		t.Setenv("MONITOR_TIMEOUT", "5m")
+		t.Setenv("EVENT_MAX_AGE", "48h")
+		t.Setenv("EVENT_MAX_FAILURES", "3")
+		t.Setenv("WORKER_BATCH_LIMIT", "10")
+
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.Equal(t, "/etc/notifications.yml", cfg.NotificationsConfigFile)
+		require.Equal(t, "/etc/monitors.yml", cfg.MonitorsConfigFile)
+		require.Equal(t, "token", cfg.TelegramBotToken)
+		require.Equal(t, "key", cfg.TiingoAPIKey)
+		require.Equal(t, scheduler.ClockTime{Hour: 21, Minute: 30}, cfg.MonitorsRunTime)
+		require.Equal(t, "EUR", cfg.DisplayCurrency)
+		require.Equal(t, 5*time.Minute, cfg.MonitorTimeout)
+		require.Equal(t, 48*time.Hour, cfg.EventMaxAge)
+		require.Equal(t, 3, cfg.EventMaxFailures)
+		require.Equal(t, 10, cfg.WorkerBatchLimit)
+	})
+
+	t.Run("none turns the display currency off", func(t *testing.T) {
+		t.Setenv("DISPLAY_CURRENCY", "none")
+
+		cfg, err := Load()
+		require.NoError(t, err)
+		require.Equal(t, "NONE", cfg.DisplayCurrency)
+	})
+
+	for name, env := range map[string][2]string{
+		"bad currency":    {"DISPLAY_CURRENCY", "GBP"},
+		"bad run time":    {"MONITORS_RUN_TIME", "9am"},
+		"bad max age":     {"EVENT_MAX_AGE", "soon"},
+		"zero poll":       {"WORKER_POLL_INTERVAL", "0s"},
+		"zero failures":   {"EVENT_MAX_FAILURES", "0"},
+		"negative budget": {"WORKER_BATCH_LIMIT", "-1"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Setenv(env[0], env[1])

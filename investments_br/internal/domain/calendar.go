@@ -71,6 +71,15 @@ func NextBusinessDay(date decimal.Date) decimal.Date {
 	return date
 }
 
+// PreviousBusinessDay returns the latest business day before date.
+func PreviousBusinessDay(date decimal.Date) decimal.Date {
+	for day := date.AddDate(0, 0, -1); ; day = day.AddDate(0, 0, -1) {
+		if IsBusinessDay(day) {
+			return day
+		}
+	}
+}
+
 func civil(year int, month time.Month, day int) decimal.Date {
 	return time.Date(year, month, day, 0, 0, 0, 0, time.UTC)
 }
