@@ -94,6 +94,7 @@ func run() error {
 	monitorList := []monitor.Monitor{
 		monitor.NewSnapshotIncomplete(store, store.Events(), today),
 		monitor.NewDataRunFailed(store.UpdateLog(), store.Events(), location),
+		monitor.NewPriceTarget(store, store, store.Events(), fxSource),
 	}
 	monitorsConfig := monitor.NewConfigLoader(cfg.MonitorsConfigFile, monitorList)
 

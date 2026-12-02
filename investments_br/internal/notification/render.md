@@ -18,7 +18,7 @@ Turn an event into plain text from the event alone, which is what notify.Rendere
 
 ## NewRenderers(updates Store) map[string]map[string]Renderer
 
-Return the renderer of each notifying event type by format: snapshot incomplete, data run failed and notification failed. Later monitors add theirs.
+Return the renderer of each notifying event type by format: snapshot incomplete, data run failed, price target and notification failed. Later monitors add theirs.
 
 ## SnapshotIncompleteRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
@@ -35,6 +35,14 @@ Return the renderer of each notifying event type by format: snapshot incomplete,
 ## DataRunFailedRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
 Decode the run and name its data type, status, provider, start, records stored, the dates it covered and its error text.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## PriceTargetRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the instrument, the target, the date and the low, high and close of the day, each with Money so the display currency follows, and the note when there is one.
 
 #### Errors
 

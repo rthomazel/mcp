@@ -23,6 +23,9 @@ type SnapshotIncompleteRenderer struct {
 // DataRunFailedRenderer describes a run of a job that did not end well.
 type DataRunFailedRenderer struct{}
 
+// PriceTargetRenderer describes a price range that reached a target.
+type PriceTargetRenderer struct{}
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -31,6 +34,7 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 	return map[string]map[string]notify.Renderer{
 		domain.Events.SnapshotIncomplete: {DefaultFormat: &SnapshotIncompleteRenderer{updates: updates}},
 		domain.Events.DataRunFailed:      {DefaultFormat: &DataRunFailedRenderer{}},
+		domain.Events.PriceTarget:        {DefaultFormat: &PriceTargetRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -105,4 +109,21 @@ func (r *NotificationFailedRenderer) RenderPlainText(_ context.Context, event do
 
 	return fmt.Sprintf("Delivery of a %s notification recorded at %s was given up on after %d failed attempts.",
 		data.EventType, data.RecordedAt.Format(time.RFC3339), data.Failures), nil
+}
+
+// RenderPlainText names the instrument, the target and the day's range, with the target's note.
+func (r *PriceTargetRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PriceTargetData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding price target data: %w", err)
+	}
+
+	text := fmt.Sprintf("%s reached its target of %s on %s: low %s, high %s, close %s.",
+		data.Name, Money(data.Price, data.FX), data.Date.Format(time.DateOnly),
+		Money(data.Low, data.FX), Money(data.High, data.FX), Money(data.Close, data.FX))
+	if data.Note != "" {
+		text += " Note: " + data.Note
+	}
+
+	return text, nil
 }

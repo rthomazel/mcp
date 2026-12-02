@@ -14,6 +14,7 @@ type EventTypes struct {
 	NotificationFailed string
 	SnapshotIncomplete string
 	DataRunFailed      string
+	PriceTarget        string
 }
 
 // Events holds the event type names.
@@ -21,6 +22,7 @@ var Events = EventTypes{
 	NotificationFailed: "notification.failed",
 	SnapshotIncomplete: "notification.snapshot.incomplete",
 	DataRunFailed:      "notification.data.run-failed",
+	PriceTarget:        "notification.price.target",
 }
 
 // NotificationPrefix starts the type of every event that produces a notification.

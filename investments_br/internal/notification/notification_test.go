@@ -105,3 +105,17 @@ func TestNotificationFailedRenderer(t *testing.T) {
 	text := render(t, domain.Events.NotificationFailed, nil, `{"event_id":9,"event_type":"notification.price.target","recorded_at":"2026-12-02T09:00:00Z","failures":10}`)
 	require.Equal(t, "Delivery of a notification.price.target notification recorded at 2026-12-02T09:00:00Z was given up on after 10 failed attempts.", text)
 }
+
+func TestPriceTargetRenderer(t *testing.T) {
+	event := domain.Event{Data: []byte(`{"instrument_id":4,"name":"BOVA11","price":"125.5","date":"2026-12-01T00:00:00Z",` +
+		`"low":"124","high":"126","close":"125","note":"sell a third","fx":{"currency":"USD","rate":"5","date":"2026-11-30T00:00:00Z"}}`)}
+
+	text, err := (&PriceTargetRenderer{}).RenderPlainText(context.Background(), event)
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 reached its target of R$ 125,50 (US$ 25.10 at 5 on 2026-11-30) on 2026-12-01: "+
+		"low R$ 124,00 (US$ 24.80 at 5 on 2026-11-30), high R$ 126,00 (US$ 25.20 at 5 on 2026-11-30), "+
+		"close R$ 125,00 (US$ 25.00 at 5 on 2026-11-30). Note: sell a third", text)
+
+	_, err = (&PriceTargetRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}
