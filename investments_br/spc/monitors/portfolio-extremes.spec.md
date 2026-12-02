@@ -30,7 +30,7 @@ value, the earliest date winning a tie.
 
 Both run at the monitor time and judge the latest complete snapshot day. Portfolio drawdown records `portfolio.drawdown`
 for every level the drawdown is at or below, unless one exists for the level and crossing; portfolio all-time high records
-`portfolio.ath` for a new high not announced within the interval. Subjects, messages (amounts in reais and the display
+`portfolio.ath` for a new high not announced within the interval. Subjects, messages (amounts in BRL and the display
 currency) and configuration are as the US spec:
 
 ```yaml

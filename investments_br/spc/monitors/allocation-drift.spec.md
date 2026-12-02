@@ -42,7 +42,7 @@ announced, which makes a missing holding visible. A group member that matches no
 holding that is in two groups fails the run and is logged.
 
 Allocation moves with trades and accrual as well as with prices, and the message says so. It names the group, the side, the
-allocation against the bound, the start of the stay and each member holding with its allocation and gross value in reais and
+allocation against the bound, the start of the stay and each member holding with its allocation and gross value in BRL and
 the display currency.
 
 ### Configuration

@@ -39,9 +39,9 @@ The monitor runs at the monitor time and judges the window ending at the latest 
 - It records nothing otherwise, with fewer snapshots than the window needs, or when the marked value before the window was
   zero.
 
-The message names the window and its dates, the movement as a percent and in reais, the marked value before and after, how
+The message names the window and its dates, the movement as a percent and in BRL, the marked value before and after, how
 much of the change between the two was the market and how much was trades, and the largest contributors in each direction by
-instrument name and reais; every amount in reais and the display currency.
+instrument name and BRL; every amount in BRL and the display currency.
 
 ### Configuration
 

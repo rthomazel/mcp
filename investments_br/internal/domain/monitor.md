@@ -14,7 +14,7 @@ The read side the market monitors use, implemented by the Postgres store.
 
 ## PriceTargetData
 
-The payload of the price target event: the instrument id and name, the target price, the date, low, high and close of the day, the target's note and the display currency rate when there is one. Amounts are reais.
+The payload of the price target event: the instrument id and name, the target price, the date, low, high and close of the day, the target's note and the display currency rate when there is one. Amounts are BRL.
 
 # Functions
 

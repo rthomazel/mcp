@@ -16,7 +16,7 @@ operator when a marked instrument trades at a price they are waiting for, using 
 
 ## Concepts
 
-**Target.** An instrument id and a price in reais.
+**Target.** An instrument id and a price in BRL.
 
 **Reached.** A target is reached on a price date when the price lies within the day's range from low to high, so a touch
 within the day is caught without a tolerance. The unadjusted prices are used, since a target is a price on a quote. A fund
@@ -36,7 +36,7 @@ Each target is announced once however long the price stays within the range, and
 deleted the handled event, with no state of the monitor's own. A target added while the price is already within range is
 announced at the next run; removing its event announces it again.
 
-The message names the instrument, the target, the date, the day's low, high and close, in reais and the display currency,
+The message names the instrument, the target, the date, the day's low, high and close, in BRL and the display currency,
 and the target's note when it has one.
 
 ### Configuration
