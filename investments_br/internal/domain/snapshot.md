@@ -6,7 +6,7 @@ DataTypeSnapshots = "snapshots", the data type of the updates log rows of the sn
 
 ## Snapshot
 
-1. Date Date, a business day
+1. BusinessDay Date
 2. InstrumentID int
 3. Method string, the valuation method the holding had that day
 4. Units Decimal, empty for holdings not valued by units
@@ -36,13 +36,13 @@ The persistence interface of the snapshots, implemented by internal/storage/post
 
 ## SnapshotOf(valuation Valuation) Snapshot
 
-Copy the valuation into a snapshot; a value date the valuation does not have is the valuation's date.
+Copy the valuation into a snapshot; a value date the valuation does not have is the valuation's date, which is the business day.
 
 ## Snapshot.Validate() error
 
 1. The instrument id is 1 or more.
-2. The date is set and is a business day.
-3. The value date is not after the date.
+2. The business day is set and is a business day of the calendar.
+3. The value date is not after the business day.
 
 #### Errors
 

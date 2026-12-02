@@ -4,10 +4,10 @@ reasonSeparator = newline, which joins the reasons of an incomplete snapshot in 
 
 # Functions
 
-## Store.SaveSnapshots(ctx, date Date, valuations []Valuation) (int, error)
+## Store.SaveSnapshots(ctx, businessDay Date, valuations []Valuation) (int, error)
 
-1. Check every valuation is of the date and turn it into a snapshot; validate each (a business day, a holding, a value date not after the date); stop at the first invalid one, storing nothing.
-2. In one transaction, insert each snapshot; for a holding and date already stored, replace the row only when a column differs.
+1. Check every valuation is of the business day and turn it into a snapshot; validate each (a business day, a holding, a value date not after it); stop at the first invalid one, storing nothing.
+2. In one transaction, insert each snapshot; for a holding and business day already stored, replace the row only when a column differs.
 3. Return how many rows were inserted or changed.
 
 #### Errors

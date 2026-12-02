@@ -25,16 +25,16 @@ func TestDefaultTaxRules(t *testing.T) {
 
 func TestParseTaxRulesRejects(t *testing.T) {
 	for name, text := range map[string]string{
-		"not json":       `nope`,
-		"unknown field":  `{"A":{"kind":"exempt","tax":1}}`,
-		"unknown kind":   `{"A":{"kind":"flat"}}`,
-		"no bands":       `{"A":{"kind":"bands"}}`,
-		"limit on last":  `{"A":{"kind":"bands","bands":[{"max_days":10,"rate":"1"}]}}`,
-		"no limit early": `{"A":{"kind":"bands","bands":[{"rate":"1"},{"rate":"2"}]}}`,
-		"descending":     `{"A":{"kind":"bands","bands":[{"max_days":20,"rate":"1"},{"max_days":10,"rate":"2"},{"rate":"3"}]}}`,
-		"rate over 100":  `{"A":{"kind":"bands","bands":[{"rate":"101"}]}}`,
-		"rate negative":  `{"A":{"kind":"bands","bands":[{"rate":"-1"}]}}`,
-		"rate text":      `{"A":{"kind":"bands","bands":[{"rate":"x"}]}}`,
+		"not yaml":       "a: [",
+		"unknown field":  "A: {kind: exempt, tax: 1}",
+		"unknown kind":   "A: {kind: flat}",
+		"no bands":       "A: {kind: bands}",
+		"limit on last":  "A: {kind: bands, bands: [{max_days: 10, rate: 1}]}",
+		"no limit early": "A: {kind: bands, bands: [{rate: 1}, {rate: 2}]}",
+		"descending":     "A: {kind: bands, bands: [{max_days: 20, rate: 1}, {max_days: 10, rate: 2}, {rate: 3}]}",
+		"rate over 100":  "A: {kind: bands, bands: [{rate: 101}]}",
+		"rate negative":  "A: {kind: bands, bands: [{rate: -1}]}",
+		"rate text":      "A: {kind: bands, bands: [{rate: x}]}",
 	} {
 		t.Run(name, func(t *testing.T) {
 			_, err := ParseTaxRules(strings.NewReader(text))
@@ -42,7 +42,10 @@ func TestParseTaxRulesRejects(t *testing.T) {
 		})
 	}
 
-	rules, err := ParseTaxRules(strings.NewReader(`{"mine":{"kind":"withheld"}}`))
+	_, err := ParseTaxRules(strings.NewReader(""))
+	require.ErrorIs(t, err, ErrInvalidInput, "no rules at all")
+
+	rules, err := ParseTaxRules(strings.NewReader("mine: {kind: withheld}"))
 	require.NoError(t, err)
 
 	rule, ok := rules.Rule("MINE")

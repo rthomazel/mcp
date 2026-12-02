@@ -39,7 +39,7 @@ func TestSaveAndListSnapshots(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, got, 2)
 
-	require.True(t, got[0].Date.Equal(day("2026-03-20")))
+	require.True(t, got[0].BusinessDay.Equal(day("2026-03-20")))
 	require.Equal(t, []string{"the price is 18 days old"}, got[0].Incomplete)
 	require.True(t, got[0].CarriedForward)
 

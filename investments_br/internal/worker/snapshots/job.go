@@ -93,9 +93,9 @@ func (j *Job) today() decimal.Date {
 func businessDays(from, to decimal.Date) []decimal.Date {
 	var days []decimal.Date
 
-	for day := from; !day.After(to); day = day.AddDate(0, 0, 1) {
-		if domain.IsBusinessDay(day) {
-			days = append(days, day)
+	for date := from; !date.After(to); date = date.AddDate(0, 0, 1) {
+		if domain.IsBusinessDay(date) {
+			days = append(days, date)
 		}
 	}
 
@@ -110,19 +110,19 @@ func (j *Job) save(ctx context.Context, from, to decimal.Date, reason string) er
 	}
 
 	var (
-		incomplete int
-		firstDay   decimal.Date
+		incomplete       int
+		firstBusinessDay decimal.Date
 	)
 
-	for _, day := range businessDays(from, to) {
-		valuations, err := j.valuations.GetValuations(ctx, day, domain.ValuationFilter{})
+	for _, businessDay := range businessDays(from, to) {
+		valuations, err := j.valuations.GetValuations(ctx, businessDay, domain.ValuationFilter{})
 		if err != nil {
-			return j.fail(ctx, update, fmt.Errorf("valuing %s: %w", day.Format(time.DateOnly), err))
+			return j.fail(ctx, update, fmt.Errorf("valuing %s: %w", businessDay.Format(time.DateOnly), err))
 		}
 
-		changed, err := j.snapshots.SaveSnapshots(ctx, day, valuations)
+		changed, err := j.snapshots.SaveSnapshots(ctx, businessDay, valuations)
 		if err != nil {
-			return j.fail(ctx, update, fmt.Errorf("saving %s: %w", day.Format(time.DateOnly), err))
+			return j.fail(ctx, update, fmt.Errorf("saving %s: %w", businessDay.Format(time.DateOnly), err))
 		}
 
 		update.RecordsUpdated += changed
@@ -133,7 +133,7 @@ func (j *Job) save(ctx context.Context, from, to decimal.Date, reason string) er
 			}
 
 			if incomplete == 0 {
-				firstDay = day
+				firstBusinessDay = businessDay
 			}
 
 			incomplete++
@@ -142,8 +142,8 @@ func (j *Job) save(ctx context.Context, from, to decimal.Date, reason string) er
 
 	if incomplete > 0 {
 		update.Status = updatelog.StatusIncomplete
-		update.ErrorMessage = fmt.Sprintf("%d snapshots could not be trusted, first on %s", incomplete, firstDay.Format(time.DateOnly))
-		slog.WarnContext(ctx, "snapshots are incomplete", "count", incomplete, "first", firstDay.Format(time.DateOnly))
+		update.ErrorMessage = fmt.Sprintf("%d snapshots could not be trusted, first on %s", incomplete, firstBusinessDay.Format(time.DateOnly))
+		slog.WarnContext(ctx, "snapshots are incomplete", "count", incomplete, "first", firstBusinessDay.Format(time.DateOnly))
 	}
 
 	slog.InfoContext(ctx, "snapshots saved", "reason", reason, "records", update.RecordsUpdated, "status", update.Status)

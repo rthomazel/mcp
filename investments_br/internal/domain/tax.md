@@ -2,9 +2,9 @@
 
 TaxKindExempt = "exempt", TaxKindBands = "bands", TaxKindWithheld = "withheld", the kinds of tax rule.
 
-The transaction tax percent by days held, 1 to 29: 96, 93, 90, 86, 83, 80, 76, 73, 70, 66, 63, 60, 56, 53, 50, 46, 43, 40, 36, 33, 30, 26, 23, 20, 16, 13, 10, 6, 3. From the thirtieth day it is zero.
+iofPercent, the transaction tax (IOF) percent by days held, 1 to 29: 96, 93, 90, 86, 83, 80, 76, 73, 70, 66, 63, 60, 56, 53, 50, 46, 43, 40, 36, 33, 30, 26, 23, 20, 16, 13, 10, 6, 3. From the thirtieth day it is zero.
 
-The default rules are the JSON file taxrules.json, embedded in the binary.
+The default rules are the YAML file taxrules.yml, embedded in the binary.
 
 # Types
 
@@ -58,7 +58,7 @@ Parse the embedded rules. Panics if they do not parse, which a test prevents.
 
 ## ParseTaxRules(reader) (TaxRules, error)
 
-1. Decode the JSON object of categories, refusing unknown fields.
+1. Decode the YAML mapping of categories, refusing unknown fields; an empty file is an error.
 2. Upper-case each category.
 3. Check each rule: the kind is exempt, bands or withheld; a bands rule has bands, only the last of which has no day limit, the limits strictly ascending and every rate a number from 0 to 100.
 

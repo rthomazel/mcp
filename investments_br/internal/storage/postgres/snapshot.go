@@ -53,14 +53,14 @@ SELECT min(o.effective_date) FROM lots l JOIN transactions o ON o.id = l.opening
 )
 
 // SaveSnapshots stores the valuations of a business day as snapshots, replacing the rows of the same holding and
-// date that differ, and returns how many rows were inserted or changed.
-func (s *Store) SaveSnapshots(ctx context.Context, date decimal.Date, valuations []domain.Valuation) (int, error) {
+// business day that differ, and returns how many rows were inserted or changed.
+func (s *Store) SaveSnapshots(ctx context.Context, businessDay decimal.Date, valuations []domain.Valuation) (int, error) {
 	snapshots := make([]domain.Snapshot, len(valuations))
 
 	for index, valuation := range valuations {
-		if !valuation.Date.Equal(date) {
+		if !valuation.Date.Equal(businessDay) {
 			return 0, fmt.Errorf("%w: a valuation of %s is not of %s", domain.ErrInvalidInput,
-				valuation.Date.Format(time.DateOnly), date.Format(time.DateOnly))
+				valuation.Date.Format(time.DateOnly), businessDay.Format(time.DateOnly))
 		}
 
 		snapshots[index] = domain.SnapshotOf(valuation)
@@ -73,7 +73,7 @@ func (s *Store) SaveSnapshots(ctx context.Context, date decimal.Date, valuations
 
 	err := pgdb.WithTx(ctx, s.db, func(tx *sqlx.Tx) error {
 		for _, snapshot := range snapshots {
-			result, err := tx.ExecContext(ctx, upsertSnapshotSQL, snapshot.Date, snapshot.InstrumentID, snapshot.Method,
+			result, err := tx.ExecContext(ctx, upsertSnapshotSQL, snapshot.BusinessDay, snapshot.InstrumentID, snapshot.Method,
 				snapshot.Units, snapshot.GrossValue, snapshot.EstimatedTax, snapshot.NetValue, snapshot.NetWithheld,
 				snapshot.MarketValue, snapshot.ValueDate, snapshot.CarriedForward, strings.Join(snapshot.Incomplete, reasonSeparator))
 			if err != nil {
@@ -118,7 +118,7 @@ func (s *Store) ListSnapshots(ctx context.Context, filter domain.SnapshotFilter)
 			incomplete string
 		)
 
-		if err := rows.Scan(&snapshot.Date, &snapshot.InstrumentID, &snapshot.Method, &snapshot.Units, &snapshot.GrossValue,
+		if err := rows.Scan(&snapshot.BusinessDay, &snapshot.InstrumentID, &snapshot.Method, &snapshot.Units, &snapshot.GrossValue,
 			&snapshot.EstimatedTax, &snapshot.NetValue, &snapshot.NetWithheld, &snapshot.MarketValue, &snapshot.ValueDate,
 			&snapshot.CarriedForward, &incomplete); err != nil {
 			return nil, fmt.Errorf("scanning snapshot: %w", err)

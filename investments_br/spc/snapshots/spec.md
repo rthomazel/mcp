@@ -32,8 +32,8 @@ snapshot is never silently wrong. A holding with no source value at all has a ro
 
 ### Storing
 
-Saving the snapshots of a date is idempotent: a row for a holding and date already stored is replaced only when a
-column differs, and the count returned is what changed. The date must be a business day. Snapshots are listed newest
+Saving the snapshots of a business day is idempotent: a row for a holding and business day already stored is replaced
+only when a column differs, and the count returned is what changed. A date that is not a business day is refused. Snapshots are listed newest
 first by holding and range, with a limit that defaults to 100 and is capped at 500.
 
 ### Ingestion
@@ -57,7 +57,7 @@ for a holding with no source value.
 
 ## Errors
 
-- Invalid input, wrapping the reason, for a date that is not a business day, a reversed range or a negative limit.
+- Invalid input, wrapping the reason, for a snapshot date that is not a business day, a reversed range or a negative limit.
 
 ## Non-goals
 

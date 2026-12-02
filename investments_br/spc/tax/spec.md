@@ -44,7 +44,7 @@ income tax of the lot.
 
 ### Default rules
 
-Held in `rules.json` and replaceable with the file named by `TAX_RULES_FILE`. Keys are the tax categories of the
+Held in `taxrules.yml` and replaceable with the file named by `TAX_RULES_FILE`. Keys are the tax categories of the
 instruments, upper case. The defaults, from the portfolio spec:
 
 | Category | Rule |
@@ -81,7 +81,7 @@ missing as above.
 
 ## Errors
 
-- Invalid input, wrapping the reason, for a rules file that does not parse, has an unknown kind, bands out of order, a
+- Invalid input, wrapping the reason, for a rules file (YAML) that does not parse, has an unknown kind, bands out of order, a
   last band with a limit or a rate outside 0 to 100.
 
 ## Non-goals

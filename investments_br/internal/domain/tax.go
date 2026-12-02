@@ -3,10 +3,11 @@ package domain
 import (
 	"bytes"
 	_ "embed" // the default rules ship in the binary
-	"encoding/json"
 	"fmt"
 	"io"
 	"strings"
+
+	"go.yaml.in/yaml/v3"
 
 	"github.com/rthomazel/mcp/pkg/decimal"
 )
@@ -24,24 +25,24 @@ var iofPercent = [...]string{
 	"46", "43", "40", "36", "33", "30", "26", "23", "20", "16", "13", "10", "6", "3",
 }
 
-//go:embed taxrules.json
+//go:embed taxrules.yml
 var defaultTaxRules []byte
 
 // TaxBand is a rate in percent up to a number of days held; the last band has no limit.
 type TaxBand struct {
-	MaxDays *int            `json:"max_days"`
-	Rate    decimal.Decimal `json:"rate"`
+	MaxDays *int            `yaml:"max_days"`
+	Rate    decimal.Decimal `yaml:"rate"`
 }
 
 // TaxRule is what a tax category names.
 type TaxRule struct {
-	Kind string `json:"kind"`
+	Kind string `yaml:"kind"`
 	// IOF charges the transaction tax on the gain of the first thirty days.
-	IOF bool `json:"iof"`
+	IOF bool `yaml:"iof"`
 	// Credit counts the value withheld by come-cotas as income tax already paid.
-	Credit bool      `json:"credit"`
-	Bands  []TaxBand `json:"bands"`
-	Note   string    `json:"note"`
+	Credit bool      `yaml:"credit"`
+	Bands  []TaxBand `yaml:"bands"`
+	Note   string    `yaml:"note"`
 }
 
 // TaxRules are the rules by tax category, upper case.
@@ -81,11 +82,11 @@ func DefaultTaxRules() TaxRules {
 	return rules
 }
 
-// ParseTaxRules reads rules from JSON and checks them: a known kind, bands for a bands rule in ascending order of
+// ParseTaxRules reads rules from YAML and checks them: a known kind, bands for a bands rule in ascending order of
 // days with only the last unlimited, and rates from 0 to 100.
 func ParseTaxRules(reader io.Reader) (TaxRules, error) {
-	decoder := json.NewDecoder(reader)
-	decoder.DisallowUnknownFields()
+	decoder := yaml.NewDecoder(reader)
+	decoder.KnownFields(true)
 
 	var raw map[string]TaxRule
 	if err := decoder.Decode(&raw); err != nil {
