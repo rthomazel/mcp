@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.2.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.2.0) feat: past come-cotas as a tax credit
+
+### feat
+
+- **(tax)** a TAX entry that names a lot of a marked fund whose tax rule credits come-cotas now counts as come-cotas already withheld from that lot: its amount is added to the lot's credit and taken off the income tax, with no units cut and no cost moved, so the gross value is unchanged. It lets the estimated tax match the app when the units of earlier come-cotas are not on record; a come-cotas that is on record is still a QUOTA_CUT. The `add_transaction` description says so.
+
 ## [0.1.1](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.1.1) fix: skip zero quotas from CVM
 
 ### fix
