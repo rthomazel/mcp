@@ -34,6 +34,8 @@ type monitorStore struct {
 	held       []int
 	movement   *domain.MarketMovement
 	drift      *domain.AllocationDrift
+	perf       *domain.Performance
+	perfErr    error
 	asked      struct {
 		window, lookback duration.Duration
 	}
@@ -53,6 +55,10 @@ func (s *monitorStore) GetMarketMovement(context.Context, duration.Duration, dec
 
 func (s *monitorStore) GetAllocationDrift(context.Context, []domain.AllocationGroup) (*domain.AllocationDrift, error) {
 	return s.drift, nil
+}
+
+func (s *monitorStore) GetPerformance(context.Context, int, domain.Benchmark, duration.Duration, decimal.Decimal) (*domain.Performance, error) {
+	return s.perf, s.perfErr
 }
 
 func (s *monitorStore) ListHeldInstrumentIDs(context.Context) ([]int, error) { return s.held, nil }

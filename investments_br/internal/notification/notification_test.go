@@ -187,3 +187,22 @@ func TestAllocationDriftRenderer(t *testing.T) {
 	_, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
 }
+
+func TestInstrumentPerformanceRenderer(t *testing.T) {
+	event := func(direction string) domain.Event {
+		return domain.Event{Data: []byte(`{"instrument_id":4,"name":"BOVA11","benchmark":"CDI","date":"2026-12-01T00:00:00Z","direction":"` + direction + `",` +
+			`"window":"30d","start_date":"2026-11-02T00:00:00Z","return":"5","benchmark_return":"1","spread":"4","threshold":"2","close":"125"}`)}
+	}
+
+	text, err := (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("up"))
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 outperformed CDI over 30d, from 2026-11-02 to 2026-12-01: +5.0% against +1.0%, a spread of 4 points "+
+		"against a threshold of 2. Price return, without payouts. Price: R$ 125,00.", text)
+
+	text, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("down"))
+	require.NoError(t, err)
+	require.Contains(t, text, "BOVA11 underperformed CDI")
+
+	_, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}

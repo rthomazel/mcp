@@ -20,6 +20,7 @@ type EventTypes struct {
 	InstrumentATH      string
 	PortfolioMovement  string
 	AllocationDrift    string
+	InstrumentPerf     string
 }
 
 // Events holds the event type names.
@@ -33,6 +34,7 @@ var Events = EventTypes{
 	InstrumentATH:      "notification.instrument.ath",
 	PortfolioMovement:  "notification.portfolio.movement",
 	AllocationDrift:    "notification.allocation.drift",
+	InstrumentPerf:     "notification.instrument.performance",
 }
 
 // NotificationPrefix starts the type of every event that produces a notification.

@@ -149,6 +149,11 @@ type MonitorStore interface {
 	// GetAllocationDrift judges every group against its band on the latest date of the asset series, or returns nil
 	// when there is no such date or the assets are worth zero. A holding in two groups is ErrInvalidInput.
 	GetAllocationDrift(ctx context.Context, groups []AllocationGroup) (*AllocationDrift, error)
+	// GetPerformance returns the instrument's return over window on its latest price date against the benchmark's, or
+	// nil when the instrument or a benchmark instrument has no price on or before the window start. Returns
+	// ErrMissingRates when an index lacks a figure the window needs, ErrInstrumentNotFound for a benchmark instrument
+	// that is not registered and ErrInvalidInput for a threshold that is not positive.
+	GetPerformance(ctx context.Context, instrumentID int, benchmark Benchmark, window duration.Duration, threshold decimal.Decimal) (*Performance, error)
 	// ListHeldInstrumentIDs returns the marked instruments with a price series that are held on the latest snapshot date.
 	ListHeldInstrumentIDs(ctx context.Context) ([]int, error)
 }
@@ -238,4 +243,21 @@ type AllocationDriftData struct {
 	MaxPercent        *decimal.Decimal   `json:"max_percent,omitempty"`
 	Members           []MemberAllocation `json:"members"`
 	FX                *FXRate            `json:"fx,omitempty"`
+}
+
+// InstrumentPerformanceData is the payload of Events.InstrumentPerf. Returns are price returns on unadjusted prices.
+type InstrumentPerformanceData struct {
+	InstrumentID    int             `json:"instrument_id"`
+	Name            string          `json:"name"`
+	Benchmark       string          `json:"benchmark"` // the index, or the name of the benchmark instrument
+	Date            decimal.Date    `json:"date"`
+	Direction       string          `json:"direction"`
+	Window          string          `json:"window"`
+	StartDate       decimal.Date    `json:"start_date"`
+	Return          decimal.Decimal `json:"return"`
+	BenchmarkReturn decimal.Decimal `json:"benchmark_return"`
+	Spread          decimal.Decimal `json:"spread"`
+	Threshold       decimal.Decimal `json:"threshold"`
+	Close           decimal.Decimal `json:"close"`
+	FX              *FXRate         `json:"fx,omitempty"`
 }

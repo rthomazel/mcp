@@ -95,3 +95,11 @@ Name the group, the side, the allocation against the bound that was crossed, the
 #### Errors
 
 - Return the wrapped error for data that does not decode.
+
+## InstrumentPerformanceRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Say the instrument outperformed or underperformed the benchmark over the window with its dates, both returns, the spread in points against the threshold, that the returns are price returns without payouts, and the latest price with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.

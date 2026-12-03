@@ -41,6 +41,9 @@ type PortfolioMovementRenderer struct{}
 // AllocationDriftRenderer describes a group of holdings outside its allocation band.
 type AllocationDriftRenderer struct{}
 
+// InstrumentPerformanceRenderer describes an instrument that under- or outperformed its benchmark.
+type InstrumentPerformanceRenderer struct{}
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -55,6 +58,7 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.InstrumentATH:      {DefaultFormat: &InstrumentATHRenderer{}},
 		domain.Events.PortfolioMovement:  {DefaultFormat: &PortfolioMovementRenderer{}},
 		domain.Events.AllocationDrift:    {DefaultFormat: &AllocationDriftRenderer{}},
+		domain.Events.InstrumentPerf:     {DefaultFormat: &InstrumentPerformanceRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -259,4 +263,23 @@ func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domai
 	}
 
 	return text.String(), nil
+}
+
+// RenderPlainText names the instrument and benchmark, the window with its dates, both returns, the spread against the
+// threshold, and the latest price. The returns are price returns: they leave out what the instrument paid out.
+func (r *InstrumentPerformanceRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.InstrumentPerformanceData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding instrument performance data: %w", err)
+	}
+
+	word := "outperformed"
+	if data.Direction == "down" {
+		word = "underperformed"
+	}
+
+	return fmt.Sprintf("%s %s %s over %s, from %s to %s: %s against %s, a spread of %s points against a threshold of %s. "+
+		"Price return, without payouts. Price: %s.",
+		data.Name, word, data.Benchmark, data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
+		Percent(data.Return), Percent(data.BenchmarkReturn), data.Spread, data.Threshold, Money(data.Close, data.FX)), nil
 }

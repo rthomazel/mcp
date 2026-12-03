@@ -2,6 +2,7 @@ package postgres
 
 import (
 	"context"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -291,4 +292,80 @@ VALUES ('2026-11-05', $1, 'MARKED', 1, NULL, '2026-11-05')`, listed.ID)
 	got, err = store.GetAllocationDrift(ctx, groups)
 	require.NoError(t, err)
 	require.True(t, got.Date.Equal(day("2026-11-04")), "the incomplete day is skipped")
+}
+
+func TestGetPerformance(t *testing.T) {
+	ctx := context.Background()
+	store := newTestStore(t)
+	asset := etf(t, store)
+	other := fund(t, store, "FUND_EQUITY", domain.TaxBasisAssumed)
+
+	seedRates(t, store, "CDI", "0.05", "2026-01-01", "2026-03-31")
+
+	none, err := store.GetPerformance(ctx, asset.ID, domain.Benchmark{Index: "CDI"}, duration.Duration{Days: 28}, "2")
+	require.NoError(t, err)
+	require.Nil(t, none, "no price stored")
+
+	_, err = store.UpsertPrices(ctx, []domain.Price{
+		{InstrumentID: asset.ID, Date: day("2026-01-28"), Price: "100"},
+		{InstrumentID: asset.ID, Date: day("2026-01-30"), Price: "100"},
+		{InstrumentID: asset.ID, Date: day("2026-03-02"), Price: "105"},
+		{InstrumentID: other.ID, Date: day("2026-01-29"), Price: "200"},
+		{InstrumentID: other.ID, Date: day("2026-03-02"), Price: "204"},
+	})
+	require.NoError(t, err)
+
+	t.Run("against an index", func(t *testing.T) {
+		got, err := store.GetPerformance(ctx, asset.ID, domain.Benchmark{Index: "CDI"}, duration.Duration{Days: 30}, "2")
+		require.NoError(t, err)
+		require.NotNil(t, got)
+		require.True(t, got.Date.Equal(day("2026-03-02")))
+		require.True(t, got.StartDate.Equal(day("2026-01-30")), "the last price on or before the window start")
+		require.EqualValues(t, "5", got.Return)
+		require.EqualValues(t, "105", got.Close)
+
+		// about 0.05% a day over the business days of the window
+		bench := mustFloat(t, got.BenchmarkReturn)
+		require.InDelta(t, 1.0, bench, 0.3)
+		require.InDelta(t, 5-bench, mustFloat(t, got.Spread), 0.000001)
+		require.True(t, got.AtLeastUp, "the spread is above 2 points")
+		require.False(t, got.AtLeastDown)
+	})
+
+	t.Run("against another instrument over the same dates", func(t *testing.T) {
+		got, err := store.GetPerformance(ctx, asset.ID, domain.Benchmark{InstrumentID: other.ID}, duration.Duration{Days: 30}, "2")
+		require.NoError(t, err)
+		require.EqualValues(t, "2", got.BenchmarkReturn, "200 to 204, its prices on or before the same dates")
+		require.EqualValues(t, "3", got.Spread)
+		require.True(t, got.AtLeastUp)
+
+		below, err := store.GetPerformance(ctx, other.ID, domain.Benchmark{InstrumentID: asset.ID}, duration.Duration{Days: 30}, "2")
+		require.NoError(t, err)
+		require.EqualValues(t, "-3", below.Spread)
+		require.True(t, below.AtLeastDown)
+	})
+
+	t.Run("not judged", func(t *testing.T) {
+		got, err := store.GetPerformance(ctx, asset.ID, domain.Benchmark{Index: "CDI"}, duration.Duration{Days: 365}, "2")
+		require.NoError(t, err)
+		require.Nil(t, got, "no price on or before the window start")
+
+		_, err = store.GetPerformance(ctx, asset.ID, domain.Benchmark{Index: "IPCA"}, duration.Duration{Days: 30}, "2")
+		require.ErrorIs(t, err, domain.ErrMissingRates, "no IPCA figures")
+
+		_, err = store.GetPerformance(ctx, asset.ID, domain.Benchmark{InstrumentID: 999}, duration.Duration{Days: 30}, "2")
+		require.ErrorIs(t, err, domain.ErrInstrumentNotFound)
+
+		_, err = store.GetPerformance(ctx, asset.ID, domain.Benchmark{Index: "CDI"}, duration.Duration{Days: 30}, "0")
+		require.ErrorIs(t, err, domain.ErrInvalidInput)
+	})
+}
+
+func mustFloat(t *testing.T, value decimal.Decimal) float64 {
+	t.Helper()
+
+	number, err := strconv.ParseFloat(string(value), 64)
+	require.NoError(t, err)
+
+	return number
 }

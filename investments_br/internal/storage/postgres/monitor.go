@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
@@ -369,4 +370,115 @@ func (s *Store) addContributors(ctx context.Context, start decimal.Date, movemen
 	}
 
 	return nil
+}
+
+// priceOnOrBeforeSQL takes $1 the instrument id and $2 the date: the instrument's last price on or before it.
+const priceOnOrBeforeSQL = `SELECT date, trim_scale(price)::text FROM prices WHERE instrument_id = $1 AND date <= $2::date ORDER BY date DESC LIMIT 1`
+
+// priceAt is an instrument's last price on or before a date, with its date; ok is false when there is none.
+func (s *Store) priceAt(ctx context.Context, instrumentID int, date decimal.Date) (decimal.Date, decimal.Decimal, bool, error) {
+	var (
+		found decimal.Date
+		price decimal.Decimal
+	)
+
+	err := s.db.QueryRowxContext(ctx, priceOnOrBeforeSQL, instrumentID, date).Scan(&found, &price)
+	if errors.Is(err, sql.ErrNoRows) {
+		return found, price, false, nil
+	}
+
+	if err != nil {
+		return found, price, false, fmt.Errorf("reading price of instrument %d: %w", instrumentID, err)
+	}
+
+	return found, price, true, nil
+}
+
+// GetPerformance returns the instrument's price return over window against its benchmark's over the same dates.
+func (s *Store) GetPerformance(ctx context.Context, instrumentID int, benchmark domain.Benchmark, window duration.Duration,
+	threshold decimal.Decimal,
+) (*domain.Performance, error) {
+	if threshold.Sign() <= 0 {
+		return nil, fmt.Errorf("%w: the threshold %q must be positive", domain.ErrInvalidInput, threshold)
+	}
+
+	latest, closePrice, ok, err := s.priceAt(ctx, instrumentID, time.Date(9999, 12, 31, 0, 0, 0, 0, time.UTC))
+	if err != nil || !ok {
+		return nil, err
+	}
+
+	start, startPrice, ok, err := s.priceAt(ctx, instrumentID, window.Before(latest))
+	if err != nil || !ok {
+		return nil, err
+	}
+
+	own, err := domain.PercentChange(startPrice, closePrice)
+	if err != nil {
+		return nil, fmt.Errorf("working out the return of instrument %d: %w", instrumentID, err)
+	}
+
+	other, ok, err := s.benchmarkReturn(ctx, benchmark, start, latest)
+	if err != nil || !ok {
+		return nil, err
+	}
+
+	performance, err := domain.NewPerformance(own, other, threshold)
+	if err != nil {
+		return nil, fmt.Errorf("working out the spread of instrument %d: %w", instrumentID, err)
+	}
+
+	performance.Date, performance.StartDate, performance.Close = latest, start, closePrice
+
+	return &performance, nil
+}
+
+// benchmarkReturn is the benchmark's return in percent from the start date to the end date; ok is false when a
+// benchmark instrument has no price on or before the start.
+func (s *Store) benchmarkReturn(ctx context.Context, benchmark domain.Benchmark, start, end decimal.Date) (decimal.Decimal, bool, error) {
+	if benchmark.Index == "" {
+		var exists bool
+		if err := s.db.GetContext(ctx, &exists, `SELECT EXISTS (SELECT 1 FROM instruments WHERE id = $1)`, benchmark.InstrumentID); err != nil {
+			return "", false, fmt.Errorf("checking instrument %d: %w", benchmark.InstrumentID, err)
+		}
+
+		if !exists {
+			return "", false, fmt.Errorf("%w: id %d", domain.ErrInstrumentNotFound, benchmark.InstrumentID)
+		}
+
+		_, from, okFrom, err := s.priceAt(ctx, benchmark.InstrumentID, start)
+		if err != nil || !okFrom {
+			return "", false, err
+		}
+
+		_, to, okTo, err := s.priceAt(ctx, benchmark.InstrumentID, end)
+		if err != nil || !okTo {
+			return "", false, err
+		}
+
+		change, err := domain.PercentChange(from, to)
+
+		return change, err == nil, err
+	}
+
+	if err := s.EnsureCalendar(ctx, start, end); err != nil {
+		return "", false, err
+	}
+
+	curve, err := s.loadCurve(ctx, benchmark.Index, "100", start, end)
+	if err != nil {
+		return "", false, err
+	}
+
+	growth, gaps, err := curve.Growth("0", start, end)
+	if err != nil {
+		return "", false, fmt.Errorf("working out the growth of %s: %w", benchmark.Index, err)
+	}
+
+	if gaps > 0 {
+		return "", false, fmt.Errorf("%w: %d missing for %s", domain.ErrMissingRates, gaps, benchmark.Index)
+	}
+
+	change, err := domain.GrowthPercent(growth)
+
+	return change, err == nil, err
 }

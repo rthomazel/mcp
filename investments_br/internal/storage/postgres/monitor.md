@@ -72,3 +72,29 @@ List the marked instruments that have a price and a snapshot row on the latest s
 - **2-5.** return the wrapped database error.
 
 A holding with no units or no gross value on a day has no movement that day; a carried-forward price moves nothing.
+
+## Store.GetPerformance(ctx Context, instrumentID int, benchmark Benchmark, window Duration, threshold Decimal) (\*Performance, error)
+
+1. Refuse a threshold that is not positive.
+2. Take the instrument's latest price and its last price on or before the window start, counted back from the latest date; with either missing, return nil.
+3. Work out its return with PercentChange.
+4. Work out the benchmark's return over the same dates: for an instrument, its last prices on or before the start date and the latest date, nil when it has none; for an index, the growth of the curve over the business days of the window, with the calendar ensured, as the valuation works it out.
+5. Compare the spread with the threshold with NewPerformance.
+
+#### Errors
+
+- **1.** return ErrInvalidInput.
+- **4.** return ErrInstrumentNotFound for a benchmark instrument that is not registered, and ErrMissingRates, with how many figures, when the index lacks any the window needs.
+- **2-5.** return the wrapped error for any other failure.
+
+## Store.benchmarkReturn(ctx Context, benchmark Benchmark, start Date, end Date) (Decimal, bool, error)
+
+The benchmark's percent change from the start date to the end date, and whether it could be worked out.
+
+## Store.priceAt(ctx Context, instrumentID int, date Date) (Date, Decimal, bool, error)
+
+The instrument's last price on or before the date, with its date.
+
+## Store.loadCurve(ctx Context, index string, percent Decimal, from Date, to Date) (Curve, error)
+
+Read the business days from the first date to the last and the rates of the index they need; shared by the valuation of accrual holdings.

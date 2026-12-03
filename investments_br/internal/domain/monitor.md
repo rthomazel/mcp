@@ -116,3 +116,17 @@ Judge every group against its band on the latest date of the asset series, or re
 ## IsClass(name string) bool
 
 Whether name is an instrument class (in domain/instrument).
+
+## InstrumentPerformanceData
+
+The payload of the instrument performance event: the instrument id and name, the benchmark (the index, or the name of the benchmark instrument), the date, direction, window and start date, the two returns, the spread, the threshold, the close and the display currency rate when there is one. Returns are price returns on unadjusted prices.
+
+## MonitorStore.GetPerformance(ctx Context, instrumentID int, benchmark Benchmark, window Duration, threshold Decimal) (\*Performance, error)
+
+Return the instrument's return over the window on its latest price date against the benchmark's over the same dates, or nil when the instrument or a benchmark instrument has no price on or before the window start.
+
+#### Errors
+
+- Return ErrMissingRates when an index lacks a figure the window needs.
+- Return ErrInstrumentNotFound for a benchmark instrument that is not registered.
+- Return ErrInvalidInput for a threshold that is not positive.

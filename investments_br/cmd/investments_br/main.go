@@ -100,6 +100,7 @@ func run() error {
 		monitor.NewInstrumentATH(store, store, store.Events(), fxSource),
 		monitor.NewPortfolioMovement(store, store.Events(), fxSource),
 		monitor.NewAllocationDrift(store, store.Events(), fxSource),
+		monitor.NewInstrumentPerformance(store, store, store.Events(), fxSource),
 	}
 	monitorsConfig := monitor.NewConfigLoader(cfg.MonitorsConfigFile, monitorList)
 
