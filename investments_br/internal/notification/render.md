@@ -103,3 +103,27 @@ Say the instrument outperformed or underperformed the benchmark over the window 
 #### Errors
 
 - Return the wrapped error for data that does not decode.
+
+## HoldingMaturityRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Say the instrument matures on its date, today, tomorrow, in some days, or some days ago while still held, with the gross value and the estimated net value when worked out, with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## HoldingCouponDueRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Say the instrument had a coupon due on its date, how many days ago, with the expected coupon when there is one with Money, and say to record it with add_transaction.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## ReportStaleRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Say the latest report of the instrument is some days old with its value and date, and to update it with record_value; for none, say the instrument has no report and how long ago it was opened.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.

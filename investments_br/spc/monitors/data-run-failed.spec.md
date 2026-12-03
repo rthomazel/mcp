@@ -39,7 +39,7 @@ that case is the snapshot incomplete monitor's for snapshots, and the status che
 The message names the data type, the status, when the run started, the records it stored, the range of dates it covered,
 the provider, and the error text of the updates log, which carries no credential.
 
-The monitor is named `data.run-failed` and takes no settings.
+The monitor is named `data.run_failed` and takes no settings.
 
 ## Acceptance criteria
 

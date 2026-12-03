@@ -206,3 +206,43 @@ func TestInstrumentPerformanceRenderer(t *testing.T) {
 	_, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
 }
+
+func TestHoldingRenderers(t *testing.T) {
+	ctx := context.Background()
+	fx := `,"fx":{"currency":"USD","rate":"5","date":"2026-11-30T00:00:00Z"}`
+
+	maturity := domain.Event{Data: []byte(`{"name":"CDB A","maturity_date":"2026-12-20T00:00:00Z","days_remaining":17,"gross_value":"1000","net_value":"950"` + fx + `}`)}
+	text, err := (&HoldingMaturityRenderer{}).RenderPlainText(ctx, maturity)
+	require.NoError(t, err)
+	require.Contains(t, text, "CDB A matures on 2026-12-20, in 17 days")
+	require.Contains(t, text, "estimated net value")
+
+	overdue := domain.Event{Data: []byte(`{"name":"CDB A","maturity_date":"2026-12-01T00:00:00Z","days_remaining":-2,"gross_value":"1000"}`)}
+	text, err = (&HoldingMaturityRenderer{}).RenderPlainText(ctx, overdue)
+	require.NoError(t, err)
+	require.Contains(t, text, "2 days ago and it is still held")
+
+	coupon := domain.Event{Data: []byte(`{"name":"Debenture","scheduled_date":"2026-11-16T00:00:00Z","days_ago":17,"expected":"12.00"}`)}
+	text, err = (&HoldingCouponDueRenderer{}).RenderPlainText(ctx, coupon)
+	require.NoError(t, err)
+	require.Contains(t, text, "add_transaction")
+	require.Contains(t, text, "R$ 12,00")
+
+	stale := domain.Event{Data: []byte(`{"name":"Note","days_old":23,"report_date":"2026-11-10T00:00:00Z","report_value":"1000"}`)}
+	text, err = (&ReportStaleRenderer{}).RenderPlainText(ctx, stale)
+	require.NoError(t, err)
+	require.Contains(t, text, "23 days old")
+	require.Contains(t, text, "record_value")
+
+	none := domain.Event{Data: []byte(`{"name":"Note","days_old":30}`)}
+	text, err = (&ReportStaleRenderer{}).RenderPlainText(ctx, none)
+	require.NoError(t, err)
+	require.Contains(t, text, "has no report yet")
+
+	for _, renderer := range []interface {
+		RenderPlainText(context.Context, domain.Event) (string, error)
+	}{&HoldingMaturityRenderer{}, &HoldingCouponDueRenderer{}, &ReportStaleRenderer{}} {
+		_, err := renderer.RenderPlainText(ctx, domain.Event{Data: []byte(`x`)})
+		require.Error(t, err)
+	}
+}
