@@ -186,7 +186,7 @@ func TestDataRunFailed(t *testing.T) {
 	})
 
 	t.Run("takes no settings", func(t *testing.T) {
-		require.Equal(t, "data.run-failed", m.Name())
+		require.Equal(t, "data.run_failed", m.Name())
 		require.NoError(t, m.ValidateParams(Params{}))
 		require.Error(t, m.ValidateParams(Params{"x": 1}))
 	})

@@ -30,7 +30,7 @@ type EventTypes struct {
 var Events = EventTypes{
 	NotificationFailed: "notification.failed",
 	SnapshotIncomplete: "notification.snapshot.incomplete",
-	DataRunFailed:      "notification.data.run-failed",
+	DataRunFailed:      "notification.data.run_failed",
 	PriceTarget:        "notification.price.target",
 	PriceVolatility:    "notification.price.volatility",
 	InstrumentDrawdown: "notification.instrument.drawdown",
@@ -39,7 +39,7 @@ var Events = EventTypes{
 	AllocationDrift:    "notification.allocation.drift",
 	InstrumentPerf:     "notification.instrument.performance",
 	HoldingMaturity:    "notification.holding.maturity",
-	HoldingCouponDue:   "notification.holding.coupon-due",
+	HoldingCouponDue:   "notification.holding.coupon_due",
 	ReportStale:        "notification.report.stale",
 }
 

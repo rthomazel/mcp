@@ -1,11 +1,13 @@
 package domain
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/rthomazel/mcp/pkg/decimal"
+	"github.com/rthomazel/mcp/pkg/outbox"
 )
 
 func TestToCurrency(t *testing.T) {
@@ -33,5 +35,14 @@ func TestToCurrency(t *testing.T) {
 			_, err := ToCurrency(decimal.Decimal(args[0]), decimal.Decimal(args[1]))
 			require.ErrorIs(t, err, ErrInvalidInput)
 		})
+	}
+}
+
+func TestEventTypesAreValid(t *testing.T) {
+	value := reflect.ValueOf(Events)
+
+	for i := range value.NumField() {
+		name := value.Field(i).String()
+		require.True(t, outbox.ValidType(name), "%s is not a valid outbox type: dot-separated lowercase words, underscores allowed", name)
 	}
 }

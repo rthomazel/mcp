@@ -16,7 +16,7 @@ Build the monitor.
 
 ## DataRunFailed.Name() string
 
-The event type without its prefix: data.run-failed.
+The event type without its prefix: data.run_failed.
 
 ## DataRunFailed.ValidateParams(params Params) error
 

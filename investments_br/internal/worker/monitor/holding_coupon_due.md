@@ -19,7 +19,7 @@ Build the monitor.
 
 ## HoldingCouponDue.Name() string
 
-The event type without its prefix: holding.coupon-due.
+The event type without its prefix: holding.coupon_due.
 
 ## HoldingCouponDue.ValidateParams(params Params) error
 

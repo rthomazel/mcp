@@ -44,11 +44,11 @@ with a face value; other indexes have no known coupon), in BRL and the display c
 
 ### Configuration
 
-Named `holding.coupon-due`, it records `notification.holding.coupon-due`:
+Named `holding.coupon_due`, it records `notification.holding.coupon_due`:
 
 ```yaml
 monitors:
-  holding.coupon-due:
+  holding.coupon_due:
     grace: 3d                    # optional, 3 days by default
     lookback: 30d                # optional, 30 days by default
     tolerance: 5d                # optional, 5 days by default
