@@ -126,6 +126,25 @@ func TestComeCotasIsCreditedAgainstTheIncomeTax(t *testing.T) {
 	requireNear(t, "1158.4", got.NetValue)
 }
 
+func TestPastComeCotasAsTaxCreditsTheLotWithoutMovingUnits(t *testing.T) {
+	store := newTestStore(t)
+	asset := fund(t, store, "FUND_FIXED_LONG", domain.TaxBasisAssumed)
+
+	lot := record(t, store, event(asset.ID, "PURCHASE", "10", "-1000", "2026-01-02"))
+
+	paid := event(asset.ID, "TAX", "0", "-5", "2026-05-29")
+	paid.LotID = lot.LotID
+	record(t, store, paid)
+	addPrice(t, store, asset.ID, "2026-12-01", "120", false)
+
+	got := value(t, store, "2026-12-01", asset.ID)
+	requireNear(t, "1200", got.GrossValue, "the units are untouched")
+	require.Len(t, got.Lots, 1)
+	requireNear(t, "200", got.Lots[0].Gain)
+	requireNear(t, "5", got.Lots[0].Credit)
+	requireNear(t, "35", got.EstimatedTax, "20% of 200, less the 5 already withheld")
+}
+
 func TestNetIsWithheldAndSaysWhy(t *testing.T) {
 	store := newTestStore(t)
 

@@ -40,6 +40,10 @@ band rate on what remains.
 worth its units times the quota on its date, and that value counts as tax already paid: it is credited against the
 income tax of the lot.
 
+**Past come-cotas.** A come-cotas whose units the app no longer shows, or whose date is not known, is recorded as a TAX
+entry on the lot, its amount the tax withheld. It takes no units and moves no cost: it only counts as tax already paid,
+so the lot's credit matches the app's.
+
 ## Behavior
 
 ### Default rules

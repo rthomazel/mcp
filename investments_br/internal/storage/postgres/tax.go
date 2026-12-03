@@ -16,7 +16,8 @@ SELECT l.id, l.instrument_id, o.effective_date, abs(o.cash_amount)::text, o.quan
        (o.quantity_change + COALESCE(sum(x.quantity_change), 0))::text,
        COALESCE(sum(-x.quantity_change) FILTER (WHERE x.event_type IN ('SALE', 'REDEMPTION')), 0)::text,
        COALESCE(sum(-x.quantity_change * p.price) FILTER (WHERE x.event_type = 'QUOTA_CUT'), 0)::text,
-       COALESCE(bool_or(x.event_type = 'QUOTA_CUT' AND p.price IS NULL), false)
+       COALESCE(bool_or(x.event_type = 'QUOTA_CUT' AND p.price IS NULL), false),
+       COALESCE(sum(-x.cash_amount) FILTER (WHERE x.event_type = 'TAX'), 0)::text
 FROM lots l
 JOIN transactions o ON o.id = l.opening_transaction_id
 LEFT JOIN transactions x ON x.lot_id = l.id AND x.effective_date <= $1
@@ -38,6 +39,8 @@ type lotRow struct {
 	sold        decimal.Decimal
 	cutValue    decimal.Decimal
 	cutUnpriced bool
+	// taxPaid is the tax of TAX entries on the lot: come-cotas taken in the past with no units cut on record.
+	taxPaid decimal.Decimal
 }
 
 func (s *Store) lotsOn(ctx context.Context, date time.Time, instrumentID *int) (map[int][]lotRow, error) {
@@ -56,7 +59,7 @@ func (s *Store) lotsOn(ctx context.Context, date time.Time, instrumentID *int) (
 		)
 
 		if err := rows.Scan(&lot.id, &instrument, &lot.openedOn, &lot.cost, &lot.opened, &lot.units, &lot.sold,
-			&lot.cutValue, &lot.cutUnpriced); err != nil {
+			&lot.cutValue, &lot.cutUnpriced, &lot.taxPaid); err != nil {
 			return nil, fmt.Errorf("scanning lot: %w", err)
 		}
 
@@ -160,8 +163,8 @@ func settle(valuation *domain.Valuation, tax decimal.Decimal) error {
 }
 
 // markedFacts are the figures of each lot of a marked holding that still has units. With a rule that credits
-// come-cotas, the units it took count as sold at the quota of their day, and that value as tax paid; without one
-// they are written off with their cost.
+// come-cotas, the units it took count as sold at the quota of their day, and that value as tax paid, as does any TAX
+// entry on the lot; without one they are written off with their cost.
 func markedFacts(rule domain.TaxRule, lots []lotRow, row markedRow) ([]domain.LotFacts, string) {
 	var facts []domain.LotFacts
 
@@ -228,8 +231,13 @@ func lotFacts(rule domain.TaxRule, lot lotRow, units domain.Amount, price string
 		return facts, err
 	}
 
+	taxPaid, err := domain.NewAmount(lot.taxPaid)
+	if err != nil {
+		return facts, err
+	}
+
 	kept := opened.Minus(sold)
-	facts.Cost, facts.Value, facts.Paid = cost.Ratio(kept, opened).Text(), value.Plus(cut).Text(), cut.Text()
+	facts.Cost, facts.Value, facts.Paid = cost.Ratio(kept, opened).Text(), value.Plus(cut).Text(), cut.Plus(taxPaid).Text()
 
 	return facts, nil
 }
