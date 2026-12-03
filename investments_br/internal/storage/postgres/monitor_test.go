@@ -215,3 +215,80 @@ VALUES ($1, $2, 'MARKED', $3::numeric, $4::numeric, $1)`, date, id, units, gross
 	require.NoError(t, err)
 	require.Nil(t, short, "no snapshot on or before the window start")
 }
+
+func TestGetAllocationDrift(t *testing.T) {
+	ctx := context.Background()
+	store := newTestStore(t)
+	listed := etf(t, store)
+	quota := fund(t, store, "FUND_EQUITY", domain.TaxBasisAssumed)
+
+	pointer := func(text string) *decimal.Decimal {
+		value := decimal.Decimal(text)
+
+		return &value
+	}
+
+	groups := []domain.AllocationGroup{
+		{Name: "listed", Classes: []string{domain.ClassListed}, MaxPercent: pointer("65")},
+		{Name: "funds", Instruments: []int{quota.ID}, MinPercent: pointer("25"), MaxPercent: pointer("90")},
+		{Name: "bonds", Classes: []string{domain.ClassBankFixed}, MinPercent: pointer("5")},
+	}
+
+	none, err := store.GetAllocationDrift(ctx, groups)
+	require.NoError(t, err)
+	require.Nil(t, none, "no snapshots")
+
+	insert := func(date string, id int, gross string) {
+		_, err := store.db.ExecContext(ctx, `INSERT INTO snapshots (date, instrument_id, valuation_method, units, gross_value, value_date)
+VALUES ($1, $2, 'MARKED', 1, $3::numeric, $1)`, date, id, gross)
+		require.NoError(t, err)
+	}
+
+	insert("2026-11-02", listed.ID, "600")
+	insert("2026-11-02", quota.ID, "400")
+	insert("2026-11-03", listed.ID, "700")
+	insert("2026-11-03", quota.ID, "300")
+	insert("2026-11-04", listed.ID, "800")
+	insert("2026-11-04", quota.ID, "200")
+
+	got, err := store.GetAllocationDrift(ctx, groups)
+	require.NoError(t, err)
+	require.NotNil(t, got)
+	require.True(t, got.Date.Equal(day("2026-11-04")))
+	require.Len(t, got.Groups, 3)
+
+	above := got.Groups[0]
+	require.Equal(t, "listed", above.Name)
+	require.EqualValues(t, "80", above.AllocationPercent)
+	require.Equal(t, domain.SideAbove, above.Side)
+	require.True(t, above.StayStart.Equal(day("2026-11-03")), "the day before was inside the band")
+	require.Len(t, above.Members, 1)
+	require.Equal(t, listed.ID, above.Members[0].InstrumentID)
+	require.EqualValues(t, "800", above.Members[0].Value)
+
+	below := got.Groups[1]
+	require.Equal(t, domain.SideBelow, below.Side)
+	require.EqualValues(t, "20", below.AllocationPercent)
+	require.True(t, below.StayStart.Equal(day("2026-11-04")))
+
+	missing := got.Groups[2]
+	require.Equal(t, domain.SideBelow, missing.Side, "a group with a minimum and no holdings is below it")
+	require.EqualValues(t, "0", missing.AllocationPercent)
+	require.Empty(t, missing.Members)
+	require.Equal(t, []string{"class BANK_FIXED"}, got.Unmatched)
+
+	_, err = store.GetAllocationDrift(ctx, []domain.AllocationGroup{
+		{Name: "a", Classes: []string{domain.ClassListed}, MaxPercent: pointer("50")},
+		{Name: "b", Instruments: []int{listed.ID}, MaxPercent: pointer("50")},
+	})
+	require.ErrorIs(t, err, domain.ErrInvalidInput, "a holding in two groups")
+
+	// an asset with no gross value on the latest day leaves the day out of the series
+	_, err = store.db.ExecContext(ctx, `INSERT INTO snapshots (date, instrument_id, valuation_method, units, gross_value, value_date)
+VALUES ('2026-11-05', $1, 'MARKED', 1, NULL, '2026-11-05')`, listed.ID)
+	require.NoError(t, err)
+
+	got, err = store.GetAllocationDrift(ctx, groups)
+	require.NoError(t, err)
+	require.True(t, got.Date.Equal(day("2026-11-04")), "the incomplete day is skipped")
+}

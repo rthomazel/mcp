@@ -94,3 +94,25 @@ Return the market movement over the window ending at the latest snapshot date, o
 #### Errors
 
 - Return ErrInvalidInput for a threshold that is not positive.
+
+## AllocationGroup, MemberAllocation, GroupAllocation and AllocationDrift
+
+A group is a name, the classes, tax categories and instrument ids that make its members, and a minimum and a maximum allocation in percent, either of which may be absent. A holding is a member when its class, tax category or id is named. The sides are above and below.
+
+A member's allocation is its gross value over the gross value of all assets on the day, with the value. A group's allocation carries its side, nil when inside the band, the first date of the stay outside it, and its members. The drift is the latest date, every group in the order given, and the named classes, tax categories and ids that match no asset, whose allocation is zero.
+
+## AllocationDriftData
+
+The payload of the allocation drift event: the group, side, date, stay start, allocation, the bounds, the members and the display currency rate when there is one.
+
+## MonitorStore.GetAllocationDrift(ctx Context, groups []AllocationGroup) (\*AllocationDrift, error)
+
+Judge every group against its band on the latest date of the asset series, or return nil when there is no such date or the assets are worth zero.
+
+#### Errors
+
+- Return ErrInvalidInput for a holding in two groups.
+
+## IsClass(name string) bool
+
+Whether name is an instrument class (in domain/instrument).

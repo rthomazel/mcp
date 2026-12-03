@@ -87,3 +87,11 @@ Name the movement as a percent and in BRL over the window with its dates, the va
 #### Errors
 
 - Return the wrapped error for data that does not decode.
+
+## AllocationDriftRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the group, the side, the allocation against the bound that was crossed, the start of the stay, and say that allocation also moves with trades and accrual; list each member with its allocation and its value with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.

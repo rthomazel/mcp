@@ -38,6 +38,9 @@ type InstrumentATHRenderer struct{}
 // PortfolioMovementRenderer describes a move of the marked holdings caused by prices.
 type PortfolioMovementRenderer struct{}
 
+// AllocationDriftRenderer describes a group of holdings outside its allocation band.
+type AllocationDriftRenderer struct{}
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -51,6 +54,7 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.InstrumentDrawdown: {DefaultFormat: &InstrumentDrawdownRenderer{}},
 		domain.Events.InstrumentATH:      {DefaultFormat: &InstrumentATHRenderer{}},
 		domain.Events.PortfolioMovement:  {DefaultFormat: &PortfolioMovementRenderer{}},
+		domain.Events.AllocationDrift:    {DefaultFormat: &AllocationDriftRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -215,6 +219,43 @@ func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event dom
 		}
 
 		fmt.Fprintf(&text, " %s: %s.", group.label, strings.Join(names, ", "))
+	}
+
+	return text.String(), nil
+}
+
+// RenderPlainText names the group, the side and the allocation against the bound, the start of the stay and the
+// members. Allocation moves with trades and accrual as well as with prices, and the message says so.
+func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.AllocationDriftData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding allocation drift data: %w", err)
+	}
+
+	bound, word := data.MinPercent, "minimum"
+	if data.Side == domain.SideAbove {
+		bound, word = data.MaxPercent, "maximum"
+	}
+
+	var text strings.Builder
+
+	fmt.Fprintf(&text, "The group %s is %s its band on %s: %s%% of the assets against a %s of ",
+		data.Group, data.Side, data.Date.Format(time.DateOnly), data.AllocationPercent, word)
+
+	if bound != nil {
+		fmt.Fprintf(&text, "%s%%", *bound)
+	}
+
+	fmt.Fprintf(&text, ", outside it since %s. Allocation also moves with trades and accrual, not only prices.",
+		data.StayStart.Format(time.DateOnly))
+
+	if len(data.Members) > 0 {
+		members := make([]string, len(data.Members))
+		for i, member := range data.Members {
+			members[i] = fmt.Sprintf("%s %s%% (%s)", member.Name, member.AllocationPercent, Money(member.Value, data.FX))
+		}
+
+		text.WriteString(" Members: " + strings.Join(members, ", ") + ".")
 	}
 
 	return text.String(), nil

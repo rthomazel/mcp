@@ -173,3 +173,17 @@ func TestPortfolioMovementRenderer(t *testing.T) {
 	_, err = (&PortfolioMovementRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
 }
+
+func TestAllocationDriftRenderer(t *testing.T) {
+	event := domain.Event{Data: []byte(`{"group":"equity","side":"above","date":"2026-12-01T00:00:00Z","stay_start":"2026-11-17T00:00:00Z",` +
+		`"allocation_percent":"17.5","max_percent":"15","members":[{"instrument_id":4,"name":"BOVA11","allocation_percent":"10","value":"1000"}]}`)}
+
+	text, err := (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), event)
+	require.NoError(t, err)
+	require.Equal(t, "The group equity is above its band on 2026-12-01: 17.5% of the assets against a maximum of 15%, "+
+		"outside it since 2026-11-17. Allocation also moves with trades and accrual, not only prices. "+
+		"Members: BOVA11 10% (R$ 1.000,00).", text)
+
+	_, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}

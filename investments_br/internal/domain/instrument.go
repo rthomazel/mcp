@@ -36,6 +36,13 @@ const (
 )
 
 // classMethods lists the valuation methods each class allows.
+// IsClass reports whether name is an instrument class.
+func IsClass(name string) bool {
+	_, ok := classMethods[name]
+
+	return ok
+}
+
 var classMethods = map[string][]string{
 	ClassListed:         {MethodMarked},
 	ClassBankFixed:      {MethodAccrual, MethodManual},

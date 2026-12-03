@@ -86,6 +86,47 @@ type MarketMovement struct {
 	Losers        []Contributor    // largest negative movements first, at most MaxContributors
 }
 
+// AllocationGroup is a named set of holdings judged as one against a band of allocation, in percent. A holding is a
+// member when its class, tax category or id is named.
+type AllocationGroup struct {
+	Name          string
+	Classes       []string
+	TaxCategories []string
+	Instruments   []int
+	MinPercent    *decimal.Decimal // nil means no minimum
+	MaxPercent    *decimal.Decimal // nil means no maximum
+}
+
+// Sides of a band a group is outside of.
+const (
+	SideAbove = "above"
+	SideBelow = "below"
+)
+
+// MemberAllocation is a holding's share of the gross value of all assets.
+type MemberAllocation struct {
+	InstrumentID      int             `json:"instrument_id"`
+	Name              string          `json:"name"`
+	AllocationPercent decimal.Decimal `json:"allocation_percent"`
+	Value             decimal.Decimal `json:"value"`
+}
+
+// GroupAllocation is a group's allocation on the latest date and its stay outside the band.
+type GroupAllocation struct {
+	Name              string
+	AllocationPercent decimal.Decimal
+	Side              string        // SideAbove, SideBelow, or empty when inside the band
+	StayStart         *decimal.Date // first date of the current stay on Side; nil when inside the band
+	Members           []MemberAllocation
+}
+
+// AllocationDrift is every group's allocation on the latest date of the asset series.
+type AllocationDrift struct {
+	Date      decimal.Date
+	Groups    []GroupAllocation // in the order of the input groups
+	Unmatched []string          // named classes, tax categories and ids that match no asset; their allocation is zero
+}
+
 // MonitorStore is the read side the market monitors use, implemented by internal/storage/postgres.
 type MonitorStore interface {
 	// GetPriceTarget returns the instrument's range on its latest price date, or nil when it has no price. A day with
@@ -105,6 +146,9 @@ type MonitorStore interface {
 	// GetMarketMovement returns the market movement over window ending at the latest snapshot date, or nil when
 	// there is no snapshot on or before the window start. Returns ErrInvalidInput for a threshold that is not positive.
 	GetMarketMovement(ctx context.Context, window duration.Duration, threshold decimal.Decimal) (*MarketMovement, error)
+	// GetAllocationDrift judges every group against its band on the latest date of the asset series, or returns nil
+	// when there is no such date or the assets are worth zero. A holding in two groups is ErrInvalidInput.
+	GetAllocationDrift(ctx context.Context, groups []AllocationGroup) (*AllocationDrift, error)
 	// ListHeldInstrumentIDs returns the marked instruments with a price series that are held on the latest snapshot date.
 	ListHeldInstrumentIDs(ctx context.Context) ([]int, error)
 }
@@ -181,4 +225,17 @@ type PortfolioMovementData struct {
 	Gainers       []Contributor   `json:"gainers"`
 	Losers        []Contributor   `json:"losers"`
 	FX            *FXRate         `json:"fx,omitempty"`
+}
+
+// AllocationDriftData is the payload of Events.AllocationDrift.
+type AllocationDriftData struct {
+	Group             string             `json:"group"`
+	Side              string             `json:"side"`
+	Date              decimal.Date       `json:"date"`
+	StayStart         decimal.Date       `json:"stay_start"`
+	AllocationPercent decimal.Decimal    `json:"allocation_percent"`
+	MinPercent        *decimal.Decimal   `json:"min_percent,omitempty"`
+	MaxPercent        *decimal.Decimal   `json:"max_percent,omitempty"`
+	Members           []MemberAllocation `json:"members"`
+	FX                *FXRate            `json:"fx,omitempty"`
 }
