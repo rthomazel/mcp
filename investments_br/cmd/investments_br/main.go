@@ -101,6 +101,9 @@ func run() error {
 		monitor.NewPortfolioMovement(store, store.Events(), fxSource),
 		monitor.NewAllocationDrift(store, store.Events(), fxSource),
 		monitor.NewInstrumentPerformance(store, store, store.Events(), fxSource),
+		monitor.NewHoldingMaturity(store, store, store.Events(), fxSource, today),
+		monitor.NewHoldingCouponDue(store, store, store, store.Events(), fxSource, today),
+		monitor.NewReportStale(store, store, store, store.Events(), fxSource, today),
 	}
 	monitorsConfig := monitor.NewConfigLoader(cfg.MonitorsConfigFile, monitorList)
 

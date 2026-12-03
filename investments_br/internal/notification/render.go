@@ -44,6 +44,13 @@ type AllocationDriftRenderer struct{}
 // InstrumentPerformanceRenderer describes an instrument that under- or outperformed its benchmark.
 type InstrumentPerformanceRenderer struct{}
 
+// HoldingMaturityRenderer, HoldingCouponDueRenderer and ReportStaleRenderer remind the operator of what a holding needs.
+type (
+	HoldingMaturityRenderer  struct{}
+	HoldingCouponDueRenderer struct{}
+	ReportStaleRenderer      struct{}
+)
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -59,6 +66,9 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.PortfolioMovement:  {DefaultFormat: &PortfolioMovementRenderer{}},
 		domain.Events.AllocationDrift:    {DefaultFormat: &AllocationDriftRenderer{}},
 		domain.Events.InstrumentPerf:     {DefaultFormat: &InstrumentPerformanceRenderer{}},
+		domain.Events.HoldingMaturity:    {DefaultFormat: &HoldingMaturityRenderer{}},
+		domain.Events.HoldingCouponDue:   {DefaultFormat: &HoldingCouponDueRenderer{}},
+		domain.Events.ReportStale:        {DefaultFormat: &ReportStaleRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -282,4 +292,62 @@ func (r *InstrumentPerformanceRenderer) RenderPlainText(_ context.Context, event
 		"Price return, without payouts. Price: %s.",
 		data.Name, word, data.Benchmark, data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
 		Percent(data.Return), Percent(data.BenchmarkReturn), data.Spread, data.Threshold, Money(data.Close, data.FX)), nil
+}
+
+// RenderPlainText names the holding, its maturity date and the days left or gone, and its value.
+func (r *HoldingMaturityRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.HoldingMaturityData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding holding maturity data: %w", err)
+	}
+
+	when := fmt.Sprintf("in %d days", data.DaysRemaining)
+
+	switch {
+	case data.DaysRemaining == 0:
+		when = "today"
+	case data.DaysRemaining < 0:
+		when = fmt.Sprintf("%d days ago and it is still held", -data.DaysRemaining)
+	case data.DaysRemaining == 1:
+		when = "tomorrow"
+	}
+
+	text := fmt.Sprintf("%s matures on %s, %s. Its gross value today is %s", data.Name,
+		data.MaturityDate.Format(time.DateOnly), when, Money(data.GrossValue, data.FX))
+	if data.NetValue != "" {
+		text += " and its estimated net value " + Money(data.NetValue, data.FX)
+	}
+
+	return text + ".", nil
+}
+
+// RenderPlainText names the holding and the scheduled date of the coupon that was not recorded.
+func (r *HoldingCouponDueRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.HoldingCouponDueData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding holding coupon due data: %w", err)
+	}
+
+	text := fmt.Sprintf("%s had a coupon due on %s, %d days ago, and none is recorded.",
+		data.Name, data.ScheduledDate.Format(time.DateOnly), data.DaysAgo)
+	if data.Expected != "" {
+		text += " The terms give about " + Money(data.Expected, data.FX) + "."
+	}
+
+	return text + " Record it with add_transaction.", nil
+}
+
+// RenderPlainText names the holding and its latest report, or that it has none.
+func (r *ReportStaleRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.ReportStaleData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding report stale data: %w", err)
+	}
+
+	if data.ReportDate == nil {
+		return fmt.Sprintf("%s has no report yet and was opened %d days ago. Report its value with record_value.", data.Name, data.DaysOld), nil
+	}
+
+	return fmt.Sprintf("The latest report of %s is %d days old: %s on %s. Update it with record_value.",
+		data.Name, data.DaysOld, Money(data.ReportValue, data.FX), data.ReportDate.Format(time.DateOnly)), nil
 }
