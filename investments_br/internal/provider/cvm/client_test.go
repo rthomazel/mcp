@@ -45,7 +45,8 @@ const november = "TP_FUNDO_CLASSE;CNPJ_FUNDO_CLASSE;ID_SUBCLASSE;DT_COMPTC;VL_TO
 	"CLASSES - FIF;00.832.435/0001-00;CFKON1794851758;2026-11-04;1;6156.902646000000;1\r\n" +
 	"CLASSES - FIF;00.832.435/0001-00;GHCFY1794851302;2026-11-04;1;1.000000000000;1\r\n" +
 	"CLASSES - FIF;11.111.111/0001-11;;2026-11-04;1;9.000000000000;1\r\n" +
-	"CLASSES - FIF;00.017.024/0001-53;;2026-11-05;1;;1\r\n"
+	"CLASSES - FIF;00.017.024/0001-53;;2026-11-05;1;;1\r\n" +
+	"CLASSES - FIF;00.017.024/0001-53;;2026-11-06;0.00;0.000000000000;0.00\r\n"
 
 func server(t *testing.T, files map[string][]byte) (*Client, func() []string) {
 	t.Helper()
@@ -89,7 +90,7 @@ func TestFetchQuotas(t *testing.T) {
 	require.Equal(t, []domain.FundQuota{
 		{Fund: funds[0], Date: day("2026-11-04"), Quota: "45.379513800000"},
 		{Fund: funds[1], Date: day("2026-11-04"), Quota: "6156.902646000000"},
-	}, got, "other funds and subclasses, rows before the range and blank quotas are left out")
+	}, got, "other funds and subclasses, rows before the range, blank quotas and zero quotas are left out")
 	require.Equal(t, []string{"/inf_diario_fi_202611.zip"}, paths())
 }
 

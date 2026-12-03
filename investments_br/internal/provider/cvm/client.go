@@ -194,8 +194,9 @@ func readFile(file *zip.File, wanted map[domain.FundKey]bool, from, to time.Time
 		}
 
 		value, err := decimal.Parse(record[quota])
-		if err != nil {
-			// a quota that is blank or not a number is no price
+		if err != nil || value.Sign() <= 0 {
+			// a quota that is blank, not a number or not over zero is no price: CVM publishes a
+			// zero on some days, which would otherwise fail the whole fund
 			continue
 		}
 
