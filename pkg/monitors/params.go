@@ -194,6 +194,31 @@ func (p Params) InstrumentIDs(key string) (IDSelection, bool, error) {
 	return selection, true, nil
 }
 
+// Words reads a setting that must be a non-empty list of distinct words as text, trimmed and in upper case.
+func (p Params) Words(key string) ([]string, bool, error) {
+	items, ok, err := p.list(key)
+	if err != nil || !ok {
+		return nil, ok, err
+	}
+
+	var words []string
+
+	for _, item := range items {
+		text, isText := item.(string)
+		if text = strings.ToUpper(strings.TrimSpace(text)); !isText || text == "" {
+			return nil, true, fmt.Errorf("setting %q must list words as text", key)
+		}
+
+		if slices.Contains(words, text) {
+			return nil, true, fmt.Errorf("setting %q lists %q more than once", key, text)
+		}
+
+		words = append(words, text)
+	}
+
+	return words, true, nil
+}
+
 // Integer reads a setting that must be a whole number.
 func (p Params) Integer(key string) (int, bool, error) {
 	value, ok := p[key]

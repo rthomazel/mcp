@@ -105,3 +105,104 @@ func TestNotificationFailedRenderer(t *testing.T) {
 	text := render(t, domain.Events.NotificationFailed, nil, `{"event_id":9,"event_type":"notification.price.target","recorded_at":"2026-12-02T09:00:00Z","failures":10}`)
 	require.Equal(t, "Delivery of a notification.price.target notification recorded at 2026-12-02T09:00:00Z was given up on after 10 failed attempts.", text)
 }
+
+func TestPriceTargetRenderer(t *testing.T) {
+	event := domain.Event{Data: []byte(`{"instrument_id":4,"name":"BOVA11","price":"125.5","date":"2026-12-01T00:00:00Z",` +
+		`"low":"124","high":"126","close":"125","note":"sell a third","fx":{"currency":"USD","rate":"5","date":"2026-11-30T00:00:00Z"}}`)}
+
+	text, err := (&PriceTargetRenderer{}).RenderPlainText(context.Background(), event)
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 reached its target of R$ 125,50 (US$ 25.10 at 5 on 2026-11-30) on 2026-12-01: "+
+		"low R$ 124,00 (US$ 24.80 at 5 on 2026-11-30), high R$ 126,00 (US$ 25.20 at 5 on 2026-11-30), "+
+		"close R$ 125,00 (US$ 25.00 at 5 on 2026-11-30). Note: sell a third", text)
+
+	_, err = (&PriceTargetRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}
+
+func TestPriceVolatilityRenderer(t *testing.T) {
+	event := domain.Event{Data: []byte(`{"instrument_id":4,"name":"BOVA11","date":"2026-12-01T00:00:00Z","direction":"up",` +
+		`"window":"1d","lookback":"3mo","start_date":"2026-11-30T00:00:00Z","move_percent":"2.43","variation":"2.4",` +
+		`"threshold":"2","volatility_percent":"1.01","moves":60,"close":"125"}`)}
+
+	text, err := (&PriceVolatilityRenderer{}).RenderPlainText(context.Background(), event)
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 moved +2.4% over 1d, from 2026-11-30 to 2026-12-01: 2.4 standard deviations against a threshold of 2, "+
+		"with a usual move of +1.0% over the last 3mo (60 moves). Close: R$ 125,00.", text)
+
+	_, err = (&PriceVolatilityRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}
+
+func TestInstrumentExtremeRenderers(t *testing.T) {
+	ctx := context.Background()
+
+	text, err := (&InstrumentDrawdownRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
+		`{"instrument_id":4,"name":"BOVA11","level":"-10","crossed_on":"2026-11-25T00:00:00Z","date":"2026-12-01T00:00:00Z",` +
+			`"drawdown_percent":"-12","close":"88","high_date":"2026-06-01T00:00:00Z","high_close":"100"}`)})
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 closed at R$ 88,00 on 2026-12-01, -12.0% from its all-time high of R$ 100,00 on 2026-06-01. "+
+		"It has been at or below -10% since 2026-11-25.", text)
+
+	text, err = (&InstrumentATHRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
+		`{"instrument_id":4,"name":"BOVA11","date":"2026-12-01T00:00:00Z","close":"110","previous_high_date":"2026-06-01T00:00:00Z",` +
+			`"previous_high":"100","increase_percent":"10","last_announced_date":"2026-11-10T00:00:00Z"}`)})
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 closed at a new all-time high of R$ 110,00 on 2026-12-01, +10.0% over the previous high of R$ 100,00 "+
+		"on 2026-06-01. The last high announced was on 2026-11-10.", text)
+
+	for _, renderer := range []interface {
+		RenderPlainText(context.Context, domain.Event) (string, error)
+	}{&InstrumentDrawdownRenderer{}, &InstrumentATHRenderer{}} {
+		_, err := renderer.RenderPlainText(ctx, domain.Event{Data: []byte(`x`)})
+		require.Error(t, err)
+	}
+}
+
+func TestPortfolioMovementRenderer(t *testing.T) {
+	event := domain.Event{Data: []byte(`{"date":"2026-12-01T00:00:00Z","direction":"up","window":"1d","start_date":"2026-11-30T00:00:00Z",` +
+		`"start_value":"2000","end_value":"2600","market":"50","market_percent":"2.5","trades":"550",` +
+		`"gainers":[{"instrument_id":4,"name":"BOVA11","movement":"100"}],"losers":[{"instrument_id":5,"name":"Fund A","movement":"-50"}]}`)}
+
+	text, err := (&PortfolioMovementRenderer{}).RenderPlainText(context.Background(), event)
+	require.NoError(t, err)
+	require.Equal(t, "The marked holdings moved +2.5% (R$ 50,00) with the market over 1d, from 2026-11-30 to 2026-12-01. "+
+		"Their value went from R$ 2.000,00 to R$ 2.600,00: R$ 50,00 from prices and R$ 550,00 from trades. "+
+		"Largest gains: BOVA11 R$ 100,00. Largest losses: Fund A R$ -50,00.", text)
+
+	_, err = (&PortfolioMovementRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}
+
+func TestAllocationDriftRenderer(t *testing.T) {
+	event := domain.Event{Data: []byte(`{"group":"equity","side":"above","date":"2026-12-01T00:00:00Z","stay_start":"2026-11-17T00:00:00Z",` +
+		`"allocation_percent":"17.5","max_percent":"15","members":[{"instrument_id":4,"name":"BOVA11","allocation_percent":"10","value":"1000"}]}`)}
+
+	text, err := (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), event)
+	require.NoError(t, err)
+	require.Equal(t, "The group equity is above its band on 2026-12-01: 17.5% of the assets against a maximum of 15%, "+
+		"outside it since 2026-11-17. Allocation also moves with trades and accrual, not only prices. "+
+		"Members: BOVA11 10% (R$ 1.000,00).", text)
+
+	_, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}
+
+func TestInstrumentPerformanceRenderer(t *testing.T) {
+	event := func(direction string) domain.Event {
+		return domain.Event{Data: []byte(`{"instrument_id":4,"name":"BOVA11","benchmark":"CDI","date":"2026-12-01T00:00:00Z","direction":"` + direction + `",` +
+			`"window":"30d","start_date":"2026-11-02T00:00:00Z","return":"5","benchmark_return":"1","spread":"4","threshold":"2","close":"125"}`)}
+	}
+
+	text, err := (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("up"))
+	require.NoError(t, err)
+	require.Equal(t, "BOVA11 outperformed CDI over 30d, from 2026-11-02 to 2026-12-01: +5.0% against +1.0%, a spread of 4 points "+
+		"against a threshold of 2. Price return, without payouts. Price: R$ 125,00.", text)
+
+	text, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("down"))
+	require.NoError(t, err)
+	require.Contains(t, text, "BOVA11 underperformed CDI")
+
+	_, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}

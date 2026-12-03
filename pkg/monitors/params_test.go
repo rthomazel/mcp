@@ -151,3 +151,21 @@ func TestParamsInteger(t *testing.T) {
 		require.Error(t, err, key)
 	}
 }
+
+func TestWords(t *testing.T) {
+	words, ok, err := Params{"k": []any{" fund ", "Bank_Fixed"}}.Words("k")
+	require.NoError(t, err)
+	require.True(t, ok)
+	require.Equal(t, []string{"FUND", "BANK_FIXED"}, words)
+
+	_, ok, err = Params{}.Words("k")
+	require.NoError(t, err)
+	require.False(t, ok)
+
+	for name, value := range map[string]any{
+		"empty": []any{}, "not a list": "fund", "number": []any{1}, "blank": []any{" "}, "repeated": []any{"a", "A"},
+	} {
+		_, _, err := Params{"k": value}.Words("k")
+		require.Error(t, err, name)
+	}
+}

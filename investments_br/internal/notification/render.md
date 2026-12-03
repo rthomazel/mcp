@@ -18,7 +18,7 @@ Turn an event into plain text from the event alone, which is what notify.Rendere
 
 ## NewRenderers(updates Store) map[string]map[string]Renderer
 
-Return the renderer of each notifying event type by format: snapshot incomplete, data run failed and notification failed. Later monitors add theirs.
+Return the renderer of each notifying event type by format: snapshot incomplete, data run failed, price target and notification failed. Later monitors add theirs.
 
 ## SnapshotIncompleteRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
@@ -40,9 +40,65 @@ Decode the run and name its data type, status, provider, start, records stored, 
 
 - Return the wrapped error for data that does not decode.
 
+## PriceTargetRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the instrument, the target, the date and the low, high and close of the day, each with Money so the display currency follows, and the note when there is one.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
 ## NotificationFailedRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
 Name the failed event's type, its recorded time and the attempts, never its payload.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## PriceVolatilityRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the instrument, the move over the window with its dates, the variation against the threshold, the usual move over the look-back with the number of moves, and the close with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## InstrumentDrawdownRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the instrument, its close and its distance from the all-time high with the high's date, and the level with the date the stay at it began; every price with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## InstrumentATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the instrument, the new high and its increase over the previous high with its date, and the date of the last high announced when there is one.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## PortfolioMovementRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the movement as a percent and in BRL over the window with its dates, the values before and after with how much was prices and how much trades, and the largest gains and losses by instrument name; every amount with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## AllocationDriftRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the group, the side, the allocation against the bound that was crossed, the start of the stay, and say that allocation also moves with trades and accrual; list each member with its allocation and its value with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## InstrumentPerformanceRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Say the instrument outperformed or underperformed the benchmark over the window with its dates, both returns, the spread in points against the threshold, that the returns are price returns without payouts, and the latest price with Money.
 
 #### Errors
 

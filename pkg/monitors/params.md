@@ -91,3 +91,11 @@ Return the setting as a non-empty list; any other shape is an error.
 ## Params.Integer(key string) (int, bool, error)
 
 Return the setting when it is a whole number; text and fractions are errors naming the setting.
+
+## Params.Words(key string) ([]string, bool, error)
+
+Read a setting that must be a non-empty list of distinct words as text, trimmed and in upper case, and whether it is present.
+
+#### Errors
+
+- Return an error for a value that is not a non-empty list, an item that is not text or is blank, or a word listed twice.

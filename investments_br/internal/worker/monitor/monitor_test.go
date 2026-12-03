@@ -30,6 +30,16 @@ type events struct {
 	outbox.Store
 
 	recorded []outbox.Draft
+	last     map[string]string // the date of the latest event by subject prefix
+}
+
+func (e *events) Latest(_ context.Context, _, prefix string) (*outbox.Event, error) {
+	date, ok := e.last[prefix]
+	if !ok {
+		return nil, nil
+	}
+
+	return &outbox.Event{Data: []byte(`{"date":"` + date + `T00:00:00Z"}`)}, nil
 }
 
 func (e *events) Record(_ context.Context, draft outbox.Draft) (bool, error) {

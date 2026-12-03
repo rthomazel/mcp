@@ -202,7 +202,12 @@ func (s *Store) curveFor(ctx context.Context, lots []accrualLot, of accrualLot) 
 		}
 	}
 
-	curve := domain.Curve{Index: of.index, Percent: decimal.Decimal(of.percent), Rates: map[time.Time]decimal.Decimal{}}
+	return s.loadCurve(ctx, of.index, decimal.Decimal(of.percent), from, to)
+}
+
+// loadCurve reads the business days from the first date to the last and the rates of the index they need.
+func (s *Store) loadCurve(ctx context.Context, index string, percent decimal.Decimal, from, to time.Time) (domain.Curve, error) {
+	curve := domain.Curve{Index: index, Percent: percent, Rates: map[time.Time]decimal.Decimal{}}
 
 	days, err := s.db.QueryxContext(ctx, daysSQL, from, to)
 	if err != nil {
@@ -229,9 +234,9 @@ func (s *Store) curveFor(ctx context.Context, lots []accrualLot, of accrualLot) 
 	// IPCA starts the month before the first month of the window
 	reach := time.Date(from.Year(), from.Month()-1, 1, 0, 0, 0, 0, time.UTC)
 
-	rates, err := s.db.QueryxContext(ctx, ratesSQL, of.index, reach, to)
+	rates, err := s.db.QueryxContext(ctx, ratesSQL, index, reach, to)
 	if err != nil {
-		return curve, fmt.Errorf("reading %s rates: %w", of.index, err)
+		return curve, fmt.Errorf("reading %s rates: %w", index, err)
 	}
 	defer func() { _ = rates.Close() }()
 

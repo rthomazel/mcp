@@ -23,6 +23,27 @@ type SnapshotIncompleteRenderer struct {
 // DataRunFailedRenderer describes a run of a job that did not end well.
 type DataRunFailedRenderer struct{}
 
+// PriceTargetRenderer describes a price range that reached a target.
+type PriceTargetRenderer struct{}
+
+// PriceVolatilityRenderer describes a price move that is large against the instrument's usual moves.
+type PriceVolatilityRenderer struct{}
+
+// InstrumentDrawdownRenderer describes an instrument that fell to a level below its all-time high.
+type InstrumentDrawdownRenderer struct{}
+
+// InstrumentATHRenderer describes an instrument that closed at a new all-time high.
+type InstrumentATHRenderer struct{}
+
+// PortfolioMovementRenderer describes a move of the marked holdings caused by prices.
+type PortfolioMovementRenderer struct{}
+
+// AllocationDriftRenderer describes a group of holdings outside its allocation band.
+type AllocationDriftRenderer struct{}
+
+// InstrumentPerformanceRenderer describes an instrument that under- or outperformed its benchmark.
+type InstrumentPerformanceRenderer struct{}
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -31,6 +52,13 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 	return map[string]map[string]notify.Renderer{
 		domain.Events.SnapshotIncomplete: {DefaultFormat: &SnapshotIncompleteRenderer{updates: updates}},
 		domain.Events.DataRunFailed:      {DefaultFormat: &DataRunFailedRenderer{}},
+		domain.Events.PriceTarget:        {DefaultFormat: &PriceTargetRenderer{}},
+		domain.Events.PriceVolatility:    {DefaultFormat: &PriceVolatilityRenderer{}},
+		domain.Events.InstrumentDrawdown: {DefaultFormat: &InstrumentDrawdownRenderer{}},
+		domain.Events.InstrumentATH:      {DefaultFormat: &InstrumentATHRenderer{}},
+		domain.Events.PortfolioMovement:  {DefaultFormat: &PortfolioMovementRenderer{}},
+		domain.Events.AllocationDrift:    {DefaultFormat: &AllocationDriftRenderer{}},
+		domain.Events.InstrumentPerf:     {DefaultFormat: &InstrumentPerformanceRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -105,4 +133,153 @@ func (r *NotificationFailedRenderer) RenderPlainText(_ context.Context, event do
 
 	return fmt.Sprintf("Delivery of a %s notification recorded at %s was given up on after %d failed attempts.",
 		data.EventType, data.RecordedAt.Format(time.RFC3339), data.Failures), nil
+}
+
+// RenderPlainText names the instrument, the target and the day's range, with the target's note.
+func (r *PriceTargetRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PriceTargetData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding price target data: %w", err)
+	}
+
+	text := fmt.Sprintf("%s reached its target of %s on %s: low %s, high %s, close %s.",
+		data.Name, Money(data.Price, data.FX), data.Date.Format(time.DateOnly),
+		Money(data.Low, data.FX), Money(data.High, data.FX), Money(data.Close, data.FX))
+	if data.Note != "" {
+		text += " Note: " + data.Note
+	}
+
+	return text, nil
+}
+
+// RenderPlainText names the instrument, the move and how many standard deviations it is, and the close.
+func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PriceVolatilityData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding price volatility data: %w", err)
+	}
+
+	return fmt.Sprintf("%s moved %s over %s, from %s to %s: %s standard deviations against a threshold of %s, "+
+		"with a usual move of %s over the last %s (%d moves). Close: %s.",
+		data.Name, Percent(data.MovePercent), data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
+		data.Variation, data.Threshold, Percent(data.VolatilityPercent), data.Lookback, data.Moves, Money(data.Close, data.FX)), nil
+}
+
+// RenderPlainText names the instrument, its price against the high, the level and when the stay at it began.
+func (r *InstrumentDrawdownRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.InstrumentDrawdownData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding instrument drawdown data: %w", err)
+	}
+
+	return fmt.Sprintf("%s closed at %s on %s, %s from its all-time high of %s on %s. It has been at or below %s%% since %s.",
+		data.Name, Money(data.Close, data.FX), data.Date.Format(time.DateOnly), Percent(data.DrawdownPercent),
+		Money(data.HighClose, data.FX), data.HighDate.Format(time.DateOnly), data.Level, data.CrossedOn.Format(time.DateOnly)), nil
+}
+
+// RenderPlainText names the instrument, the new high and the one it passed.
+func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.InstrumentATHData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding instrument all-time high data: %w", err)
+	}
+
+	text := fmt.Sprintf("%s closed at a new all-time high of %s on %s, %s over the previous high of %s on %s.",
+		data.Name, Money(data.Close, data.FX), data.Date.Format(time.DateOnly), Percent(data.IncreasePercent),
+		Money(data.PreviousHigh, data.FX), data.PreviousHighDate.Format(time.DateOnly))
+	if data.LastAnnouncedDate != nil {
+		text += " The last high announced was on " + data.LastAnnouncedDate.Format(time.DateOnly) + "."
+	}
+
+	return text, nil
+}
+
+// RenderPlainText names the window, the movement as a percent and in BRL, the values before and after, how much of
+// the change was the market and how much trades, and the largest contributors.
+func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PortfolioMovementData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding portfolio movement data: %w", err)
+	}
+
+	var text strings.Builder
+
+	fmt.Fprintf(&text, "The marked holdings moved %s (%s) with the market over %s, from %s to %s. Their value went from %s to %s: %s from prices and %s from trades.",
+		Percent(data.MarketPercent), Money(data.Market, data.FX), data.Window, data.StartDate.Format(time.DateOnly),
+		data.Date.Format(time.DateOnly), Money(data.StartValue, data.FX), Money(data.EndValue, data.FX),
+		Money(data.Market, data.FX), Money(data.Trades, data.FX))
+
+	for _, group := range []struct {
+		label string
+		items []domain.Contributor
+	}{{"Largest gains", data.Gainers}, {"Largest losses", data.Losers}} {
+		if len(group.items) == 0 {
+			continue
+		}
+
+		names := make([]string, len(group.items))
+		for i, item := range group.items {
+			names[i] = item.Name + " " + Money(item.Movement, data.FX)
+		}
+
+		fmt.Fprintf(&text, " %s: %s.", group.label, strings.Join(names, ", "))
+	}
+
+	return text.String(), nil
+}
+
+// RenderPlainText names the group, the side and the allocation against the bound, the start of the stay and the
+// members. Allocation moves with trades and accrual as well as with prices, and the message says so.
+func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.AllocationDriftData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding allocation drift data: %w", err)
+	}
+
+	bound, word := data.MinPercent, "minimum"
+	if data.Side == domain.SideAbove {
+		bound, word = data.MaxPercent, "maximum"
+	}
+
+	var text strings.Builder
+
+	fmt.Fprintf(&text, "The group %s is %s its band on %s: %s%% of the assets against a %s of ",
+		data.Group, data.Side, data.Date.Format(time.DateOnly), data.AllocationPercent, word)
+
+	if bound != nil {
+		fmt.Fprintf(&text, "%s%%", *bound)
+	}
+
+	fmt.Fprintf(&text, ", outside it since %s. Allocation also moves with trades and accrual, not only prices.",
+		data.StayStart.Format(time.DateOnly))
+
+	if len(data.Members) > 0 {
+		members := make([]string, len(data.Members))
+		for i, member := range data.Members {
+			members[i] = fmt.Sprintf("%s %s%% (%s)", member.Name, member.AllocationPercent, Money(member.Value, data.FX))
+		}
+
+		text.WriteString(" Members: " + strings.Join(members, ", ") + ".")
+	}
+
+	return text.String(), nil
+}
+
+// RenderPlainText names the instrument and benchmark, the window with its dates, both returns, the spread against the
+// threshold, and the latest price. The returns are price returns: they leave out what the instrument paid out.
+func (r *InstrumentPerformanceRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.InstrumentPerformanceData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding instrument performance data: %w", err)
+	}
+
+	word := "outperformed"
+	if data.Direction == "down" {
+		word = "underperformed"
+	}
+
+	return fmt.Sprintf("%s %s %s over %s, from %s to %s: %s against %s, a spread of %s points against a threshold of %s. "+
+		"Price return, without payouts. Price: %s.",
+		data.Name, word, data.Benchmark, data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
+		Percent(data.Return), Percent(data.BenchmarkReturn), data.Spread, data.Threshold, Money(data.Close, data.FX)), nil
 }
