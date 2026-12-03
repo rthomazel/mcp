@@ -15,6 +15,7 @@ updates:
   - package-ecosystem: docker
     directories:
       - /bench
+      - /investments_br
       - /investments_us
       - /keys
       - /postgres
