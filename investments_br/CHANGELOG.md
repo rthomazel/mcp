@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.1.1](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.1.1) fix: skip zero quotas from CVM
+
+### fix
+
+- **(prices)** a fund quota that is not over zero is no price and is skipped, as a blank one already was. CVM published a zero for a fund on one day, and the price job rejected the whole fund over it, so the fund got no prices and every refresh failed.
+
 ## [0.1.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.1.0) feat: first release
 
 ### feat
