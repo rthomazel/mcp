@@ -15,11 +15,11 @@ type Totals struct {
 	// Liabilities is the sum of the liabilities, negative. Empty when a holding has no gross value.
 	Liabilities decimal.Decimal
 	// NetWorth is AssetsGross plus Liabilities. Empty when a holding has no gross value.
-	NetWorth decimal.Decimal
-	Holdings int
-	Unvalued     int
-	NetWithheld  int
-	Incomplete   int
+	NetWorth    decimal.Decimal
+	Holdings    int
+	Unvalued    int
+	NetWithheld int
+	Incomplete  int
 }
 
 // figures are the amounts of one holding that totals add up.
