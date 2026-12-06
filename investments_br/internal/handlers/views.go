@@ -148,6 +148,9 @@ type totalsView struct {
 	GrossValue   *string `json:"gross_value"`
 	EstimatedTax *string `json:"estimated_tax"`
 	NetValue     *string `json:"net_value"`
+	AssetsGross  *string `json:"assets_gross"`
+	Liabilities  *string `json:"liabilities"`
+	NetWorth     *string `json:"net_worth"`
 	Holdings     int     `json:"holdings"`
 	Unvalued     int     `json:"unvalued"`
 	NetWithheld  int     `json:"net_withheld"`
@@ -157,7 +160,9 @@ type totalsView struct {
 func toTotalsView(t domain.Totals) totalsView {
 	return totalsView{
 		GrossValue: optionalText(t.GrossValue), EstimatedTax: optionalText(t.EstimatedTax),
-		NetValue: optionalText(t.NetValue), Holdings: t.Holdings, Unvalued: t.Unvalued,
+		NetValue: optionalText(t.NetValue), AssetsGross: optionalText(t.AssetsGross),
+		Liabilities: optionalText(t.Liabilities), NetWorth: optionalText(t.NetWorth),
+		Holdings: t.Holdings, Unvalued: t.Unvalued,
 		NetWithheld: t.NetWithheld, Incomplete: t.Incomplete,
 	}
 }

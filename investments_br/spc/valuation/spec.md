@@ -60,6 +60,11 @@ Valuing takes a date and optionally one holding, and returns for each holding he
 method, units (marked holdings), gross value, value date, whether it is carried forward, the market value of its latest
 report, the curve check and the reasons it is incomplete. A liability's gross value is negative.
 
+Totals add the holdings' gross values, as before, and also split them: `assets_gross` adds the assets, a credit security
+at its market value when it has one, which is the figure a broker app shows as its total; `liabilities` adds the
+liabilities, negative; `net_worth` is the two together. `gross_value` stays the sum of every holding at its own value, so
+the two views sit side by side. All three are empty when a holding has no value.
+
 - Marked: no price on or before the date leaves the value empty and the holding incomplete. A price older than the limit
   (default 5 days) is incomplete, and the value is still given.
 - Manual: no report leaves the value empty and incomplete; a report older than the limit (default 10 days) is incomplete.

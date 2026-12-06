@@ -74,9 +74,13 @@ By method:
   the purchase in proportion to the units not sold: the units held plus those taken by come-cotas, over the units
   bought. A lot with no units left owes nothing.
 - **Accrual.** A lot's value is the lot's share of the accrual value. The gain is that value less the principal. A lot
-  that has paid out any amortization, redemption, repayment or coupon, or a coupon placed on no lot, has its net
-  withheld: the tax of what was paid is not modelled.
-- **Manual.** Without a value per lot the gain is not known, so only an `exempt` category has a net.
+  that has paid out any amortization, redemption, repayment or coupon is taxed on what it still holds: its cost is the
+  principal in proportion to the value over the value the principal would have grown to with nothing paid out, so a
+  partial redemption takes its share of cost with it. Its net is withheld only when that value or growth is not
+  positive, or for a coupon placed on no lot.
+- **Manual.** The reported value is split across the lots by their share of cost, and each lot is taxed on its part less
+  its cost, as an accrual lot is. The net is withheld when the holding has no lots, a lot has paid out, or the total
+  cost is not positive. An `exempt` category has a net without lots.
 - A liability owes no tax.
 
 The net is withheld, with the reason in `NetWithheld`, when the tax basis of the instrument is UNKNOWN, the category
