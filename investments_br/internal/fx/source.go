@@ -21,7 +21,7 @@ const (
 	settledAfter = 2
 )
 
-// Source returns the rate of the display currency on a date, fetched from the provider and kept for a while, so the
+// Source returns the rate of the foreign currency on a date, fetched from the provider and kept for a while, so the
 // monitors of one run share a request. It never fails: no rate is nil, and the event is recorded without one.
 type Source struct {
 	provider domain.FXProvider
@@ -72,7 +72,7 @@ func (s *Source) Rate(ctx context.Context, date decimal.Date) *domain.FXRate {
 
 	rate, err := s.provider.FetchRate(ctx, s.currency, date)
 	if err != nil {
-		slog.WarnContext(ctx, "fetching the display currency rate failed, events carry BRL only",
+		slog.WarnContext(ctx, "fetching the foreign currency rate failed, events carry BRL only",
 			"currency", s.currency, "provider", s.provider.Name(), "err", err)
 
 		s.cache[date] = entry{expires: now.Add(missTTL)}
@@ -168,7 +168,7 @@ func (s *Source) fill(ctx context.Context, provider domain.FXRangeProvider, lo, 
 	for _, want := range wanted {
 		rates, err := provider.FetchRates(ctx, s.currency, want.from, want.to)
 		if err != nil {
-			slog.WarnContext(ctx, "fetching the display currency rates failed, they are left out",
+			slog.WarnContext(ctx, "fetching the foreign currency rates failed, they are left out",
 				"currency", s.currency, "provider", s.provider.Name(), "err", err)
 
 			s.failedUntil = now.Add(missTTL)

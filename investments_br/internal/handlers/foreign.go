@@ -9,7 +9,7 @@ import (
 	"github.com/rthomazel/mcp/pkg/decimal"
 )
 
-// ForeignRates gives the rate of the display currency on each of a set of dates, for the figures the tools show in
+// ForeignRates gives the rate of the foreign currency on each of a set of dates, for the figures the tools show in
 // it beside BRL. A date with no rate is left out; with none at all, the tools answer in BRL alone.
 type ForeignRates interface {
 	// Enabled reports whether there can be a rate.
@@ -18,10 +18,10 @@ type ForeignRates interface {
 	Rates(ctx context.Context, dates []decimal.Date) map[decimal.Date]*domain.FXRate
 }
 
-// SetForeignRates gives the tools the rates of the display currency; without it they answer in BRL alone.
+// SetForeignRates gives the tools the rates of the foreign currency; without it they answer in BRL alone.
 func (h *Handler) SetForeignRates(rates ForeignRates) { h.foreign = rates }
 
-// foreignRates returns the rate on each date, or none when the display currency is off.
+// foreignRates returns the rate on each date, or none when the foreign currency is off.
 func (h *Handler) foreignRates(ctx context.Context, dates []decimal.Date) map[decimal.Date]*domain.FXRate {
 	if h.foreign == nil || !h.foreign.Enabled() {
 		return nil
@@ -51,13 +51,13 @@ func centsText(value decimal.Decimal) string {
 	return string(amount.Fixed(2))
 }
 
-// converter turns BRL amounts into the display currency at one rate; without a rate it gives nothing.
+// converter turns BRL amounts into the foreign currency at one rate; without a rate it gives nothing.
 type converter struct{ rate *domain.FXRate }
 
 // on reports whether there is a rate.
 func (c converter) on() bool { return c.rate != nil }
 
-// amount is the BRL amount in the display currency, rounded to cents; absent without a rate or an amount.
+// amount is the BRL amount in the foreign currency, rounded to cents; absent without a rate or an amount.
 func (c converter) amount(brl decimal.Decimal) *string {
 	if c.rate == nil || brl == "" {
 		return nil
@@ -132,7 +132,7 @@ func withCurrencyKey(base any, currency string, foreign any) ([]byte, error) {
 	return append(out, '}'), nil
 }
 
-// MarshalJSON adds the totals in the display currency, when there are any.
+// MarshalJSON adds the totals in the foreign currency, when there are any.
 func (v totalsView) MarshalJSON() ([]byte, error) {
 	type plain totalsView
 
@@ -144,7 +144,7 @@ func (v totalsView) MarshalJSON() ([]byte, error) {
 	return withCurrencyKey(plain(v), v.currency, foreign)
 }
 
-// MarshalJSON adds the holding in the display currency, when there is any.
+// MarshalJSON adds the holding in the foreign currency, when there is any.
 func (v holdingView) MarshalJSON() ([]byte, error) {
 	type plain holdingView
 
@@ -156,7 +156,7 @@ func (v holdingView) MarshalJSON() ([]byte, error) {
 	return withCurrencyKey(plain(v), v.currency, foreign)
 }
 
-// MarshalJSON adds the snapshot in the display currency, when there is any.
+// MarshalJSON adds the snapshot in the foreign currency, when there is any.
 func (v snapshotView) MarshalJSON() ([]byte, error) {
 	type plain snapshotView
 

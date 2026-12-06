@@ -67,13 +67,13 @@ the two views sit side by side. All three are empty when a holding has no value.
 
 **Amounts in the tools.** `get_portfolio` and `get_snapshots` write every BRL amount (values, tax, net, market value, the
 figures of a lot and of the curve check, the totals) rounded to cents; units and the stored figures keep their
-precision. With a display currency on (`DISPLAY_CURRENCY`, USD by default; EUR or NONE), each holding, snapshot and
+precision. With a foreign currency on (`FOREIGN_CURRENCY`, USD by default; EUR or NONE), each holding, snapshot and
 totals object also carries the same figures in that currency, rounded to cents, under its lower case code (`usd`,
 `eur`): `gross_value`, `estimated_tax`, `net_value` and `market_value` for a holding, and the six totals for totals.
 The totals are converted from the BRL totals, not summed from rounded holdings. A response carries `fx`, the
 `currency`, the `rate` in BRL per unit and the `rate_date` of the close it used: the close of the latest day on or
 before the valuation date. `get_snapshots` carries one per day, each day at its own close. The rate comes from the
-provider of the display currency (see the notifications spec); the lots keep BRL alone. With the display currency off,
+provider of the foreign currency (see the notifications spec); the lots keep BRL alone. With the foreign currency off,
 or no rate, the `fx` member and the foreign figures are absent and BRL is unchanged. The rates are fetched in one
 request per currency pair for all the days of a call, and kept in memory: the closes of settled days for good, those of
 the last two days for an hour, so a repeated call asks no one and a failure serves what is held.

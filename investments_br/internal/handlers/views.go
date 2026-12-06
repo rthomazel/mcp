@@ -156,7 +156,7 @@ type totalsView struct {
 	NetWithheld  int     `json:"net_withheld"`
 	Incomplete   int     `json:"incomplete"`
 
-	// currency and foreign are the totals in the display currency, written under its lower case code.
+	// currency and foreign are the totals in the foreign currency, written under its lower case code.
 	currency string
 	foreign  *foreignTotals
 }
@@ -215,7 +215,7 @@ type holdingView struct {
 	CurveCheck     *curveCheckView `json:"curve_check"`
 	Incomplete     []string        `json:"incomplete"`
 
-	// currency and foreign are the holding in the display currency, written under its lower case code.
+	// currency and foreign are the holding in the foreign currency, written under its lower case code.
 	currency string
 	foreign  *foreignHolding
 }
@@ -286,7 +286,7 @@ type snapshotView struct {
 	CarriedForward bool     `json:"carried_forward"`
 	Incomplete     []string `json:"incomplete"`
 
-	// currency and foreign are the snapshot in the display currency, written under its lower case code.
+	// currency and foreign are the snapshot in the foreign currency, written under its lower case code.
 	currency string
 	foreign  *foreignHolding
 }

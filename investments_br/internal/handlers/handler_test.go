@@ -513,7 +513,7 @@ func TestGetPortfolio(t *testing.T) {
 
 	totals := view["totals"].(map[string]any)
 	require.Equal(t, "1465.82", totals["gross_value"])
-	require.NotContains(t, totals, "usd", "no display currency, no foreign figures")
+	require.NotContains(t, totals, "usd", "no foreign currency, no foreign figures")
 	require.NotContains(t, view, "fx")
 	require.Nil(t, totals["net_value"])
 	require.EqualValues(t, 1, totals["net_withheld"])
@@ -603,7 +603,7 @@ func (f *fakeForeign) Rates(_ context.Context, dates []time.Time) map[time.Time]
 	return found
 }
 
-func TestPortfolioInTheDisplayCurrency(t *testing.T) {
+func TestPortfolioInTheForeignCurrency(t *testing.T) {
 	r := newRig(t)
 	r.valuations.valuations = []domain.Valuation{
 		{InstrumentID: 2, Class: domain.ClassBankFixed, Method: domain.MethodAccrual, GrossValue: "1100.123456", EstimatedTax: "20", NetValue: "1080.123456", ValueDate: day("2026-03-02"),
@@ -655,7 +655,7 @@ func TestPortfolioInTheDisplayCurrency(t *testing.T) {
 		require.Equal(t, "550.12", view["totals"].(map[string]any)["gross_value"])
 	})
 
-	t.Run("a display currency that is off asks no one", func(t *testing.T) {
+	t.Run("a foreign currency that is off asks no one", func(t *testing.T) {
 		foreign.off, foreign.asked = true, nil
 
 		_, view := call(t, r.HandleGetPortfolio, nil)
@@ -664,7 +664,7 @@ func TestPortfolioInTheDisplayCurrency(t *testing.T) {
 	})
 }
 
-func TestSnapshotsInTheDisplayCurrency(t *testing.T) {
+func TestSnapshotsInTheForeignCurrency(t *testing.T) {
 	r := newRig(t)
 	r.snapshots.rows = []domain.Snapshot{
 		{BusinessDay: day("2026-03-02"), InstrumentID: 2, GrossValue: "1100", EstimatedTax: "20", NetValue: "1080", ValueDate: day("2026-03-02")},

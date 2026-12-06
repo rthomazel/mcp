@@ -36,7 +36,7 @@ several steps announces each, one message each. A holding that is still held aft
 zero, and no more. Removing an event announces its step again while the condition holds.
 
 The message names the instrument, the maturity date, how many days remain or have passed, its
-gross value today in BRL and the display currency, and its estimated net value when worked out.
+gross value today in BRL and the foreign currency, and its estimated net value when worked out.
 
 ### Configuration
 

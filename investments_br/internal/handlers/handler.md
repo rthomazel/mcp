@@ -45,7 +45,7 @@ The jobs the tools start. The scheduler runs the same jobs at their times; each 
 3. location Location, the market timezone, which names today's date
 4. queryTimeout Duration, from the configuration, the deadline for every tool that is not long
 5. clock func() Time, time.Now, replaced in tests
-6. foreign ForeignRates, the rates of the display currency; none until SetForeignRates, and the tools answer in BRL alone
+6. foreign ForeignRates, the rates of the foreign currency; none until SetForeignRates, and the tools answer in BRL alone
 
 The MCP tool layer. It holds no state beyond its dependencies and depends on the domain interfaces, never on the Postgres implementation. Instruments are named by id in every tool.
 
@@ -57,7 +57,7 @@ Build a Handler.
 
 ## Handler.SetForeignRates(rates ForeignRates)
 
-Give the tools the rates of the display currency (foreign.md).
+Give the tools the rates of the foreign currency (foreign.md).
 
 ## Handler.Register(server \*MCPServer)
 

@@ -48,7 +48,7 @@ The monitor runs at the monitor time and judges the latest price date of each en
   with a missing rate, which are logged at info level.
 
 The message names the instrument and benchmark, the window and its dates, both returns, the spread against the threshold,
-and the latest price in BRL and the display currency. The wording is the renderer's.
+and the latest price in BRL and the foreign currency. The wording is the renderer's.
 
 ### Configuration
 

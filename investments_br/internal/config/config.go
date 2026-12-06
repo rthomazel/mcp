@@ -54,9 +54,9 @@ type Config struct {
 	MonitorsRunTime scheduler.ClockTime
 	// MonitorTimeout is the deadline of one monitor run.
 	MonitorTimeout time.Duration
-	// DisplayCurrency is the currency amounts in messages are also shown in: USD, EUR or NONE.
-	DisplayCurrency string
-	// TiingoAPIKey is the key of the foreign exchange rates; without it the display currency is not shown.
+	// ForeignCurrency is the currency amounts in messages are also shown in: USD, EUR or NONE.
+	ForeignCurrency string
+	// TiingoAPIKey is the key of the foreign exchange rates; without it the foreign currency is not shown.
 	TiingoAPIKey string
 
 	// EventMaxFailures is the failed attempts after which an event is given up on.
@@ -89,7 +89,7 @@ func Defaults() Config {
 		QueryTimeout:         30 * time.Second,
 		MonitorsRunTime:      scheduler.ClockTime{Hour: 9},
 		MonitorTimeout:       2 * time.Minute,
-		DisplayCurrency:      domain.CurrencyUSD,
+		ForeignCurrency:      domain.CurrencyUSD,
 		EventMaxFailures:     10,
 		EventBackoffBase:     30 * time.Second,
 		EventMaxAge:          7 * 24 * time.Hour,
@@ -179,7 +179,7 @@ func readDuration(name string, field *time.Duration) error {
 	return nil
 }
 
-// readNotifications reads the files, the Telegram token, the monitors run time, the display currency and the key of
+// readNotifications reads the files, the Telegram token, the monitors run time, the foreign currency and the key of
 // its rate.
 func readNotifications(cfg *Config) error {
 	cfg.NotificationsConfigFile = os.Getenv("NOTIFICATIONS_CONFIG_FILE")
@@ -196,12 +196,12 @@ func readNotifications(cfg *Config) error {
 		cfg.MonitorsRunTime = clock
 	}
 
-	if v := strings.ToUpper(strings.TrimSpace(os.Getenv("DISPLAY_CURRENCY"))); v != "" {
+	if v := strings.ToUpper(strings.TrimSpace(os.Getenv("FOREIGN_CURRENCY"))); v != "" {
 		if !slices.Contains([]string{domain.CurrencyUSD, domain.CurrencyEUR, domain.CurrencyNone}, v) {
-			return fmt.Errorf("DISPLAY_CURRENCY must be USD, EUR or NONE, got %q", os.Getenv("DISPLAY_CURRENCY"))
+			return fmt.Errorf("FOREIGN_CURRENCY must be USD, EUR or NONE, got %q", os.Getenv("FOREIGN_CURRENCY"))
 		}
 
-		cfg.DisplayCurrency = v
+		cfg.ForeignCurrency = v
 	}
 
 	return nil

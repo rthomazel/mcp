@@ -40,7 +40,7 @@ A date is announced once however long it stays uncovered; recording the coupon a
 removing the event announces the date again if it is still uncovered and inside the lookback.
 
 The message names the instrument, the scheduled date, how many days ago it was, the expected coupon when the terms give one (a fixed rate
-with a face value; other indexes have no known coupon), in BRL and the display currency, and says to record it with add_transaction.
+with a face value; other indexes have no known coupon), in BRL and the foreign currency, and says to record it with add_transaction.
 
 ### Configuration
 

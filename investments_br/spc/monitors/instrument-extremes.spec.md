@@ -36,7 +36,7 @@ Both run at the monitor time and judge each selected instrument on its latest pr
   for the instrument dated less than the interval before it. The subject is the instrument id and the date. A first price
   is not a new high.
 
-The messages name the instrument, the figures as the US spec lists them, and every close in BRL and the display currency.
+The messages name the instrument, the figures as the US spec lists them, and every close in BRL and the foreign currency.
 
 ### Configuration
 

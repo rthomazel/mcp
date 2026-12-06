@@ -19,8 +19,8 @@
 14. TelegramBotToken string, the bot token of the Telegram channel
 15. MonitorsRunTime ClockTime, the time of day every monitor runs, in the market timezone
 16. MonitorTimeout Duration, the deadline of one monitor run
-17. DisplayCurrency string, USD, EUR or NONE: the currency amounts in messages are also shown in
-18. TiingoAPIKey string, the key of the rate of the display currency; without it none is shown
+17. ForeignCurrency string, USD, EUR or NONE: the currency amounts in messages are also shown in
+18. TiingoAPIKey string, the key of the rate of the foreign currency; without it none is shown
 19. EventMaxFailures int, EventBackoffBase Duration, EventMaxAge Duration and EventRetention Duration, the outbox policy
 20. WorkerPollInterval Duration, WorkerPruneInterval Duration, WorkerBatchLimit int and WorkerHandlerTimeout Duration, the events worker's tunables
 
@@ -30,7 +30,7 @@ Every tunable has a default, so only the DSN is required. The defaults live here
 
 ## Defaults() Config
 
-Return the configuration with every default and no required value: MarketTimezone America/Sao_Paulo, RatesRunTimes 08:00, RatesHistoryStart 2018-01-01, PricesRunTimes 19:00, no BrapiToken, SnapshotRunTimes 20:00, SnapshotLookbackDays 7, no TaxRulesFile, StalePriceDays 5, StaleReportDays 10, StaleRateDays 3, QueryTimeout 30 seconds, MonitorsRunTime 09:00, MonitorTimeout 2 minutes, DisplayCurrency USD, 10 event failures, a 30 second backoff base, 7 days of event age, a year of retention, a 30 second poll, a 24 hour prune, a batch of 100 and a 30 second handler timeout. Tests use it to get the same values the server runs with.
+Return the configuration with every default and no required value: MarketTimezone America/Sao_Paulo, RatesRunTimes 08:00, RatesHistoryStart 2018-01-01, PricesRunTimes 19:00, no BrapiToken, SnapshotRunTimes 20:00, SnapshotLookbackDays 7, no TaxRulesFile, StalePriceDays 5, StaleReportDays 10, StaleRateDays 3, QueryTimeout 30 seconds, MonitorsRunTime 09:00, MonitorTimeout 2 minutes, ForeignCurrency USD, 10 event failures, a 30 second backoff base, 7 days of event age, a year of retention, a 30 second poll, a 24 hour prune, a batch of 100 and a 30 second handler timeout. Tests use it to get the same values the server runs with.
 
 ## Load() (\*Config, error)
 
@@ -43,7 +43,7 @@ Return the configuration with every default and no required value: MarketTimezon
 7. Read SNAPSHOT_RUN_TIMES (HH:MM, comma separated) and TAX_RULES_FILE, optional.
 8. Read STALE_PRICE_DAYS, STALE_REPORT_DAYS, STALE_RATE_DAYS and SNAPSHOT_LOOKBACK_DAYS, optional, integers of at least 1.
 9. Read QUERY_TIMEOUT, MONITOR_TIMEOUT, EVENT_BACKOFF_BASE, EVENT_MAX_AGE, EVENT_RETENTION, WORKER_POLL_INTERVAL, WORKER_PRUNE_INTERVAL and WORKER_HANDLER_TIMEOUT (Go durations such as 30s or 168h), optional, positive; and EVENT_MAX_FAILURES and WORKER_BATCH_LIMIT with the integers of step 8.
-10. Read NOTIFICATIONS_CONFIG_FILE, MONITORS_CONFIG_FILE, TELEGRAM_BOT_TOKEN and TIINGO_API_KEY, optional, as they are; MONITORS_RUN_TIME (HH:MM), optional; and DISPLAY_CURRENCY, optional, USD, EUR or NONE in any case.
+10. Read NOTIFICATIONS_CONFIG_FILE, MONITORS_CONFIG_FILE, TELEGRAM_BOT_TOKEN and TIINGO_API_KEY, optional, as they are; MONITORS_RUN_TIME (HH:MM), optional; and FOREIGN_CURRENCY, optional, USD, EUR or NONE in any case.
 
 #### Errors
 

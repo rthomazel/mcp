@@ -67,7 +67,7 @@ func (c *Client) FetchRate(ctx context.Context, currency string, date decimal.Da
 	case domain.CurrencyEUR:
 		return c.eurRate(ctx, date)
 	default:
-		return domain.FXRate{}, fmt.Errorf("%w: display currency %q is not USD or EUR", domain.ErrInvalidInput, currency)
+		return domain.FXRate{}, fmt.Errorf("%w: foreign currency %q is not USD or EUR", domain.ErrInvalidInput, currency)
 	}
 }
 
@@ -79,7 +79,7 @@ func (c *Client) FetchRates(ctx context.Context, currency string, from, to decim
 	switch currency {
 	case domain.CurrencyUSD, domain.CurrencyEUR:
 	default:
-		return nil, fmt.Errorf("%w: display currency %q is not USD or EUR", domain.ErrInvalidInput, currency)
+		return nil, fmt.Errorf("%w: foreign currency %q is not USD or EUR", domain.ErrInvalidInput, currency)
 	}
 
 	dollars, err := c.closesBetween(ctx, pairUSDBRL, from, to)

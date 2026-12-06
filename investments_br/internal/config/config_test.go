@@ -38,7 +38,7 @@ func TestLoad(t *testing.T) {
 		require.Equal(t, 10, cfg.StaleReportDays)
 		require.Equal(t, 30*time.Second, cfg.QueryTimeout)
 		require.Equal(t, scheduler.ClockTime{Hour: 9}, cfg.MonitorsRunTime)
-		require.Equal(t, "USD", cfg.DisplayCurrency)
+		require.Equal(t, "USD", cfg.ForeignCurrency)
 		require.Equal(t, 10, cfg.EventMaxFailures)
 		require.Equal(t, 365*24*time.Hour, cfg.EventRetention)
 		require.Empty(t, cfg.MonitorsConfigFile)
@@ -155,7 +155,7 @@ func TestLoadNotifications(t *testing.T) {
 		t.Setenv("TELEGRAM_BOT_TOKEN", "token")
 		t.Setenv("TIINGO_API_KEY", "key")
 		t.Setenv("MONITORS_RUN_TIME", "21:30")
-		t.Setenv("DISPLAY_CURRENCY", " eur ")
+		t.Setenv("FOREIGN_CURRENCY", " eur ")
 		t.Setenv("MONITOR_TIMEOUT", "5m")
 		t.Setenv("EVENT_MAX_AGE", "48h")
 		t.Setenv("EVENT_MAX_FAILURES", "3")
@@ -168,23 +168,23 @@ func TestLoadNotifications(t *testing.T) {
 		require.Equal(t, "token", cfg.TelegramBotToken)
 		require.Equal(t, "key", cfg.TiingoAPIKey)
 		require.Equal(t, scheduler.ClockTime{Hour: 21, Minute: 30}, cfg.MonitorsRunTime)
-		require.Equal(t, "EUR", cfg.DisplayCurrency)
+		require.Equal(t, "EUR", cfg.ForeignCurrency)
 		require.Equal(t, 5*time.Minute, cfg.MonitorTimeout)
 		require.Equal(t, 48*time.Hour, cfg.EventMaxAge)
 		require.Equal(t, 3, cfg.EventMaxFailures)
 		require.Equal(t, 10, cfg.WorkerBatchLimit)
 	})
 
-	t.Run("none turns the display currency off", func(t *testing.T) {
-		t.Setenv("DISPLAY_CURRENCY", "none")
+	t.Run("none turns the foreign currency off", func(t *testing.T) {
+		t.Setenv("FOREIGN_CURRENCY", "none")
 
 		cfg, err := Load()
 		require.NoError(t, err)
-		require.Equal(t, "NONE", cfg.DisplayCurrency)
+		require.Equal(t, "NONE", cfg.ForeignCurrency)
 	})
 
 	for name, env := range map[string][2]string{
-		"bad currency":    {"DISPLAY_CURRENCY", "GBP"},
+		"bad currency":    {"FOREIGN_CURRENCY", "GBP"},
 		"bad run time":    {"MONITORS_RUN_TIME", "9am"},
 		"bad max age":     {"EVENT_MAX_AGE", "soon"},
 		"zero poll":       {"WORKER_POLL_INTERVAL", "0s"},
