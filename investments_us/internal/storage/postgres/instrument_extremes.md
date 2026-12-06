@@ -1,9 +1,9 @@
 # Constants
 
-instrumentDrawdownSQL = for $3, an instrument id: a series daily(date, securities) of the instrument's adjusted closes over every stored price, empty unless the instrument has a price on the latest price date of the store, followed by drawdownStateBody with $1 the increment and $2 the most levels.
+instrumentDrawdownSQL = for $3, an instrument id: a series daily(date, securities) of the instrument's adjusted closes over every stored price, empty unless the instrument has a price on the latest session date, sessionDateSQL, followed by drawdownStateBody with $1 the increment and $2 the most levels.
 instrumentHighSQL = for $1, an instrument id: the same series followed by highStateBody.
 heldTickersSQL = the distinct symbols of the instruments with a snapshot on the latest snapshot date, ordered.
-priceTargetSQL = for $1 an instrument id and $2 a price: the instrument's row on the latest price date of the store, with its date, low, high and close, and whether low is at or below $2 and $2 at or below high, compared as numbers so nothing is rounded. No row without a price on that date.
+priceTargetSQL = for $1 an instrument id and $2 a price: the instrument's row on the latest session date, sessionDateSQL, with its date, low, high and close, and whether low is at or below $2 and $2 at or below high, compared as numbers so nothing is rounded. No row without a price on that date. A crypto instrument has a price on every session date, so it is always judged.
 
 # Functions
 

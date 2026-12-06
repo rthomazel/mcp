@@ -29,7 +29,7 @@ Build a PriceRefresher over the stores and the provider.
 ## PriceRefresher.RegisterInstrument(ctx Context, draft domain.Instrument) (domain.Instrument, error)
 
 1. Normalize and validate draft.
-2. Fetch the full available history through provider.FetchPrices with a nil from.
+2. Fetch the full available history through provider.FetchPrices for draft with a nil from.
 3. Register the instrument through store.RegisterInstrument.
 4. Store the bars through prices.Upsert.
 5. Return the instrument.
@@ -51,13 +51,13 @@ Build a PriceRefresher over the stores and the provider.
 
 - **4.** if storing fails, return the registered instrument together with an error naming the failed backfill. The instrument stays registered and the next refresh fetches its full history.
 
-The history is fetched before registering so a mistyped symbol never creates an instrument that can never be priced. The provider looks securities up by symbol alone, so no instrument identity is needed for the fetch. A duplicate symbol and exchange costs one wasted provider request, which is acceptable.
+The history is fetched before registering so a mistyped symbol never creates an instrument that can never be priced. The provider needs only the symbol and type from the draft, so no instrument identity is needed for the fetch. A duplicate symbol and exchange costs one wasted provider request, which is acceptable.
 Only the first two steps depend on the provider; the stage 6 registration capability calls this method.
 
 ## PriceRefresher.RefreshInstrument(ctx Context, instrument domain.Instrument, from *domain.Date) RefreshResult
 
 1. Read the latest stored price date through store.Prices.LatestDate.
-2. Choose the start: the earlier of from and the latest stored date, or the latest stored date when from is nil, or the full history when the instrument has no prices. Fetch bars through provider.FetchPrices from that date inclusive.
+2. Choose the start: the earlier of from and the latest stored date, or the latest stored date when from is nil, or the full history when the instrument has no prices. Fetch bars through provider.FetchPrices for the instrument from that date inclusive.
 3. Store them through prices.Upsert.
 4. Return the result with the starting date and the number of bars.
 
@@ -78,7 +78,7 @@ By default a refresh does not reach back past the latest stored date. A caller p
 
 ## PriceRefresher.RefreshAll(ctx Context, from *domain.Date) ([]RefreshResult, error)
 
-1. Read the held instruments through store.GetPositions with no date, one instrument per position carrying its id, symbol and exchange, ordered as returned.
+1. Read the held instruments through store.GetPositions with no date, one instrument per position carrying its id, symbol, exchange and type, ordered as returned.
 2. For each instrument in order, run RefreshInstrument with from and collect its result.
 3. Return the results and nil.
 

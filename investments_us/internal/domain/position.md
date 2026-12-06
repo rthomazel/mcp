@@ -5,7 +5,8 @@
 1. InstrumentID int
 2. Symbol string
 3. Exchange string
-4. Quantity Decimal
+4. InstrumentType string
+5. Quantity Decimal
 
 ## IntegrityError
 

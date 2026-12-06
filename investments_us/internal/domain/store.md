@@ -135,7 +135,7 @@ Returns the most recent stored price date for the instrument, or nil when it has
 
 ### LatestSessionDate(ctx Context) (*Date, error)
 
-Returns the most recent price date across all instruments, or nil when no prices exist. It is the date the price refresh job snapshots.
+Returns the most recent price date across the instruments that are not crypto, or nil when none has prices. It is the date the price refresh job snapshots; crypto trades every day, so its own dates never define a session.
 
 ### List(ctx Context, filter PriceFilter) ([]PriceBar, error)
 
