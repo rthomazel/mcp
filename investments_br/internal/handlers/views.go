@@ -155,16 +155,30 @@ type totalsView struct {
 	Unvalued     int     `json:"unvalued"`
 	NetWithheld  int     `json:"net_withheld"`
 	Incomplete   int     `json:"incomplete"`
+
+	// currency and foreign are the totals in the display currency, written under its lower case code.
+	currency string
+	foreign  *foreignTotals
 }
 
-func toTotalsView(t domain.Totals) totalsView {
-	return totalsView{
-		GrossValue: optionalText(t.GrossValue), EstimatedTax: optionalText(t.EstimatedTax),
-		NetValue: optionalText(t.NetValue), AssetsGross: optionalText(t.AssetsGross),
-		Liabilities: optionalText(t.Liabilities), NetWorth: optionalText(t.NetWorth),
+func toTotalsView(t domain.Totals, c converter) totalsView {
+	view := totalsView{
+		GrossValue: cents(t.GrossValue), EstimatedTax: cents(t.EstimatedTax),
+		NetValue: cents(t.NetValue), AssetsGross: cents(t.AssetsGross),
+		Liabilities: cents(t.Liabilities), NetWorth: cents(t.NetWorth),
 		Holdings: t.Holdings, Unvalued: t.Unvalued,
 		NetWithheld: t.NetWithheld, Incomplete: t.Incomplete,
 	}
+
+	if c.on() {
+		view.currency = c.rate.Currency
+		view.foreign = &foreignTotals{
+			GrossValue: c.amount(t.GrossValue), EstimatedTax: c.amount(t.EstimatedTax), NetValue: c.amount(t.NetValue),
+			AssetsGross: c.amount(t.AssetsGross), Liabilities: c.amount(t.Liabilities), NetWorth: c.amount(t.NetWorth),
+		}
+	}
+
+	return view
 }
 
 type lotTaxView struct {
@@ -200,27 +214,39 @@ type holdingView struct {
 	Lots           []lotTaxView    `json:"lots"`
 	CurveCheck     *curveCheckView `json:"curve_check"`
 	Incomplete     []string        `json:"incomplete"`
+
+	// currency and foreign are the holding in the display currency, written under its lower case code.
+	currency string
+	foreign  *foreignHolding
 }
 
-func toHoldingView(v domain.Valuation, name string) holdingView {
+func toHoldingView(v domain.Valuation, name string, c converter) holdingView {
 	view := holdingView{
 		InstrumentID: v.InstrumentID, Name: name, Class: v.Class, Method: v.Method, Units: optionalText(v.Units),
-		GrossValue: optionalText(v.GrossValue), EstimatedTax: optionalText(v.EstimatedTax),
-		NetValue: optionalText(v.NetValue), NetWithheld: optionalString(v.NetWithheld),
-		MarketValue: optionalText(v.MarketValue), ValueDate: optionalDateText(v.ValueDate),
+		GrossValue: cents(v.GrossValue), EstimatedTax: cents(v.EstimatedTax),
+		NetValue: cents(v.NetValue), NetWithheld: optionalString(v.NetWithheld),
+		MarketValue: cents(v.MarketValue), ValueDate: optionalDateText(v.ValueDate),
 		CarriedForward: v.CarriedForward, Lots: []lotTaxView{}, Incomplete: orEmpty(v.Incomplete),
+	}
+
+	if c.on() {
+		view.currency = c.rate.Currency
+		view.foreign = &foreignHolding{
+			GrossValue: c.amount(v.GrossValue), EstimatedTax: c.amount(v.EstimatedTax),
+			NetValue: c.amount(v.NetValue), MarketValue: c.amount(v.MarketValue),
+		}
 	}
 
 	for _, lot := range v.Lots {
 		view.Lots = append(view.Lots, lotTaxView{
-			LotID: lot.LotID, OpenedOn: formatDate(lot.OpenedOn), DaysHeld: lot.DaysHeld, Gain: string(lot.Gain),
-			IOF: string(lot.IOF), IncomeTax: string(lot.IncomeTax), Credit: string(lot.Credit),
-			EstimatedTax: string(lot.EstimatedTax),
+			LotID: lot.LotID, OpenedOn: formatDate(lot.OpenedOn), DaysHeld: lot.DaysHeld, Gain: centsText(lot.Gain),
+			IOF: centsText(lot.IOF), IncomeTax: centsText(lot.IncomeTax), Credit: centsText(lot.Credit),
+			EstimatedTax: centsText(lot.EstimatedTax),
 		})
 	}
 
-	if c := v.CurveCheck; c != nil {
-		view.CurveCheck = &curveCheckView{Date: formatDate(c.Date), Computed: string(c.Computed), Reported: string(c.Reported)}
+	if check := v.CurveCheck; check != nil {
+		view.CurveCheck = &curveCheckView{Date: formatDate(check.Date), Computed: centsText(check.Computed), Reported: centsText(check.Reported)}
 	}
 
 	return view
@@ -241,6 +267,7 @@ type classTotalsView struct {
 
 type portfolioView struct {
 	Date     string            `json:"date"`
+	FX       *fxView           `json:"fx,omitempty"`
 	Totals   totalsView        `json:"totals"`
 	Classes  []classTotalsView `json:"classes"`
 	Holdings []holdingView     `json:"holdings"`
@@ -258,22 +285,37 @@ type snapshotView struct {
 	ValueDate      string   `json:"value_date"`
 	CarriedForward bool     `json:"carried_forward"`
 	Incomplete     []string `json:"incomplete"`
+
+	// currency and foreign are the snapshot in the display currency, written under its lower case code.
+	currency string
+	foreign  *foreignHolding
 }
 
 type snapshotDayView struct {
 	BusinessDay string         `json:"business_day"`
+	FX          *fxView        `json:"fx,omitempty"`
 	Totals      totalsView     `json:"totals"`
 	Holdings    []snapshotView `json:"holdings"`
 }
 
-func toSnapshotView(s domain.Snapshot) snapshotView {
-	return snapshotView{
+func toSnapshotView(s domain.Snapshot, c converter) snapshotView {
+	view := snapshotView{
 		InstrumentID: s.InstrumentID, Method: s.Method, Units: optionalText(s.Units),
-		GrossValue: optionalText(s.GrossValue), EstimatedTax: optionalText(s.EstimatedTax),
-		NetValue: optionalText(s.NetValue), NetWithheld: optionalString(s.NetWithheld),
-		MarketValue: optionalText(s.MarketValue), ValueDate: formatDate(s.ValueDate),
+		GrossValue: cents(s.GrossValue), EstimatedTax: cents(s.EstimatedTax),
+		NetValue: cents(s.NetValue), NetWithheld: optionalString(s.NetWithheld),
+		MarketValue: cents(s.MarketValue), ValueDate: formatDate(s.ValueDate),
 		CarriedForward: s.CarriedForward, Incomplete: orEmpty(s.Incomplete),
 	}
+
+	if c.on() {
+		view.currency = c.rate.Currency
+		view.foreign = &foreignHolding{
+			GrossValue: c.amount(s.GrossValue), EstimatedTax: c.amount(s.EstimatedTax),
+			NetValue: c.amount(s.NetValue), MarketValue: c.amount(s.MarketValue),
+		}
+	}
+
+	return view
 }
 
 type priceView struct {

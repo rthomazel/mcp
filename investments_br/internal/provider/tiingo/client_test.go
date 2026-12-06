@@ -74,6 +74,39 @@ func TestFetchRateEUR(t *testing.T) {
 	require.EqualValues(t, "6.0349633024", rate.Rate, "5.559104 times 1.0856")
 }
 
+func TestFetchRatesUSD(t *testing.T) {
+	var seen http.Request
+
+	client := server(t, map[string]string{"usdbrl": usdbrl}, &seen)
+
+	rates, err := client.FetchRates(context.Background(), "usd", day("2026-11-20"), day("2026-11-30"))
+	require.NoError(t, err)
+	require.Equal(t, []domain.FXRate{
+		{Currency: "USD", Rate: "5.651798", Date: day("2026-11-26")},
+		{Currency: "USD", Rate: "5.559104", Date: day("2026-11-27")},
+		{Currency: "USD", Rate: "5.559099", Date: day("2026-11-29")},
+	}, rates, "oldest first")
+
+	require.Equal(t, "2026-11-20", seen.URL.Query().Get("startDate"), "the range as asked, one request")
+	require.Equal(t, "2026-11-30", seen.URL.Query().Get("endDate"))
+}
+
+func TestFetchRatesEUR(t *testing.T) {
+	client := server(t, map[string]string{"usdbrl": usdbrl, "eurusd": eurusd}, nil)
+
+	rates, err := client.FetchRates(context.Background(), "EUR", day("2026-11-20"), day("2026-11-30"))
+	require.NoError(t, err)
+	require.Len(t, rates, 2, "only the days both pairs have")
+	require.Equal(t, day("2026-11-26"), rates[0].Date)
+	require.EqualValues(t, "6.16045982", rates[0].Rate, "5.651798 times 1.09")
+	require.EqualValues(t, "6.0349633024", rates[1].Rate)
+}
+
+func TestFetchRatesRefusesOtherCurrencies(t *testing.T) {
+	_, err := server(t, nil, nil).FetchRates(context.Background(), "GBP", day("2026-11-20"), day("2026-11-30"))
+	require.ErrorIs(t, err, domain.ErrInvalidInput)
+}
+
 func TestFetchRateFailures(t *testing.T) {
 	ctx := context.Background()
 

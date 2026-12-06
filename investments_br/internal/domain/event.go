@@ -84,6 +84,14 @@ type FXProvider interface {
 	FetchRate(ctx context.Context, currency string, date decimal.Date) (FXRate, error)
 }
 
+// FXRangeProvider is an FXProvider that can give the rates of a range of days in one request.
+type FXRangeProvider interface {
+	FXProvider
+	// FetchRates returns the rates of currency on each day from the first to the last, inclusive, that has one, oldest
+	// first. Returns ErrInvalidInput for another currency.
+	FetchRates(ctx context.Context, currency string, from, to decimal.Date) ([]FXRate, error)
+}
+
 // SnapshotIncompleteData is the payload of Events.SnapshotIncomplete.
 type SnapshotIncompleteData struct {
 	Date decimal.Date `json:"date"`

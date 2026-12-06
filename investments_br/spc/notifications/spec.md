@@ -43,7 +43,8 @@ the rate and its date: `R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)`.
 recorded for. Tiingo serves USD/BRL daily; it does not serve EUR/BRL, so the EUR rate is the USD/BRL close times the
 EUR/USD close of the same day. The rate is fetched when a monitor records an event, once per run for every event of the
 run, and kept in the event's data with its currency and date: an event keeps what it was recorded with, so a retried or
-late delivery shows the same figures.
+late delivery shows the same figures. The read tools `get_portfolio` and `get_snapshots` show their figures in the same
+currency at the same close, fetched when they are called (see the valuation spec).
 
 ## Behavior
 

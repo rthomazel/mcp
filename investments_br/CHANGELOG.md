@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.4.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.4.0) feat: figures in the display currency
+
+### feat
+
+- **(tools)** `get_portfolio` and `get_snapshots` show each holding, snapshot and totals object also in the display currency (`DISPLAY_CURRENCY`: USD by default, EUR or NONE), under its lower case code (`usd`, `eur`), with `fx` giving the currency, the rate in BRL per unit and the date of the close used. `get_snapshots` carries one per day, at that day's close. The totals are converted from the BRL totals. With the currency off, or no rate, BRL is unchanged.
+- **(fx)** the Tiingo client gives the rates of a range of days in one request per pair, and the rate source keeps them in memory: settled days for good, the last two days for an hour, only the stretch not yet held is fetched, and a failure serves what is held.
+
+### changed
+
+- **(tools)** every BRL amount in `get_portfolio` and `get_snapshots` is rounded to cents, the figures of a lot and of the curve check included. Units and stored figures keep their precision.
+
 ## [0.3.1](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.3.1) fix: rates not yet published are not missing
 
 ### fix

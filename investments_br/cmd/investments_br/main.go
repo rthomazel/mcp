@@ -154,6 +154,7 @@ func run() error {
 		handlers.Jobs{Rates: job, Prices: priceJob, Snapshots: snapshotJob},
 		location, cfg.QueryTimeout,
 	)
+	tools.SetForeignRates(fxSource)
 
 	return serve.Stdio("investments-br-mcp", version, func(s *server.MCPServer) { tools.Register(s) })
 }

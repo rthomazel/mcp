@@ -32,3 +32,13 @@ Whether the source can have a rate: it exists, has a provider and a currency oth
 5. Keep the rate for hitTTL and return it.
 
 Safe for concurrent use, since the monitors run at the same time.
+
+## Source.Rates(ctx Context, dates []Date) map[Date]\*FXRate
+
+1. If the source is not enabled or there are no dates, return nothing.
+2. A provider that cannot give a range is asked with Rate for each date.
+3. Otherwise ask for the closes from lookback (10) days before the first date to the last date, fetching only what is not held: the days before the held range, the days after it, and the last days again when the held ones are older than hitTTL and within settledAfter (2) days of today. Days older than that are kept for good.
+4. A failure is logged and kept for missTTL, nothing is fetched until then, and what is held is still served.
+5. Each date takes the close of the latest day on or before it; a date with none is left out.
+
+Safe for concurrent use.

@@ -38,7 +38,7 @@ func (h *Handler) HandleGetPortfolio(ctx context.Context, req mcp.CallToolReques
 		return h.failure(ctx, tool, err), nil
 	}
 
-	view, err := toPortfolioView(day, valuations, names)
+	view, err := toPortfolioView(day, valuations, names, converter{h.foreignRates(ctx, []decimal.Date{day})[day]})
 	if err != nil {
 		return h.failure(ctx, tool, err), nil
 	}
@@ -61,21 +61,21 @@ func (h *Handler) names(ctx context.Context) (map[int]string, error) {
 	return names, nil
 }
 
-func toPortfolioView(day decimal.Date, valuations []domain.Valuation, names map[int]string) (portfolioView, error) {
+func toPortfolioView(day decimal.Date, valuations []domain.Valuation, names map[int]string, c converter) (portfolioView, error) {
 	totals, err := domain.SumValuations(valuations)
 	if err != nil {
 		return portfolioView{}, err
 	}
 
 	view := portfolioView{
-		Date: formatDate(day), Totals: toTotalsView(totals), Classes: []classTotalsView{},
+		Date: formatDate(day), FX: c.view(), Totals: toTotalsView(totals, c), Classes: []classTotalsView{},
 		Holdings: make([]holdingView, 0, len(valuations)),
 	}
 
 	byClass := map[string][]domain.Valuation{}
 	for _, valuation := range valuations {
 		byClass[valuation.Class] = append(byClass[valuation.Class], valuation)
-		view.Holdings = append(view.Holdings, toHoldingView(valuation, names[valuation.InstrumentID]))
+		view.Holdings = append(view.Holdings, toHoldingView(valuation, names[valuation.InstrumentID], c))
 	}
 
 	classes := make([]string, 0, len(byClass))
@@ -91,7 +91,7 @@ func toPortfolioView(day decimal.Date, valuations []domain.Valuation, names map[
 			return portfolioView{}, err
 		}
 
-		view.Classes = append(view.Classes, classTotalsView{Class: class, totalsView: toTotalsView(classTotals)})
+		view.Classes = append(view.Classes, classTotalsView{Class: class, totalsView: toTotalsView(classTotals, c)})
 	}
 
 	return view, nil
@@ -187,7 +187,7 @@ func (h *Handler) HandleGetSnapshots(ctx context.Context, req mcp.CallToolReques
 		return h.failure(ctx, tool, err), nil
 	}
 
-	days, err := toSnapshotDays(rows)
+	days, err := toSnapshotDays(rows, h.foreignRates(ctx, snapshotDates(rows)))
 	if err != nil {
 		return h.failure(ctx, tool, err), nil
 	}
@@ -195,8 +195,21 @@ func (h *Handler) HandleGetSnapshots(ctx context.Context, req mcp.CallToolReques
 	return jsonResult(days)
 }
 
+// snapshotDates are the distinct business days of the rows.
+func snapshotDates(rows []domain.Snapshot) []decimal.Date {
+	var dates []decimal.Date
+
+	for _, row := range rows {
+		if len(dates) == 0 || !dates[len(dates)-1].Equal(row.BusinessDay) {
+			dates = append(dates, row.BusinessDay)
+		}
+	}
+
+	return dates
+}
+
 // toSnapshotDays groups rows, which come newest first, by business day.
-func toSnapshotDays(rows []domain.Snapshot) ([]snapshotDayView, error) {
+func toSnapshotDays(rows []domain.Snapshot, rates map[decimal.Date]*domain.FXRate) ([]snapshotDayView, error) {
 	days := []snapshotDayView{}
 
 	for start := 0; start < len(rows); {
@@ -210,13 +223,15 @@ func toSnapshotDays(rows []domain.Snapshot) ([]snapshotDayView, error) {
 			return nil, err
 		}
 
+		c := converter{rates[rows[start].BusinessDay]}
+
 		day := snapshotDayView{
-			BusinessDay: formatDate(rows[start].BusinessDay), Totals: toTotalsView(totals),
+			BusinessDay: formatDate(rows[start].BusinessDay), FX: c.view(), Totals: toTotalsView(totals, c),
 			Holdings: make([]snapshotView, 0, end-start),
 		}
 
 		for _, row := range rows[start:end] {
-			day.Holdings = append(day.Holdings, toSnapshotView(row))
+			day.Holdings = append(day.Holdings, toSnapshotView(row, c))
 		}
 
 		days = append(days, day)
