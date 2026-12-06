@@ -157,7 +157,8 @@ type fakeProvider struct {
 
 func (p *fakeProvider) Name() string { return "fake" }
 
-func (p *fakeProvider) FetchPrices(_ context.Context, symbol string, _ *domain.Date) ([]domain.PriceBar, error) {
+func (p *fakeProvider) FetchPrices(_ context.Context, instrument domain.Instrument, _ *domain.Date) ([]domain.PriceBar, error) {
+	symbol := instrument.Symbol
 	p.fetched = append(p.fetched, symbol)
 
 	if err := p.errs[symbol]; err != nil {
@@ -177,7 +178,7 @@ type cancelingProvider struct{ cancel context.CancelFunc }
 
 func (p *cancelingProvider) Name() string { return "canceling" }
 
-func (p *cancelingProvider) FetchPrices(context.Context, string, *domain.Date) ([]domain.PriceBar, error) {
+func (p *cancelingProvider) FetchPrices(context.Context, domain.Instrument, *domain.Date) ([]domain.PriceBar, error) {
 	p.cancel()
 
 	return []domain.PriceBar{newBar(2)}, nil

@@ -71,11 +71,14 @@ type holdingView struct {
 type portfolioView struct {
 	Date               string               `json:"date"`
 	SecuritiesValueUSD *string              `json:"securities_value_usd"`
+	StocksValueUSD     *string              `json:"stocks_value_usd"`
+	CryptoValueUSD     *string              `json:"crypto_value_usd"`
 	Complete           bool                 `json:"complete"`
 	Holdings           []holdingView        `json:"holdings"`
 	IntegrityErrors    []integrityView      `json:"integrity_errors"`
 	Cash               cashBalanceView      `json:"cash"`
 	AccountEquityUSD   *string              `json:"account_equity_usd"`
+	StocksEquityUSD    *string              `json:"stocks_equity_usd"`
 	ClosedPositions    []closedPositionView `json:"closed_positions"`
 	PnL                pnlTotalsView        `json:"pnl"`
 }
@@ -227,8 +230,10 @@ func toPortfolioView(portfolio domain.Portfolio, instruments map[int]domain.Inst
 
 	return portfolioView{
 		Date: formatDate(portfolio.Date), SecuritiesValueUSD: optionalDecimal(portfolio.SecuritiesValueUSD),
+		StocksValueUSD: optionalDecimal(portfolio.StocksValueUSD), CryptoValueUSD: optionalDecimal(portfolio.CryptoValueUSD),
 		Complete: portfolio.Complete, Holdings: holdings, IntegrityErrors: toIntegrityViews(portfolio.IntegrityErrors),
 		Cash: toCashBalanceView(portfolio.Cash), AccountEquityUSD: optionalDecimal(portfolio.AccountEquityUSD),
+		StocksEquityUSD: optionalDecimal(portfolio.StocksEquityUSD),
 		ClosedPositions: toClosedPositionViews(portfolio.ClosedPositions, instruments), PnL: toPnLTotalsView(portfolio.PnL),
 	}
 }
@@ -394,6 +399,8 @@ type valuePointView struct {
 	SecuritiesValueUSD string  `json:"securities_value_usd"`
 	CashUSD            *string `json:"cash_usd"`
 	AccountEquityUSD   *string `json:"account_equity_usd"`
+	StocksValueUSD     *string `json:"stocks_value_usd,omitempty"`
+	StocksEquityUSD    *string `json:"stocks_equity_usd,omitempty"`
 }
 
 type extremeView struct {
@@ -432,6 +439,8 @@ type valueHistoryView struct {
 	Securities          *seriesSummaryView `json:"securities"`
 	Equity              *seriesSummaryView `json:"equity"`
 	NetContributionsUSD *string            `json:"net_contributions_usd"`
+	Stocks              *seriesSummaryView `json:"stocks"`
+	StocksEquity        *seriesSummaryView `json:"stocks_equity"`
 	Note                string             `json:"note"`
 }
 
@@ -502,12 +511,14 @@ func toValueHistoryView(history domain.ValueHistory) valueHistoryView {
 		points = append(points, valuePointView{
 			Date: formatDate(point.Date), SecuritiesValueUSD: string(point.SecuritiesValueUSD),
 			CashUSD: optionalDecimal(point.CashUSD), AccountEquityUSD: optionalDecimal(point.AccountEquityUSD),
+			StocksValueUSD: optionalDecimal(point.StocksValueUSD), StocksEquityUSD: optionalDecimal(point.StocksEquityUSD),
 		})
 	}
 
 	view := valueHistoryView{
 		WindowDays: history.WindowDays, Points: points, Securities: toSeriesSummaryView(history.Securities),
 		Equity: toSeriesSummaryView(history.Equity), NetContributionsUSD: optionalDecimal(history.NetContributionsUSD),
+		Stocks: toSeriesSummaryView(history.Stocks), StocksEquity: toSeriesSummaryView(history.StocksEquity),
 		Note: historyNote,
 	}
 

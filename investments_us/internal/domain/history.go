@@ -16,6 +16,8 @@ type ValuePoint struct {
 	SecuritiesValueUSD Decimal  // zero when the date has only a cash snapshot
 	CashUSD            *Decimal // nil without a cash snapshot
 	AccountEquityUSD   *Decimal // nil without a cash snapshot
+	StocksValueUSD     *Decimal // the part that is not crypto, nil when the range holds no crypto
+	StocksEquityUSD    *Decimal // stocks value plus cash, nil without crypto in the range or a cash snapshot
 }
 
 // Extreme is a value and the date it occurred.
@@ -110,6 +112,8 @@ type ValueHistory struct {
 	Securities          *SeriesSummary // nil when the range has no points
 	Equity              *SeriesSummary // nil when no date in the range has a cash snapshot
 	NetContributionsUSD *Decimal       // nil exactly when Equity is nil
+	Stocks              *SeriesSummary // over the stocks value, nil when the range holds no crypto
+	StocksEquity        *SeriesSummary // nil when Equity is nil or the range holds no crypto
 }
 
 // Normalize defaults the window to one day and checks the range.

@@ -79,19 +79,31 @@ func (s *Store) GetPortfolio(ctx context.Context, date *domain.Date) (domain.Por
 
 	portfolio.Complete = true
 
-	value := pnl.Securities
-	if value == nil {
-		zero := domain.Decimal("0")
-		value = &zero
+	portfolio.SecuritiesValueUSD = zeroIfNil(pnl.Securities)
+	portfolio.StocksValueUSD = zeroIfNil(pnl.Stocks)
+	portfolio.CryptoValueUSD = zeroIfNil(pnl.Crypto)
+
+	if !cash.Initialized {
+		return portfolio, nil
 	}
 
-	portfolio.SecuritiesValueUSD = value
-
-	if cash.Initialized {
-		portfolio.AccountEquityUSD, err = s.accountEquity(ctx, *value, *cash.BalanceUSD)
+	if portfolio.AccountEquityUSD, err = s.accountEquity(ctx, *portfolio.SecuritiesValueUSD, *cash.BalanceUSD); err != nil {
+		return portfolio, err
 	}
+
+	portfolio.StocksEquityUSD, err = s.accountEquity(ctx, *portfolio.StocksValueUSD, *cash.BalanceUSD)
 
 	return portfolio, err
+}
+
+func zeroIfNil(value *domain.Decimal) *domain.Decimal {
+	if value == nil {
+		zero := domain.Decimal("0")
+
+		return &zero
+	}
+
+	return value
 }
 
 // withholdPrices removes the figures that would mislead over a partial set of prices.
@@ -101,6 +113,7 @@ func (s *Store) withholdPrices(portfolio *domain.Portfolio) {
 	}
 
 	portfolio.PnL.UnrealizedPnLUSD, portfolio.PnL.TotalReturnUSD = nil, nil
+	portfolio.StocksValueUSD, portfolio.CryptoValueUSD = nil, nil
 }
 
 func (s *Store) accountEquity(ctx context.Context, securities, cash domain.Decimal) (*domain.Decimal, error) {

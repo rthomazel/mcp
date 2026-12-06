@@ -53,6 +53,11 @@ ends several hours before the US close. This skew is accepted.
 A portfolio holding only crypto has no session date and so produces no snapshots until a
 non-crypto price exists. Accepted for now.
 
+### Ledger
+
+A crypto trade's effective date is the UTC date of its execution; the next-session rule for
+after-hours trades does not apply, since crypto trades around the clock.
+
 ### Reporting
 
 Crypto is part of the same portfolio. Totals, positions, P&L and per-holding allocation include it.
@@ -97,8 +102,6 @@ or more days older than the run date.
 
 - A per-monitor setting to include crypto, off by default. Adding it later changes nothing for
   the default, so it is deferred until wanted.
-- Effective date of a crypto trade: the market-hours rule of the next session does not
-  apply; the UTC date of execution is the likely rule.
 - Whether to add weekend snapshots later; it needs a carry-forward rule for securities.
 
 ## Refs

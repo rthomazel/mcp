@@ -19,7 +19,9 @@ func (h *Handler) HandleAddInstrument(ctx context.Context, req mcp.CallToolReque
 		name   string
 		target *string
 	}{
-		{"symbol", &draft.Symbol}, {"exchange", &draft.Exchange}, {"name", &draft.Name},
+		{"symbol", &draft.Symbol},
+		{"exchange", &draft.Exchange},
+		{"name", &draft.Name},
 		{"instrument_type", &draft.InstrumentType},
 	}
 

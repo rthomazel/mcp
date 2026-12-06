@@ -1,7 +1,7 @@
 # Constants
 
 costBasisSQL = the cost walk, not a standalone constant but the leading CTEs of portfolioPnLSQL: walk each instrument's ledger up to the reference date in ledger order (effective date, execution time, id) as a recursive query carrying running quantity, running cost and cumulative realized P&L, applying the average-cost rules below; take each instrument's final state and add cumulative dividends, tax and fees by sums over the same ledger; skip instruments whose running quantity goes negative.
-portfolioPnLSQL = valuationSQL as a CTE joined to costBasisSQL by instrument, adding each open holding's cost, average cost, unrealized P&L (market value minus cost, where a usable price exists), unrealized P&L as a percent of cost, and total return (unrealized plus realized plus dividends minus tax); also returns the zero-quantity instruments from costBasisSQL as closed rows with realized P&L, dividends, tax, fees and their total return, and the totals over every open and closed row as a rollup row.
+portfolioPnLSQL = valuationSQL as a CTE joined to costBasisSQL by instrument, adding each open holding's cost, average cost, unrealized P&L (market value minus cost, where a usable price exists), unrealized P&L as a percent of cost, and total return (unrealized plus realized plus dividends minus tax); adding the instrument type to each row and, on every row, the sum of market values over the rows that are not crypto and over the rows that are, which split the securities total; also returns the zero-quantity instruments from costBasisSQL as closed rows with realized P&L, dividends, tax, fees and their total return, and the totals over every open and closed row as a rollup row.
 
 # Rules
 

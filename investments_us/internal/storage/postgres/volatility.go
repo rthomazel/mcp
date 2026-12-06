@@ -16,7 +16,7 @@ import (
 // strictly after the look-back start and before the latest date. The threshold is compared as the move against
 // the threshold times the volatility, so no division rounds it.
 const priceVolatilitySQL = `WITH latest AS (
-    SELECT MAX(date) AS date FROM prices
+    SELECT ` + sessionDateSQL + ` AS date
 ), px AS (
     SELECT date, adjusted_close AS adj FROM prices WHERE instrument_id = $1
 ), moves AS (

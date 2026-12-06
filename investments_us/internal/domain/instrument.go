@@ -6,10 +6,14 @@ import (
 )
 
 const (
-	InstrumentStock = "STOCK"
-	InstrumentETF   = "ETF"
-	InstrumentFund  = "FUND"
-	InstrumentOther = "OTHER"
+	InstrumentStock  = "STOCK"
+	InstrumentETF    = "ETF"
+	InstrumentFund   = "FUND"
+	InstrumentOther  = "OTHER"
+	InstrumentCrypto = "CRYPTO"
+
+	// ExchangeCrypto is the exchange of every crypto instrument, which has no listing venue.
+	ExchangeCrypto = "CRYPTO"
 
 	currencyUSD = "USD"
 )
@@ -48,8 +52,13 @@ func (i Instrument) Validate() error {
 
 	switch i.InstrumentType {
 	case InstrumentStock, InstrumentETF, InstrumentFund, InstrumentOther:
-		return nil
+	case InstrumentCrypto:
+		if i.Exchange != ExchangeCrypto {
+			return fmt.Errorf("%w: the exchange of a crypto instrument must be %s", ErrInvalidInput, ExchangeCrypto)
+		}
+	default:
+		return fmt.Errorf("%w: unknown instrument type %q", ErrInvalidInput, i.InstrumentType)
 	}
 
-	return fmt.Errorf("%w: unknown instrument type %q", ErrInvalidInput, i.InstrumentType)
+	return nil
 }

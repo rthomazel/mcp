@@ -2,7 +2,7 @@
 
 accountEquitySQL = select the sum of two NUMERIC parameters, the securities value and the cash balance.
 
-valuationSQL = for each active position as of the reference date (positionsSQL), take the latest prices row with date on or before the reference date (lateral join, newest first, one row); return quantity, close, price date, days between the reference date and the price date, market value as quantity times close, the sum of market values over the rows that have a price, the same sum over the rows of type CRYPTO and over the rest, and each row's market value divided by the whole sum.
+valuationSQL = for each active position as of the reference date (positionsSQL), take the latest prices row with date on or before the reference date (lateral join, newest first, one row); return quantity, close, price date, days between the reference date and the price date, market value as quantity times close, the sum of market values over the rows that have a price, and each row's market value divided by that sum. The stocks and crypto sums are taken in portfolioPnLSQL, see costbasis.md.
 
 # Functions
 

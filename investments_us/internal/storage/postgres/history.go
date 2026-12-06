@@ -17,15 +17,37 @@ const (
 	historyBoundsSQL = `
 SELECT MIN(date), MAX(date) FROM (SELECT date FROM snapshots UNION SELECT date FROM cash_snapshots) dates`
 
-	// dailySeriesSQL is the daily series every history query reads. A cash-only
-	// date has securities value zero; equity needs a cash snapshot.
-	dailySeriesSQL = `
-daily AS (
-    SELECT d.date, COALESCE(s.total, 0) AS securities, c.balance_usd AS cash,
-           CASE WHEN c.balance_usd IS NULL THEN NULL ELSE COALESCE(s.total, 0) + c.balance_usd END AS equity
+	// seriesRowsSQL is one row per snapshot or cash snapshot date. A cash-only date has securities value
+	// zero; equity needs a cash snapshot. The stocks value is the securities value without crypto.
+	seriesRowsSQL = `
+    SELECT d.date, COALESCE(s.total, 0) AS securities, COALESCE(s.stocks, 0) AS stocks, c.balance_usd AS cash,
+           CASE WHEN c.balance_usd IS NULL THEN NULL ELSE COALESCE(s.total, 0) + c.balance_usd END AS equity,
+           CASE WHEN c.balance_usd IS NULL THEN NULL ELSE COALESCE(s.stocks, 0) + c.balance_usd END AS stocks_equity
     FROM (SELECT date FROM snapshots UNION SELECT date FROM cash_snapshots) d
-    LEFT JOIN (SELECT date, SUM(market_value_usd) AS total FROM snapshots GROUP BY date) s ON s.date = d.date
-    LEFT JOIN cash_snapshots c ON c.date = d.date
+    LEFT JOIN (
+        SELECT sn.date, SUM(sn.market_value_usd) AS total,
+               COALESCE(SUM(sn.market_value_usd) FILTER (WHERE i.instrument_type <> 'CRYPTO'), 0) AS stocks
+        FROM snapshots sn JOIN instruments i ON i.id = sn.instrument_id GROUP BY sn.date
+    ) s ON s.date = d.date
+    LEFT JOIN cash_snapshots c ON c.date = d.date`
+
+	// dailySeriesSQL is the daily series the history reads, crypto included in securities and equity.
+	dailySeriesSQL = `
+daily AS (` + seriesRowsSQL + `
+)`
+
+	// stocksSeriesSQL is the same relation with securities and equity holding the stocks values, so the
+	// queries over the portfolio as a whole, which leave crypto out, use it in place of dailySeriesSQL.
+	stocksSeriesSQL = `
+daily AS (
+    SELECT date, stocks AS securities, cash, stocks_equity AS equity FROM (` + seriesRowsSQL + `
+    ) series
+)`
+
+	cryptoInRangeSQL = `
+SELECT EXISTS (
+    SELECT 1 FROM snapshots s JOIN instruments i ON i.id = s.instrument_id
+    WHERE i.instrument_type = 'CRYPTO' AND s.date BETWEEN $1::date AND $2::date
 )`
 
 	// The window number is the whole days from the range start over the window; the newest date of each window is kept.
@@ -34,7 +56,7 @@ daily AS (
     FROM daily
     WHERE date BETWEEN $1::date AND $2::date
 )
-SELECT date, securities::text, cash::text, equity::text
+SELECT date, securities::text, cash::text, equity::text, stocks::text, stocks_equity::text
 FROM windowed
 WHERE rank = 1
 ORDER BY date
@@ -88,7 +110,7 @@ FROM latest, high, baseline, range_high, range_low, worst`
 	// drawdownStateSQL takes $1, the increment, and $2, the most levels. A row is shallower than a
 	// level when its drawdown is above it, compared by cross multiplication so no division rounds it.
 	// The crossing is the first date after the latest shallower one; a zero peak is shallower than every level.
-	drawdownStateSQL = `WITH ` + dailySeriesSQL + drawdownStateBody
+	drawdownStateSQL = `WITH ` + stocksSeriesSQL + drawdownStateBody
 
 	// drawdownStateBody continues a query that defined daily(date, securities).
 	drawdownStateBody = `, running AS (
@@ -117,7 +139,7 @@ LEFT JOIN LATERAL (
 ORDER BY lv.k`
 
 	// highStateSQL compares the latest securities value with the highest earlier one, the earliest date winning a tie.
-	highStateSQL = `WITH ` + dailySeriesSQL + highStateBody
+	highStateSQL = `WITH ` + stocksSeriesSQL + highStateBody
 
 	// highStateBody continues a query that defined daily(date, securities).
 	highStateBody = `, latest AS (
@@ -142,18 +164,19 @@ moves AS (
     FROM steps
     JOIN snapshots prv ON prv.date = steps.prev
     JOIN snapshots cur ON cur.date = steps.date AND cur.instrument_id = prv.instrument_id
+    JOIN instruments i ON i.id = cur.instrument_id AND i.instrument_type <> 'CRYPTO'
     WHERE steps.date > $1::date
 )`
 
 	// marketMovementSQL takes $1, the window start, and $2, the threshold in percent. The base is the last
 	// snapshot date on or before the start; no row without one. The threshold is compared by cross
 	// multiplication so no division rounds it, and never when the base value is zero.
-	marketMovementSQL = `WITH ` + marketMovesCTE + `, base AS (
-    SELECT date, SUM(market_value_usd) AS value FROM snapshots
-    WHERE date = (SELECT MAX(date) FROM snapshots WHERE date <= $1::date) GROUP BY date
+	marketMovementSQL = `WITH ` + stocksSeriesSQL + `, ` + marketMovesCTE + `, base AS (
+    SELECT date, securities AS value FROM daily
+    WHERE date = (SELECT MAX(date) FROM snapshots WHERE date <= $1::date)
 ), latest AS (
-    SELECT date, SUM(market_value_usd) AS value FROM snapshots
-    WHERE date = (SELECT MAX(date) FROM snapshots) GROUP BY date
+    SELECT date, securities AS value FROM daily
+    WHERE date = (SELECT MAX(date) FROM snapshots)
 ), market AS (
     SELECT COALESCE(SUM(movement), 0) AS total FROM moves
 )
@@ -232,6 +255,36 @@ func (s *Store) GetValueHistory(ctx context.Context, filter domain.HistoryFilter
 		history.NetContributionsUSD = &contributions
 	}
 
+	return s.addStocksSplit(ctx, history)
+}
+
+// addStocksSplit adds the stocks summaries when the range holds crypto, and clears the stocks figures of
+// the points otherwise, since they would repeat the totals.
+func (s *Store) addStocksSplit(ctx context.Context, history domain.ValueHistory) (domain.ValueHistory, error) {
+	var hasCrypto bool
+	if err := s.db.GetContext(ctx, &hasCrypto, cryptoInRangeSQL, history.From, history.To); err != nil {
+		return domain.ValueHistory{}, fmt.Errorf("checking the range for crypto: %w", err)
+	}
+
+	if !hasCrypto {
+		for i := range history.Points {
+			history.Points[i].StocksValueUSD, history.Points[i].StocksEquityUSD = nil, nil
+		}
+
+		return history, nil
+	}
+
+	var err error
+	if history.Stocks, err = s.seriesSummary(ctx, "stocks", history.From, history.To); err != nil {
+		return domain.ValueHistory{}, err
+	}
+
+	if history.Equity != nil {
+		if history.StocksEquity, err = s.seriesSummary(ctx, "stocks_equity", history.From, history.To); err != nil {
+			return domain.ValueHistory{}, err
+		}
+	}
+
 	return history, nil
 }
 
@@ -246,15 +299,16 @@ func (s *Store) historyPoints(ctx context.Context, history domain.ValueHistory) 
 
 	for rows.Next() {
 		var (
-			point        domain.ValuePoint
-			cash, equity sql.NullString
+			point                              domain.ValuePoint
+			cash, equity, stocks, stocksEquity sql.NullString
 		)
 
-		if err := rows.Scan(&point.Date, &point.SecuritiesValueUSD, &cash, &equity); err != nil {
+		if err := rows.Scan(&point.Date, &point.SecuritiesValueUSD, &cash, &equity, &stocks, &stocksEquity); err != nil {
 			return nil, fmt.Errorf("scanning value point: %w", err)
 		}
 
 		point.CashUSD, point.AccountEquityUSD = decimalPtr(cash), decimalPtr(equity)
+		point.StocksValueUSD, point.StocksEquityUSD = decimalPtr(stocks), decimalPtr(stocksEquity)
 		points = append(points, point)
 	}
 

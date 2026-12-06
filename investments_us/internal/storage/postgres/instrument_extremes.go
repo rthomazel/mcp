@@ -15,14 +15,14 @@ const (
 	// and it is empty, so nothing is judged, when the instrument has no price on the store's latest price date.
 	instrumentDrawdownSQL = `WITH daily AS (
     SELECT date, adjusted_close AS securities FROM prices
-    WHERE instrument_id = $3 AND EXISTS (SELECT 1 FROM prices WHERE instrument_id = $3 AND date = (SELECT MAX(date) FROM prices))
+    WHERE instrument_id = $3 AND EXISTS (SELECT 1 FROM prices WHERE instrument_id = $3 AND date = ` + sessionDateSQL + `)
 )` + drawdownStateBody
 
 	// instrumentHighSQL is the high state query over an instrument's adjusted closes: $1 the instrument id. The
 	// series is empty when the instrument has no price on the store's latest price date.
 	instrumentHighSQL = `WITH daily AS (
     SELECT date, adjusted_close AS securities FROM prices
-    WHERE instrument_id = $1 AND EXISTS (SELECT 1 FROM prices WHERE instrument_id = $1 AND date = (SELECT MAX(date) FROM prices))
+    WHERE instrument_id = $1 AND EXISTS (SELECT 1 FROM prices WHERE instrument_id = $1 AND date = ` + sessionDateSQL + `)
 )` + highStateBody
 
 	// heldTickersSQL lists the symbols of the instruments held on the latest snapshot date.
@@ -68,7 +68,7 @@ func (s *Monitors) ListHeldTickers(ctx context.Context) ([]string, error) {
 // latest price date of the store, and reached is the target within its low to high range, ends included.
 const priceTargetSQL = `SELECT date, trim_scale(low)::text, trim_scale(high)::text, trim_scale(close)::text,
        low <= $2::numeric AND $2::numeric <= high
-FROM prices WHERE instrument_id = $1 AND date = (SELECT MAX(date) FROM prices)`
+FROM prices WHERE instrument_id = $1 AND date = ` + sessionDateSQL
 
 // GetPriceTarget returns the ticker's price range on the latest price date and whether it holds the price.
 func (s *Monitors) GetPriceTarget(ctx context.Context, ticker string, price domain.Decimal) (*domain.PriceTarget, error) {

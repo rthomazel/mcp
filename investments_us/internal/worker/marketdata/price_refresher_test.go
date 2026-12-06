@@ -28,12 +28,15 @@ type fakeProvider struct {
 	history map[string][]domain.PriceBar
 	errs    map[string]error
 	calls   []fetchCall
+	types   []string // the instrument type of each call
 }
 
 func (p *fakeProvider) Name() string { return "fake" }
 
-func (p *fakeProvider) FetchPrices(_ context.Context, symbol string, from *domain.Date) ([]domain.PriceBar, error) {
+func (p *fakeProvider) FetchPrices(_ context.Context, instrument domain.Instrument, from *domain.Date) ([]domain.PriceBar, error) {
+	symbol := instrument.Symbol
 	p.calls = append(p.calls, fetchCall{symbol, from})
+	p.types = append(p.types, instrument.InstrumentType)
 
 	if err := p.errs[symbol]; err != nil {
 		return nil, err
@@ -107,7 +110,8 @@ func (s *fakeStore) GetPositions(context.Context, *domain.Date) (domain.Position
 	for _, instrument := range s.instruments {
 		if !s.sold[instrument.ID] {
 			result.Positions = append(result.Positions, domain.Position{
-				InstrumentID: instrument.ID, Symbol: instrument.Symbol, Exchange: instrument.Exchange, Quantity: "1",
+				InstrumentID: instrument.ID, Symbol: instrument.Symbol, Exchange: instrument.Exchange,
+				InstrumentType: instrument.InstrumentType, Quantity: "1",
 			})
 		}
 	}
@@ -425,4 +429,30 @@ func TestRefreshTaskReturnsTheJobError(t *testing.T) {
 
 	assert.Error(t, RefreshTask(newJob(store, &jobProvider{}), testRunTimes).Run(context.Background()))
 	assert.Empty(t, store.snapshotted)
+}
+
+func TestRefreshAllPassesTheInstrumentTypeToTheProvider(t *testing.T) {
+	store := newFakeStore()
+	store.add("VTI", bar(2))
+	store.add("BTCUSD", bar(2))
+	store.instruments[0].InstrumentType = domain.InstrumentETF
+	store.instruments[1].InstrumentType = domain.InstrumentCrypto
+	provider := &fakeProvider{history: map[string][]domain.PriceBar{"VTI": {bar(2)}, "BTCUSD": {bar(2)}}}
+
+	_, err := newRefresher(store, provider).RefreshAll(context.Background(), nil)
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{domain.InstrumentETF, domain.InstrumentCrypto}, provider.types)
+}
+
+func TestRegisterInstrumentFetchesCryptoHistoryByType(t *testing.T) {
+	store := newFakeStore()
+	provider := &fakeProvider{history: map[string][]domain.PriceBar{"BTCUSD": {bar(2)}}}
+
+	_, err := newRefresher(store, provider).RegisterInstrument(context.Background(), domain.Instrument{
+		Symbol: "BTCUSD", Exchange: domain.ExchangeCrypto, Name: "Bitcoin", Currency: "USD", InstrumentType: domain.InstrumentCrypto,
+	})
+
+	require.NoError(t, err)
+	assert.Equal(t, []string{domain.InstrumentCrypto}, provider.types)
 }

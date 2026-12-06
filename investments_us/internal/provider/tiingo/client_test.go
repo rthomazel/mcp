@@ -16,6 +16,10 @@ import (
 
 const csvHeader = "date,open,high,low,close,adjClose,volume\n"
 
+func stock(symbol string) domain.Instrument {
+	return domain.Instrument{Symbol: symbol, Exchange: "NYSE", InstrumentType: domain.InstrumentStock}
+}
+
 func serve(t *testing.T, status int, body string) *Client {
 	t.Helper()
 
@@ -31,7 +35,7 @@ func serve(t *testing.T, status int, body string) *Client {
 func fetch(t *testing.T, status int, body string) ([]domain.PriceBar, error) {
 	t.Helper()
 
-	return serve(t, status, body).FetchPrices(context.Background(), "VOO", nil)
+	return serve(t, status, body).FetchPrices(context.Background(), stock("VOO"), nil)
 }
 
 func TestFetchPricesRequest(t *testing.T) {
@@ -46,7 +50,7 @@ func TestFetchPricesRequest(t *testing.T) {
 
 	client := NewClient("secret-key", server.URL)
 
-	bars, err := client.FetchPrices(context.Background(), "BRK.B", nil)
+	bars, err := client.FetchPrices(context.Background(), stock("BRK.B"), nil)
 	require.NoError(t, err)
 	assert.Empty(t, bars)
 	assert.NotNil(t, bars)
@@ -60,7 +64,7 @@ func TestFetchPricesRequest(t *testing.T) {
 	assert.NotContains(t, got.URL.String(), "secret-key", "the key never goes in the URL")
 
 	from := time.Date(2026, 11, 13, 0, 0, 0, 0, time.UTC)
-	_, err = client.FetchPrices(context.Background(), "VOO", &from)
+	_, err = client.FetchPrices(context.Background(), stock("VOO"), &from)
 	require.NoError(t, err)
 	assert.Equal(t, "2026-11-13", got.URL.Query().Get("startDate"))
 	assert.Equal(t, "tiingo", client.Name())
@@ -144,7 +148,7 @@ func TestFetchPricesTransportError(t *testing.T) {
 	url := server.URL
 	server.Close()
 
-	_, err := NewClient("secret-key", url).FetchPrices(context.Background(), "VOO", nil)
+	_, err := NewClient("secret-key", url).FetchPrices(context.Background(), stock("VOO"), nil)
 	require.Error(t, err)
 	assert.NotContains(t, err.Error(), "secret-key")
 	assert.NotContains(t, err.Error(), url, "the URL is dropped from the error")
@@ -159,6 +163,6 @@ func TestFetchPricesHonorsContext(t *testing.T) {
 	}))
 	defer server.Close()
 
-	_, err := NewClient("k", server.URL).FetchPrices(ctx, "VOO", nil)
+	_, err := NewClient("k", server.URL).FetchPrices(ctx, stock("VOO"), nil)
 	assert.ErrorIs(t, err, context.Canceled)
 }

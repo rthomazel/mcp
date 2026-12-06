@@ -54,7 +54,7 @@ WITH RECURSIVE ledger AS (
     GROUP BY instrument_id
 ), v AS (` + valuationSQL + `
 ), pnl AS (
-    SELECT i.id, i.symbol, i.exchange, f.qty, f.cost, f.realized, s.dividends, s.tax, s.fees,
+    SELECT i.id, i.symbol, i.exchange, i.instrument_type, f.qty, f.cost, f.realized, s.dividends, s.tax, s.fees,
            v.quantity, v.close, v.price_date, v.age_days, v.market_value, v.allocation,
            v.market_value::numeric - f.cost AS unrealized
     FROM final f
@@ -72,7 +72,9 @@ SELECT id, symbol, exchange, quantity, close, price_date, age_days, market_value
        trim_scale(SUM(dividends) OVER ())::text, trim_scale(SUM(tax) OVER ())::text, trim_scale(SUM(fees) OVER ())::text,
        trim_scale(SUM(unrealized) OVER () + SUM(realized) OVER () + SUM(dividends) OVER () - SUM(tax) OVER ())::text,
        trim_scale(realized + dividends - tax)::text AS closed_return,
-       trim_scale(SUM(market_value::numeric) OVER ())::text AS securities_total
+       trim_scale(SUM(market_value::numeric) OVER ())::text AS securities_total,
+       trim_scale(SUM(market_value::numeric) FILTER (WHERE instrument_type <> 'CRYPTO') OVER ())::text AS stocks_total,
+       trim_scale(SUM(market_value::numeric) FILTER (WHERE instrument_type = 'CRYPTO') OVER ())::text AS crypto_total
 FROM pnl
 ORDER BY symbol, exchange`
 
@@ -94,15 +96,19 @@ type pnlRow struct {
 	TotalReturnAll                                    sql.NullString
 	ClosedReturn                                      domain.Decimal
 	SecuritiesTotal                                   sql.NullString
+	StocksTotal, CryptoTotal                          sql.NullString
 }
 
 // pnlResult is the parsed portfolioPnLSQL output. Securities is the sum of
-// market values, nil when there are no open positions.
+// market values, nil when there are no open positions; Stocks and Crypto split
+// it by instrument type and are nil when no such position is open.
 type pnlResult struct {
 	Holdings   []domain.Holding
 	Closed     []domain.ClosedPosition
 	Totals     domain.PnLTotals
 	Securities *domain.Decimal
+	Stocks     *domain.Decimal
+	Crypto     *domain.Decimal
 }
 
 // portfolioPnL values the open positions with their average-cost P&L, lists
@@ -125,12 +131,15 @@ func (s *Store) portfolioPnL(ctx context.Context, reference domain.Date) (pnlRes
 		err := rows.Scan(&row.ID, &row.Symbol, &row.Exchange, &row.Quantity, &row.Close, &row.PriceDate, &row.AgeDays,
 			&row.MarketValue, &row.Allocation, &row.Cost, &row.AverageCost, &row.Unrealized, &row.UnrealizedPercent,
 			&row.Realized, &row.Dividends, &row.Tax, &row.Fees, &row.TotalReturn, &row.TotalCost, &row.TotalUnrealized,
-			&row.TotalRealized, &row.TotalDividends, &row.TotalTax, &row.TotalFee, &row.TotalReturnAll, &row.ClosedReturn, &row.SecuritiesTotal)
+			&row.TotalRealized, &row.TotalDividends, &row.TotalTax, &row.TotalFee, &row.TotalReturnAll, &row.ClosedReturn, &row.SecuritiesTotal,
+			&row.StocksTotal, &row.CryptoTotal)
 		if err != nil {
 			return pnlResult{}, fmt.Errorf("scanning P&L row: %w", err)
 		}
 
 		result.Securities = decimalPtr(row.SecuritiesTotal)
+		result.Stocks = decimalPtr(row.StocksTotal)
+		result.Crypto = decimalPtr(row.CryptoTotal)
 		result.Totals = domain.PnLTotals{
 			CostUSD: row.TotalCost, RealizedPnLUSD: row.TotalRealized, DividendsUSD: row.TotalDividends,
 			TaxUSD: row.TotalTax, FeesUSD: row.TotalFee,
