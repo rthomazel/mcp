@@ -30,9 +30,9 @@ The accrual value is worked out in Go (accrual.go) over the lots of the holding 
 1. The principal of a lot is the absolute cash of its opening event; its start is that event's effective date; its end is the date, or the due date of the terms when earlier.
 2. Its growth is Curve.Growth over the terms' index and percent, with the lot's yield at purchase in place of the spread when it has one, from the start to the end.
 3. Every AMORTIZATION, REDEMPTION, REPAYMENT or COUPON of the holding on or before the date that names the lot, by the absolute cash, grown from its own date to the end, is taken off. A coupon naming no lot counts for the lot when the holding had only one lot on the coupon's date, and counts as unplaced otherwise.
-4. The value of the lot is the principal grown less those, negated for a liability; the holding's is their sum.
-5. The value date is the last business day before the end, or the start when there is none.
-6. The missing rates are the sum of the gaps of the growth of each lot itself, not of its flows: incomplete "N rates are missing". Unplaced coupons are incomplete "N coupons name no lot and the holding has several".
+4. The value of the lot is the principal grown less those, negated for a liability; the holding's is their sum. The principal grown with nothing taken out is kept as well, as the lot's untouched value, and whether the lot paid anything out, for the tax (tax.md).
+5. The value date is the last business day before the end that has a rate, for CDI and SELIC, or the last business day for the other indexes, or the start when there is none.
+6. The missing rates are the sum of the gaps of the growth of each lot itself, not of its flows, less the days not yet published (domain accrual.md): incomplete "N rates are missing". The curve takes the limit from StaleRateDays. Unplaced coupons are incomplete "N coupons name no lot and the holding has several".
 
 A holding with no terms row has no accrual value: incomplete "no contract terms to accrue from". For an accrual holding with a report, the market value is the report's, and the accrual value is taken again on the report's date, giving the curve check beside the reported figure.
 

@@ -31,6 +31,13 @@ The rate kept in an event so its message can show the display currency. Display 
 
 The source of the rates. FetchRate returns the rate of the latest day on or before date that has one, and ErrInvalidInput for a currency other than USD or EUR.
 
+## FXRangeProvider
+
+1. FXProvider
+2. FetchRates(ctx Context, currency string, from, to Date) ([]FXRate, error)
+
+An FXProvider that gives the rates of a range in one request. FetchRates returns the rate of every day from the first to the last, inclusive, that has one, oldest first, and ErrInvalidInput for a currency other than USD or EUR.
+
 ## SnapshotIncompleteData
 
 1. Date Date, the business day with no snapshot
