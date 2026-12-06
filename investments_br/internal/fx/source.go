@@ -150,10 +150,9 @@ func (s *Source) fill(ctx context.Context, provider domain.FXRangeProvider, lo, 
 	today := time.Date(now.UTC().Year(), now.UTC().Month(), now.UTC().Day(), 0, 0, 0, 0, time.UTC)
 	settled := today.AddDate(0, 0, -settledAfter)
 
-	switch {
-	case s.series == nil:
+	if s.series == nil {
 		wanted = append(wanted, stretch{lo, hi})
-	default:
+	} else {
 		if lo.Before(s.from) {
 			wanted = append(wanted, stretch{lo, s.from})
 		}
