@@ -42,7 +42,7 @@ The monitor runs at the monitor time and judges the latest price date of each se
   are logged at info level.
 
 The message names the instrument, the date, the window, the move, the variation against the threshold, the volatility and
-the look-back, and the close in BRL and the display currency.
+the look-back, and the close in BRL and the foreign currency.
 
 ### Configuration
 

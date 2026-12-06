@@ -513,6 +513,8 @@ func TestGetPortfolio(t *testing.T) {
 
 	totals := view["totals"].(map[string]any)
 	require.Equal(t, "1465.82", totals["gross_value"])
+	require.NotContains(t, totals, "usd", "no foreign currency, no foreign figures")
+	require.NotContains(t, view, "fx")
 	require.Nil(t, totals["net_value"])
 	require.EqualValues(t, 1, totals["net_withheld"])
 	require.EqualValues(t, 1, totals["incomplete"])
@@ -520,7 +522,7 @@ func TestGetPortfolio(t *testing.T) {
 	classes := view["classes"].([]any)
 	require.Len(t, classes, 2)
 	require.Equal(t, "BANK_FIXED", classes[0].(map[string]any)["class"])
-	require.Equal(t, "1080", classes[0].(map[string]any)["net_value"])
+	require.Equal(t, "1080.00", classes[0].(map[string]any)["net_value"])
 
 	holdings := view["holdings"].([]any)
 	require.Equal(t, "CDB bank", holdings[0].(map[string]any)["name"])
@@ -570,13 +572,121 @@ func TestGetSnapshots(t *testing.T) {
 	days := callList(t, r.HandleGetSnapshots, nil)
 	require.Len(t, days, 2)
 	require.Equal(t, "2026-03-02", days[0]["business_day"])
-	require.Equal(t, "1400", days[0]["totals"].(map[string]any)["gross_value"])
-	require.Equal(t, "1380", days[0]["totals"].(map[string]any)["net_value"])
+	require.Equal(t, "1400.00", days[0]["totals"].(map[string]any)["gross_value"])
+	require.Equal(t, "1380.00", days[0]["totals"].(map[string]any)["net_value"])
 	require.Len(t, days[0]["holdings"], 2)
 	require.Nil(t, days[1]["totals"].(map[string]any)["net_value"])
 
 	r.snapshots.rows = nil
 	require.Empty(t, callList(t, r.HandleGetSnapshots, nil))
+}
+
+type fakeForeign struct {
+	rates map[time.Time]*domain.FXRate
+	asked []time.Time
+	off   bool
+}
+
+func (f *fakeForeign) Enabled() bool { return !f.off }
+
+func (f *fakeForeign) Rates(_ context.Context, dates []time.Time) map[time.Time]*domain.FXRate {
+	f.asked = dates
+
+	found := map[time.Time]*domain.FXRate{}
+
+	for _, date := range dates {
+		if rate, ok := f.rates[date]; ok {
+			found[date] = rate
+		}
+	}
+
+	return found
+}
+
+func TestPortfolioInTheForeignCurrency(t *testing.T) {
+	r := newRig(t)
+	r.valuations.valuations = []domain.Valuation{
+		{InstrumentID: 2, Class: domain.ClassBankFixed, Method: domain.MethodAccrual, GrossValue: "1100.123456", EstimatedTax: "20", NetValue: "1080.123456", ValueDate: day("2026-03-02"),
+			Lots: []domain.LotTax{{LotID: 1, OpenedOn: day("2026-01-02"), DaysHeld: 60, Gain: "100.456789", EstimatedTax: "20.5"}}},
+		{InstrumentID: 4, Class: domain.ClassLiability, Method: domain.MethodAccrual, GrossValue: "-550", EstimatedTax: "0", NetValue: "-550", ValueDate: day("2026-03-02")},
+	}
+	foreign := &fakeForeign{rates: map[time.Time]*domain.FXRate{
+		day("2026-03-03"): {Currency: "USD", Rate: "5.5", Date: day("2026-03-02")},
+	}}
+	r.SetForeignRates(foreign)
+
+	result, view := call(t, r.HandleGetPortfolio, nil)
+	require.False(t, result.IsError, result.Content)
+	require.Equal(t, []time.Time{day("2026-03-03")}, foreign.asked)
+	require.Equal(t, map[string]any{"currency": "USD", "rate": "5.5", "rate_date": "2026-03-02"}, view["fx"])
+
+	totals := view["totals"].(map[string]any)
+	require.Equal(t, "550.12", totals["gross_value"], "BRL to cents")
+	require.Equal(t, map[string]any{
+		"gross_value": "100.02", "estimated_tax": "3.64", "net_value": "96.39",
+		"assets_gross": "200.02", "liabilities": "-100.00", "net_worth": "100.02",
+	}, totals["usd"], "converted from the BRL total, not summed from rounded holdings")
+
+	holdings := view["holdings"].([]any)
+	first := holdings[0].(map[string]any)
+	require.Equal(t, "1100.12", first["gross_value"])
+	require.Equal(t, map[string]any{"gross_value": "200.02", "estimated_tax": "3.64", "net_value": "196.39", "market_value": nil}, first["usd"])
+	require.Equal(t, "100.46", first["lots"].([]any)[0].(map[string]any)["gain"], "lots in BRL to cents")
+	require.Equal(t, "-100.00", holdings[1].(map[string]any)["usd"].(map[string]any)["gross_value"])
+
+	classes := view["classes"].([]any)
+	require.Equal(t, "BANK_FIXED", classes[0].(map[string]any)["class"])
+	require.Contains(t, classes[0], "usd")
+
+	t.Run("another currency is another key", func(t *testing.T) {
+		foreign.rates[day("2026-03-03")] = &domain.FXRate{Currency: "EUR", Rate: "6", Date: day("2026-03-02")}
+
+		_, view := call(t, r.HandleGetPortfolio, nil)
+		require.Contains(t, view["totals"], "eur")
+		require.NotContains(t, view["totals"], "usd")
+	})
+
+	t.Run("no rate leaves BRL alone", func(t *testing.T) {
+		delete(foreign.rates, day("2026-03-03"))
+
+		_, view := call(t, r.HandleGetPortfolio, nil)
+		require.NotContains(t, view, "fx")
+		require.NotContains(t, view["totals"], "usd")
+		require.Equal(t, "550.12", view["totals"].(map[string]any)["gross_value"])
+	})
+
+	t.Run("a foreign currency that is off asks no one", func(t *testing.T) {
+		foreign.off, foreign.asked = true, nil
+
+		_, view := call(t, r.HandleGetPortfolio, nil)
+		require.Nil(t, foreign.asked)
+		require.NotContains(t, view, "fx")
+	})
+}
+
+func TestSnapshotsInTheForeignCurrency(t *testing.T) {
+	r := newRig(t)
+	r.snapshots.rows = []domain.Snapshot{
+		{BusinessDay: day("2026-03-02"), InstrumentID: 2, GrossValue: "1100", EstimatedTax: "20", NetValue: "1080", ValueDate: day("2026-03-02")},
+		{BusinessDay: day("2026-03-02"), InstrumentID: 4, GrossValue: "300", EstimatedTax: "0", NetValue: "300", ValueDate: day("2026-02-27")},
+		{BusinessDay: day("2026-02-27"), InstrumentID: 2, GrossValue: "1090", EstimatedTax: "0", NetValue: "1090", ValueDate: day("2026-02-27")},
+	}
+	foreign := &fakeForeign{rates: map[time.Time]*domain.FXRate{
+		day("2026-03-02"): {Currency: "USD", Rate: "5", Date: day("2026-03-02")},
+		day("2026-02-27"): {Currency: "USD", Rate: "4", Date: day("2026-02-27")},
+	}}
+	r.SetForeignRates(foreign)
+
+	days := callList(t, r.HandleGetSnapshots, nil)
+	require.Equal(t, []time.Time{day("2026-03-02"), day("2026-02-27")}, foreign.asked, "one lookup for every day")
+	require.Len(t, days, 2)
+
+	require.Equal(t, map[string]any{"currency": "USD", "rate": "5", "rate_date": "2026-03-02"}, days[0]["fx"])
+	require.Equal(t, "280.00", days[0]["totals"].(map[string]any)["usd"].(map[string]any)["gross_value"])
+	require.Equal(t, "220.00", days[0]["holdings"].([]any)[0].(map[string]any)["usd"].(map[string]any)["gross_value"])
+
+	require.Equal(t, "4", days[1]["fx"].(map[string]any)["rate"], "each day at its own close")
+	require.Equal(t, "272.50", days[1]["totals"].(map[string]any)["usd"].(map[string]any)["gross_value"])
 }
 
 func TestRebuildSnapshots(t *testing.T) {

@@ -14,7 +14,7 @@ Aliases of the outbox types of pkg/outbox, shared with the other servers; see it
 
 ## Currencies
 
-CurrencyUSD "USD", CurrencyEUR "EUR" and CurrencyNone "NONE": the display currencies, and none.
+CurrencyUSD "USD", CurrencyEUR "EUR" and CurrencyNone "NONE": the foreign currencies, and none.
 
 ## FXRate
 
@@ -22,7 +22,7 @@ CurrencyUSD "USD", CurrencyEUR "EUR" and CurrencyNone "NONE": the display curren
 2. Rate Decimal, BRL per one unit of the currency
 3. Date Date, the day of the rate
 
-The rate kept in an event so its message can show the display currency. Display only: nothing is calculated with it.
+The rate kept in an event so its message can show the foreign currency. Display only: nothing is calculated with it.
 
 ## FXProvider
 
@@ -30,6 +30,13 @@ The rate kept in an event so its message can show the display currency. Display 
 2. FetchRate(ctx Context, currency string, date Date) (FXRate, error)
 
 The source of the rates. FetchRate returns the rate of the latest day on or before date that has one, and ErrInvalidInput for a currency other than USD or EUR.
+
+## FXRangeProvider
+
+1. FXProvider
+2. FetchRates(ctx Context, currency string, from, to Date) ([]FXRate, error)
+
+An FXProvider that gives the rates of a range in one request. FetchRates returns the rate of every day from the first to the last, inclusive, that has one, oldest first, and ErrInvalidInput for a currency other than USD or EUR.
 
 ## SnapshotIncompleteData
 
@@ -53,7 +60,7 @@ The payload of the data run failed event: the run as the updates log has it.
 
 ## ToCurrency(brl Decimal, rate Decimal) (Amount, error)
 
-Convert BRL to a display currency: the BRL over the rate, which is BRL per unit. For display only.
+Convert BRL to a foreign currency: the BRL over the rate, which is BRL per unit. For display only.
 
 #### Errors
 

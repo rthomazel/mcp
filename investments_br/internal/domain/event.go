@@ -61,27 +61,35 @@ var (
 	ErrEventNotRemovable = outbox.ErrEventNotRemovable
 )
 
-// Display currencies.
+// Foreign currencies.
 const (
 	CurrencyUSD  = "USD"
 	CurrencyEUR  = "EUR"
 	CurrencyNone = "NONE"
 )
 
-// FXRate is the rate of a display currency kept in an event: BRL per one unit of the currency, on a date.
+// FXRate is the rate of a foreign currency kept in an event: BRL per one unit of the currency, on a date.
 type FXRate struct {
 	Currency string          `json:"currency"`
 	Rate     decimal.Decimal `json:"rate"`
 	Date     decimal.Date    `json:"date"`
 }
 
-// FXProvider is the source of the rates of the display currencies.
+// FXProvider is the source of the rates of the foreign currencies.
 type FXProvider interface {
 	// Name is the provider name, for logs.
 	Name() string
 	// FetchRate returns the rate of currency, USD or EUR, on the latest day on or before date that has one.
 	// Returns ErrInvalidInput for another currency.
 	FetchRate(ctx context.Context, currency string, date decimal.Date) (FXRate, error)
+}
+
+// FXRangeProvider is an FXProvider that can give the rates of a range of days in one request.
+type FXRangeProvider interface {
+	FXProvider
+	// FetchRates returns the rates of currency on each day from the first to the last, inclusive, that has one, oldest
+	// first. Returns ErrInvalidInput for another currency.
+	FetchRates(ctx context.Context, currency string, from, to decimal.Date) ([]FXRate, error)
 }
 
 // SnapshotIncompleteData is the payload of Events.SnapshotIncomplete.
@@ -101,7 +109,7 @@ type DataRunFailedData struct {
 	ErrorMessage   string        `json:"error_message,omitempty"`
 }
 
-// ToCurrency converts BRL to a display currency: the BRL over the rate, BRL per unit. For display only.
+// ToCurrency converts BRL to a foreign currency: the BRL over the rate, BRL per unit. For display only.
 // Returns ErrInvalidInput for a rate that is not above zero or an amount that is not a number.
 func ToCurrency(brl, rate decimal.Decimal) (Amount, error) {
 	amount, err := NewAmount(brl)

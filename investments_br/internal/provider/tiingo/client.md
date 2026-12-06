@@ -37,7 +37,22 @@ Return "tiingo".
 
 The rate is BRL per one unit of the currency. The closes are kept as the text Tiingo sends, so no float touches them.
 
+## Client.FetchRates(ctx Context, currency string, from, to Date) ([]FXRate, error)
+
+1. For USD, read the daily closes of USD/BRL from the first day to the last, in one request, and return the close of each day, oldest first.
+2. For EUR, read the closes of USD/BRL and of EUR/USD, and return for each day both have the product, rounded as Amount.Text does.
+3. Any other currency is refused.
+
+#### Errors
+
+- **1, 2.** as FetchRate for a request that fails; a range with no day returns an empty list.
+- **3.** return ErrInvalidInput.
+
 ## closes(ctx Context, pair string, date Date) (map[Time]Decimal, error)
+
+The closes from lookback days before date through date: closesBetween with that range.
+
+## closesBetween(ctx Context, pair string, from, to Date) (map[Time]Decimal, error)
 
 Request /tiingo/fx/{pair}/prices with the start and end dates and a daily resample, and read each bar's day and close.
 

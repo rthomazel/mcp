@@ -42,7 +42,7 @@ Decode the run and name its data type, status, provider, start, records stored, 
 
 ## PriceTargetRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the target, the date and the low, high and close of the day, each with Money so the display currency follows, and the note when there is one.
+Name the instrument, the target, the date and the low, high and close of the day, each with Money so the foreign currency follows, and the note when there is one.
 
 #### Errors
 

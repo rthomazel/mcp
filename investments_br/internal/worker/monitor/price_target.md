@@ -2,7 +2,7 @@
 
 ## FX
 
-Gives the display currency rate of a date, nil when there is none; implemented by the fx source.
+Gives the foreign currency rate of a date, nil when there is none; implemented by the fx source.
 
 ## PriceTarget
 

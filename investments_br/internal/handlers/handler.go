@@ -71,6 +71,7 @@ type Handler struct {
 	location     *time.Location
 	queryTimeout time.Duration
 	clock        func() time.Time
+	foreign      ForeignRates
 }
 
 // New builds a Handler. The location names today's date.

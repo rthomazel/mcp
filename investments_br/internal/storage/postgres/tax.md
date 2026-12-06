@@ -31,7 +31,7 @@ Return why the net is withheld, empty when it was worked out; the tax, net and l
 2. A liability owes no tax: the tax is 0 and the net is the gross.
 3. An instrument whose tax basis is UNKNOWN: "the tax basis of the instrument is unknown".
 4. Find the rule of the tax category: none is "there is no tax rule for the category X"; a withheld rule is "the tax rule of the category X is withheld"; an exempt rule sets the tax to 0 and the net to the gross, for any method.
-5. Take the facts of each lot by method: marked from markedFacts, accrual from accrualFacts; a manual holding is "a reported value has no lots to tax".
+5. Take the facts of each lot by method: marked from markedFacts, accrual from accrualFacts; a manual holding from manualFacts with the reported value.
 6. Work out each lot's tax with the rule, set the tax to their sum and the net to the gross less it, and keep the lots' detail.
 
 #### Errors
@@ -55,5 +55,21 @@ For each lot with units left: no price is "there is no price" and a QUOTA_CUT wi
 ## accrualFacts(row accrualRow) ([]LotFacts, string)
 
 1. A coupon placed on no lot withholds the net: "a coupon is placed on no lot, so the tax of what was paid is not modelled".
-2. A lot that has paid out amortization, redemption, repayment or a coupon withholds it: "a lot has paid out amortization, redemption or coupons, and the tax of that is not modelled".
+2. A lot that has paid out amortization, redemption, repayment or a coupon is taxed on what it still holds: its value against remainingCost instead of its principal.
 3. Otherwise each lot's value is against its principal, with nothing paid.
+
+## remainingCost(lot lotValue) (Decimal, error)
+
+The cost of a lot that paid out: its principal times the value left over the value it would have with nothing paid out, so a partial redemption takes its share of the cost with it. A lot whose value or untouched value is not above zero has no cost.
+
+## manualFacts(lots []lotRow, reported Decimal) ([]LotFacts, string)
+
+The facts of a manual holding, whose value is the latest report. The reported value is split over the lots in proportion to their cost, and each lot is taxed on its part against its own cost, as an accrual lot is.
+
+1. No lots withholds the net: "a reported value has no lots to tax".
+2. A lot that paid out withholds it: "a lot has paid out, and the tax of that is not modelled".
+3. Lots with no cost between them withhold it: "the lots of a reported value have no cost".
+
+#### Errors
+
+- the reason is the text of a figure that is not a number.

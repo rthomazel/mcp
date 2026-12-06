@@ -1,7 +1,7 @@
 ---
 id: 2026-12-02-brazil-notifications
 type: spec
-summary: The event outbox, the notification worker, Telegram delivery, the monitors mechanism and its configuration for the Brazil server, with amounts shown in BRL and in a display currency fetched from Tiingo.
+summary: The event outbox, the notification worker, Telegram delivery, the monitors mechanism and its configuration for the Brazil server, with amounts shown in BRL and in a foreign currency fetched from Tiingo.
 author: Thom
 created: 2026-12-02
 agents: claude
@@ -15,7 +15,7 @@ The Brazil server tells the operator when something meaningful happens, without 
 same mechanism as the US server, whose pieces already live in the shared module: a generic event outbox, a retrying
 worker, a notification handler over channels (Telegram first), and scheduled monitors that record events from the state
 the other jobs left. This spec says what the Brazil server adds to that: its own settings, selection of instruments by
-id, a display currency for the amounts in messages, and the status and removal of failed events. Stage 10 of the plan
+id, a foreign currency for the amounts in messages, and the status and removal of failed events. Stage 10 of the plan
 2026-11-29-brazil-portfolio-plan, under the spec 2026-11-29-brazil-portfolio. The mechanism is specified in
 2026-11-21-notifications and 2026-11-22-monitors-configuration of the US server, and is not repeated here.
 
@@ -34,16 +34,17 @@ of instrument ids without repeats. `held` means the instruments with a holding o
 monitor can judge (a monitor of prices means marked instruments, since only they have prices). An id that is not
 registered, or that the monitor cannot judge, is logged as a warning on each run. Ids are the ones the tools take.
 
-**Display currency.** The currency the amounts in messages are also shown in, beside BRL: `USD` (the default), `EUR`,
+**Foreign currency.** The currency the amounts in messages are also shown in, beside BRL: `USD` (the default), `EUR`,
 or none. It is for display only, never for a calculation, a threshold or a stored figure, which stay in BRL. BRL amounts are
-written the Brazilian way (`R$ 12.345,67`) and the display currency its own (`US$ 2,215.42`, `€ 2,038.11`), followed by
+written the Brazilian way (`R$ 12.345,67`) and the foreign currency its own (`US$ 2,215.42`, `€ 2,038.11`), followed by
 the rate and its date: `R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)`.
 
-**Rate.** BRL per one unit of the display currency, the close of the latest day on or before the day the event is
+**Rate.** BRL per one unit of the foreign currency, the close of the latest day on or before the day the event is
 recorded for. Tiingo serves USD/BRL daily; it does not serve EUR/BRL, so the EUR rate is the USD/BRL close times the
 EUR/USD close of the same day. The rate is fetched when a monitor records an event, once per run for every event of the
 run, and kept in the event's data with its currency and date: an event keeps what it was recorded with, so a retried or
-late delivery shows the same figures.
+late delivery shows the same figures. The read tools `get_portfolio` and `get_snapshots` show their figures in the same
+currency at the same close, fetched when they are called (see the valuation spec).
 
 ## Behavior
 
@@ -58,7 +59,7 @@ Types without a notification entry are delivered with a warning to the log, as i
 ### Messages
 
 Every message is plain text built by a renderer from the event alone, so it needs no store. Amounts of the event are
-BRL; a renderer shows the display currency beside each when the event has a rate, and BRL alone when it has none,
+BRL; a renderer shows the foreign currency beside each when the event has a rate, and BRL alone when it has none,
 which is the case when the setting is none, Tiingo had no rate, or the key is not set. Percents print to one decimal
 and amounts to cents, and events keep the exact figures. A missing rate never stops an event being recorded or delivered.
 
@@ -90,8 +91,8 @@ From the environment of the service, plain names as the other settings of this s
 | `TELEGRAM_BOT_TOKEN` | none | the bot token, the only credential of the channel |
 | `MONITORS_RUN_TIME` | 09:00 | time of day every monitor runs, in the market timezone |
 | `MONITOR_TIMEOUT` | 2m | deadline of one monitor run |
-| `DISPLAY_CURRENCY` | USD | USD, EUR or NONE |
-| `TIINGO_API_KEY` | none | key for the rate; without it the display currency is not shown |
+| `FOREIGN_CURRENCY` | USD | USD, EUR or NONE |
+| `TIINGO_API_KEY` | none | key for the rate; without it the foreign currency is not shown |
 | `EVENT_MAX_FAILURES` | 10 | failed attempts after which an event is given up on |
 | `EVENT_BACKOFF_BASE` | 30s | delay after the first failure, doubled for each further one |
 | `EVENT_MAX_AGE` | 168h | age after which an unhandled event is expired |
@@ -105,7 +106,7 @@ From the environment of the service, plain names as the other settings of this s
 
 - A malformed monitors or notifications file is invalid as a whole, as in the US spec: with no earlier valid content,
   every monitor is disabled and the error is logged.
-- A display currency other than USD, EUR or NONE, or a duration that does not parse, stops the server at start.
+- A foreign currency other than USD, EUR or NONE, or a duration that does not parse, stops the server at start.
 - Removing an event that is not given up or expired, or that does not exist, is refused with the outbox errors, shown
   to the caller as they are.
 

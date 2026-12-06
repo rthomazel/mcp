@@ -19,7 +19,7 @@ const (
 	noteKey       = "note"
 )
 
-// FX gives the display currency rate kept in an event, nil when there is none.
+// FX gives the foreign currency rate kept in an event, nil when there is none.
 type FX interface {
 	Rate(ctx context.Context, date decimal.Date) *domain.FXRate
 }

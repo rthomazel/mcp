@@ -41,7 +41,7 @@ The monitor runs at the monitor time and judges the window ending at the latest 
 
 The message names the window and its dates, the movement as a percent and in BRL, the marked value before and after, how
 much of the change between the two was the market and how much was trades, and the largest contributors in each direction by
-instrument name and BRL; every amount in BRL and the display currency.
+instrument name and BRL; every amount in BRL and the foreign currency.
 
 ### Configuration
 

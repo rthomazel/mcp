@@ -38,7 +38,7 @@ out.
 - It records nothing for a lot in the last band, in a rule with no bands, or with a withheld net.
 
 The message names the instrument and lot, the step date and how many days away it is, the rate now and after, and the saving
-in BRL and the display currency.
+in BRL and the foreign currency.
 
 ```yaml
 monitors:

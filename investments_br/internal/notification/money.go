@@ -22,7 +22,7 @@ func BRL(brl decimal.Decimal) string {
 	return "R$ " + group(string(amount.Fixed(cents)), ".", ",")
 }
 
-// Money writes an amount of BRL and, when the event has a rate, the same amount in the display currency with the
+// Money writes an amount of BRL and, when the event has a rate, the same amount in the foreign currency with the
 // rate and its date: `R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)`.
 func Money(brl decimal.Decimal, rate *domain.FXRate) string {
 	text := BRL(brl)

@@ -65,6 +65,19 @@ at its market value when it has one, which is the figure a broker app shows as i
 liabilities, negative; `net_worth` is the two together. `gross_value` stays the sum of every holding at its own value, so
 the two views sit side by side. All three are empty when a holding has no value.
 
+**Amounts in the tools.** `get_portfolio` and `get_snapshots` write every BRL amount (values, tax, net, market value, the
+figures of a lot and of the curve check, the totals) rounded to cents; units and the stored figures keep their
+precision. With a foreign currency on (`FOREIGN_CURRENCY`, USD by default; EUR or NONE), each holding, snapshot and
+totals object also carries the same figures in that currency, rounded to cents, under its lower case code (`usd`,
+`eur`): `gross_value`, `estimated_tax`, `net_value` and `market_value` for a holding, and the six totals for totals.
+The totals are converted from the BRL totals, not summed from rounded holdings. A response carries `fx`, the
+`currency`, the `rate` in BRL per unit and the `rate_date` of the close it used: the close of the latest day on or
+before the valuation date. `get_snapshots` carries one per day, each day at its own close. The rate comes from the
+provider of the foreign currency (see the notifications spec); the lots keep BRL alone. With the foreign currency off,
+or no rate, the `fx` member and the foreign figures are absent and BRL is unchanged. The rates are fetched in one
+request per currency pair for all the days of a call, and kept in memory: the closes of settled days for good, those of
+the last two days for an hour, so a repeated call asks no one and a failure serves what is held.
+
 - Marked: no price on or before the date leaves the value empty and the holding incomplete. A price older than the limit
   (default 5 days) is incomplete, and the value is still given.
 - Manual: no report leaves the value empty and incomplete; a report older than the limit (default 10 days) is incomplete.

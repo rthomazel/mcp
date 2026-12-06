@@ -33,7 +33,7 @@ The monitor runs at the monitor time.
   records one report stale event. The subject is the instrument id and today's date.
 - It records nothing otherwise.
 
-The message names the instrument, the date and value of its latest report, in BRL and the display currency, and how many
+The message names the instrument, the date and value of its latest report, in BRL and the foreign currency, and how many
 days ago it was, and says to update it with record_value.
 
 ### Configuration

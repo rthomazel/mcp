@@ -36,7 +36,7 @@ Each target is announced once however long the price stays within the range, and
 deleted the handled event, with no state of the monitor's own. A target added while the price is already within range is
 announced at the next run; removing its event announces it again.
 
-The message names the instrument, the target, the date, the day's low, high and close, in BRL and the display currency,
+The message names the instrument, the target, the date, the day's low, high and close, in BRL and the foreign currency,
 and the target's note when it has one.
 
 ### Configuration

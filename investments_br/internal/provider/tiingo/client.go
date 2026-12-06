@@ -8,6 +8,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strings"
 	"time"
 
@@ -66,8 +67,69 @@ func (c *Client) FetchRate(ctx context.Context, currency string, date decimal.Da
 	case domain.CurrencyEUR:
 		return c.eurRate(ctx, date)
 	default:
-		return domain.FXRate{}, fmt.Errorf("%w: display currency %q is not USD or EUR", domain.ErrInvalidInput, currency)
+		return domain.FXRate{}, fmt.Errorf("%w: foreign currency %q is not USD or EUR", domain.ErrInvalidInput, currency)
 	}
+}
+
+// FetchRates returns the rates of currency on every day from the first to the last, inclusive, that has one, in one
+// request per pair: USD is the USD/BRL close and EUR that close times the EUR/USD close of the same day.
+func (c *Client) FetchRates(ctx context.Context, currency string, from, to decimal.Date) ([]domain.FXRate, error) {
+	currency = strings.ToUpper(strings.TrimSpace(currency))
+
+	switch currency {
+	case domain.CurrencyUSD, domain.CurrencyEUR:
+	default:
+		return nil, fmt.Errorf("%w: foreign currency %q is not USD or EUR", domain.ErrInvalidInput, currency)
+	}
+
+	dollars, err := c.closesBetween(ctx, pairUSDBRL, from, to)
+	if err != nil {
+		return nil, err
+	}
+
+	var euros map[time.Time]decimal.Decimal
+
+	if currency == domain.CurrencyEUR {
+		if euros, err = c.closesBetween(ctx, pairEURUSD, from, to); err != nil {
+			return nil, err
+		}
+	}
+
+	days := make([]time.Time, 0, len(dollars))
+
+	for day := range dollars {
+		if _, ok := euros[day]; currency == domain.CurrencyEUR && !ok {
+			continue
+		}
+
+		days = append(days, day)
+	}
+
+	slices.SortFunc(days, func(a, b time.Time) int { return a.Compare(b) })
+
+	rates := make([]domain.FXRate, 0, len(days))
+
+	for _, day := range days {
+		rate := dollars[day]
+
+		if currency == domain.CurrencyEUR {
+			usdbrl, err := domain.NewAmount(dollars[day])
+			if err != nil {
+				return nil, err
+			}
+
+			product, err := usdbrl.Times(euros[day])
+			if err != nil {
+				return nil, err
+			}
+
+			rate = product.Text()
+		}
+
+		rates = append(rates, domain.FXRate{Currency: currency, Rate: rate, Date: day})
+	}
+
+	return rates, nil
 }
 
 func (c *Client) eurRate(ctx context.Context, date decimal.Date) (domain.FXRate, error) {
@@ -127,9 +189,14 @@ type fxBar struct {
 
 // closes returns the daily closes of a pair up to date, by day.
 func (c *Client) closes(ctx context.Context, pair string, date decimal.Date) (map[time.Time]decimal.Decimal, error) {
+	return c.closesBetween(ctx, pair, date.AddDate(0, 0, -lookback), date)
+}
+
+// closesBetween returns the daily closes of a pair from the first day to the last, inclusive, by day.
+func (c *Client) closesBetween(ctx context.Context, pair string, from, to decimal.Date) (map[time.Time]decimal.Decimal, error) {
 	query := url.Values{
-		"startDate":    {date.AddDate(0, 0, -lookback).Format(time.DateOnly)},
-		"endDate":      {date.Format(time.DateOnly)},
+		"startDate":    {from.Format(time.DateOnly)},
+		"endDate":      {to.Format(time.DateOnly)},
 		"resampleFreq": {"1day"},
 	}
 	endpoint := fmt.Sprintf("%s/tiingo/fx/%s/prices?%s", c.baseURL, pair, query.Encode())

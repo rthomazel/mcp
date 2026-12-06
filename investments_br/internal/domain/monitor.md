@@ -14,7 +14,7 @@ The read side the market monitors use, implemented by the Postgres store.
 
 ## PriceTargetData
 
-The payload of the price target event: the instrument id and name, the target price, the date, low, high and close of the day, the target's note and the display currency rate when there is one. Amounts are BRL.
+The payload of the price target event: the instrument id and name, the target price, the date, low, high and close of the day, the target's note and the foreign currency rate when there is one. Amounts are BRL.
 
 # Functions
 
@@ -39,7 +39,7 @@ Return the instrument's range on its latest price date, or nil when it has no pr
 
 ## PriceVolatilityData
 
-The payload of the price volatility event: the instrument id and name, the date, direction, window and look-back, the start date, move, variation, threshold, volatility, moves, the close and the display currency rate when there is one.
+The payload of the price volatility event: the instrument id and name, the date, direction, window and look-back, the start date, move, variation, threshold, volatility, moves, the close and the foreign currency rate when there is one.
 
 ## MonitorStore.GetPriceVolatility(ctx Context, instrumentID int, window Duration, lookback Duration, threshold Decimal) (\*PriceVolatility, error)
 
@@ -59,7 +59,7 @@ An extreme is a price on a date. The high state is the latest price date and pri
 
 ## InstrumentDrawdownData and InstrumentATHData
 
-The payloads of the instrument drawdown and all-time high events: the instrument id and name, the figures of the state, the last announced high date for the latter, and the display currency rate when there is one. Prices are unadjusted.
+The payloads of the instrument drawdown and all-time high events: the instrument id and name, the figures of the state, the last announced high date for the latter, and the foreign currency rate when there is one. Prices are unadjusted.
 
 ## MonitorStore.GetInstrumentDrawdownState(ctx Context, instrumentID int, increment Decimal) (DrawdownState, error)
 
@@ -85,7 +85,7 @@ The movement is over a window ending at the latest snapshot date: the start date
 
 ## PortfolioMovementData
 
-The payload of the portfolio movement event: the window figures, the percent, the contributors and the display currency rate when there is one.
+The payload of the portfolio movement event: the window figures, the percent, the contributors and the foreign currency rate when there is one.
 
 ## MonitorStore.GetMarketMovement(ctx Context, window Duration, threshold Decimal) (\*MarketMovement, error)
 
@@ -103,7 +103,7 @@ A member's allocation is its gross value over the gross value of all assets on t
 
 ## AllocationDriftData
 
-The payload of the allocation drift event: the group, side, date, stay start, allocation, the bounds, the members and the display currency rate when there is one.
+The payload of the allocation drift event: the group, side, date, stay start, allocation, the bounds, the members and the foreign currency rate when there is one.
 
 ## MonitorStore.GetAllocationDrift(ctx Context, groups []AllocationGroup) (\*AllocationDrift, error)
 
@@ -119,7 +119,7 @@ Whether name is an instrument class (in domain/instrument).
 
 ## InstrumentPerformanceData
 
-The payload of the instrument performance event: the instrument id and name, the benchmark (the index, or the name of the benchmark instrument), the date, direction, window and start date, the two returns, the spread, the threshold, the close and the display currency rate when there is one. Returns are price returns on unadjusted prices.
+The payload of the instrument performance event: the instrument id and name, the benchmark (the index, or the name of the benchmark instrument), the date, direction, window and start date, the two returns, the spread, the threshold, the close and the foreign currency rate when there is one. Returns are price returns on unadjusted prices.
 
 ## MonitorStore.GetPerformance(ctx Context, instrumentID int, benchmark Benchmark, window Duration, threshold Decimal) (\*Performance, error)
 

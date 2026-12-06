@@ -82,13 +82,13 @@ func run() error {
 
 	snapshotJob := snapshots.NewJob(store, store, store.UpdateLog(), cfg.SnapshotLookbackDays, location)
 
-	// the display currency of the monitors' messages; without a key there is no rate and messages show BRL alone
+	// the foreign currency of the monitors' messages; without a key there is no rate and messages show BRL alone
 	var fxProvider domain.FXProvider
 	if cfg.TiingoAPIKey != "" {
 		fxProvider = tiingo.NewClient(cfg.TiingoAPIKey, "")
 	}
 
-	fxSource := fx.NewSource(fxProvider, cfg.DisplayCurrency)
+	fxSource := fx.NewSource(fxProvider, cfg.ForeignCurrency)
 
 	today := monitor.NewToday(location)
 	monitorList := []monitor.Monitor{
@@ -143,7 +143,7 @@ func run() error {
 	slog.Info("rates job enabled", "provider", provider.Name(), "run_times", cfg.RatesRunTimes)
 	slog.Info("snapshot job enabled", "run_times", cfg.SnapshotRunTimes, "lookback_days", cfg.SnapshotLookbackDays)
 	slog.Info("monitors scheduled", "run_time", cfg.MonitorsRunTime, "count", len(monitorList))
-	slog.Info("display currency", "currency", cfg.DisplayCurrency, "enabled", fxSource.Enabled())
+	slog.Info("foreign currency", "currency", cfg.ForeignCurrency, "enabled", fxSource.Enabled())
 	slog.Info("price job enabled", "providers", []string{quotes.Name(), quotas.Name()}, "run_times", cfg.PricesRunTimes)
 
 	tools := handlers.New(
@@ -154,6 +154,7 @@ func run() error {
 		handlers.Jobs{Rates: job, Prices: priceJob, Snapshots: snapshotJob},
 		location, cfg.QueryTimeout,
 	)
+	tools.SetForeignRates(fxSource)
 
 	return serve.Stdio("investments-br-mcp", version, func(s *server.MCPServer) { tools.Register(s) })
 }
