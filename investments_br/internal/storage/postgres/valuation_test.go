@@ -217,6 +217,29 @@ func TestValueAccrualCDI(t *testing.T) {
 	})
 }
 
+func TestValueAccrualUnpublishedRates(t *testing.T) {
+	store := newTestStore(t)
+	// the series stops on Thursday 2026-02-05, as when the next days are not yet published
+	seedRates(t, store, "CDI", "0.05", "2026-01-01", "2026-02-05")
+
+	deposit := register(t, store, accrualInstrument("CDB", domain.ClassBankFixed, domain.AccrualTerms{
+		IndexName: "CDI", IndexPercent: "100", IssueDate: day("2026-01-02"),
+	}))
+	record(t, store, event(deposit.ID, "PURCHASE", "0", "-1000", "2026-01-02"))
+
+	t.Run("days within the limit after the latest rate are not missing", func(t *testing.T) {
+		got := value(t, store, "2026-02-08", deposit.ID)
+		require.Empty(t, got.Incomplete)
+		require.True(t, got.ValueDate.Equal(day("2026-02-05")), "the value rests on the latest rate")
+	})
+
+	t.Run("days past the limit are missing", func(t *testing.T) {
+		got := value(t, store, "2026-02-10", deposit.ID)
+		require.Equal(t, []string{"2 rates are missing"}, got.Incomplete)
+		require.NotEmpty(t, got.GrossValue)
+	})
+}
+
 func TestValueAccrualFixedAndIPCA(t *testing.T) {
 	store := newTestStore(t)
 

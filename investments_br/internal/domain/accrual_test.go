@@ -45,6 +45,63 @@ func TestGrowthDaily(t *testing.T) {
 	require.Equal(t, decimal.Decimal("1.00025"), got)
 }
 
+func TestGrowthUnpublishedTail(t *testing.T) {
+	days := []time.Time{at("2026-01-05"), at("2026-01-06"), at("2026-01-07"), at("2026-01-08"), at("2026-01-09")}
+	rates := map[time.Time]decimal.Decimal{at("2026-01-05"): "0.05", at("2026-01-06"): "0.04"}
+	curve := Curve{Index: IndexCDI, Percent: "100", Days: days, Rates: rates, StaleDays: 3}
+
+	t.Run("days after a recent latest rate are not yet published", func(t *testing.T) {
+		// the latest rate is the 06th, 3 days before the 09th: the 07th and 08th are not counted
+		_, gaps, err := curve.Growth("0", at("2026-01-05"), at("2026-01-09"))
+		require.NoError(t, err)
+		require.Equal(t, 0, gaps)
+	})
+
+	t.Run("a latest rate older than the limit counts them", func(t *testing.T) {
+		_, gaps, err := curve.Growth("0", at("2026-01-05"), at("2026-01-10"))
+		require.NoError(t, err)
+		require.Equal(t, 3, gaps)
+	})
+
+	t.Run("a hole before the latest rate is always counted", func(t *testing.T) {
+		hole := curve
+		hole.Rates = map[time.Time]decimal.Decimal{at("2026-01-05"): "0.05", at("2026-01-07"): "0.04"}
+
+		_, gaps, err := hole.Growth("0", at("2026-01-05"), at("2026-01-09"))
+		require.NoError(t, err)
+		require.Equal(t, 1, gaps)
+	})
+
+	t.Run("a window with no rate at all counts every day", func(t *testing.T) {
+		none := curve
+		none.Rates = map[time.Time]decimal.Decimal{}
+
+		_, gaps, err := none.Growth("0", at("2026-01-05"), at("2026-01-07"))
+		require.NoError(t, err)
+		require.Equal(t, 2, gaps)
+	})
+
+	t.Run("a zero limit counts them all", func(t *testing.T) {
+		strict := curve
+		strict.StaleDays = 0
+
+		_, gaps, err := strict.Growth("0", at("2026-01-05"), at("2026-01-09"))
+		require.NoError(t, err)
+		require.Equal(t, 2, gaps)
+	})
+
+	t.Run("the growth is the same either way", func(t *testing.T) {
+		tolerant, _, err := curve.Growth("0", at("2026-01-05"), at("2026-01-09"))
+		require.NoError(t, err)
+
+		strict := curve
+		strict.StaleDays = 0
+		got, _, err := strict.Growth("0", at("2026-01-05"), at("2026-01-09"))
+		require.NoError(t, err)
+		require.Equal(t, got, tolerant)
+	})
+}
+
 func TestGrowthSpreadAndFixed(t *testing.T) {
 	days := make([]time.Time, 252)
 	for i := range days {

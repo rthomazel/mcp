@@ -212,7 +212,7 @@ func (s *Store) curveFor(ctx context.Context, lots []accrualLot, of accrualLot) 
 
 // loadCurve reads the business days from the first date to the last and the rates of the index they need.
 func (s *Store) loadCurve(ctx context.Context, index string, percent decimal.Decimal, from, to time.Time) (domain.Curve, error) {
-	curve := domain.Curve{Index: index, Percent: percent, Rates: map[time.Time]decimal.Decimal{}}
+	curve := domain.Curve{Index: index, Percent: percent, Rates: map[time.Time]decimal.Decimal{}, StaleDays: s.settings.StaleRateDays}
 
 	days, err := s.db.QueryxContext(ctx, daysSQL, from, to)
 	if err != nil {
@@ -261,12 +261,18 @@ func (s *Store) loadCurve(ctx context.Context, index string, percent decimal.Dec
 	return curve, rates.Err()
 }
 
-// lastDay is the last business day of [from, to) the value rests on, the opening date when none.
+// lastDay is the last business day of [from, to) the value rests on, the opening date when none. For a daily index
+// it is the last day with a rate, so days not yet published are not claimed.
 func lastDay(curve domain.Curve, from, to time.Time) time.Time {
 	last := from
+	daily := curve.Index == domain.IndexCDI || curve.Index == domain.IndexSelic
 
 	for _, day := range curve.Days {
 		if !day.Before(from) && day.Before(to) && day.After(last) {
+			if _, ok := curve.Rates[day]; daily && !ok {
+				continue
+			}
+
 			last = day
 		}
 	}

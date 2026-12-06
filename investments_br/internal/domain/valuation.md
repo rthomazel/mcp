@@ -4,6 +4,7 @@
 
 1. StalePriceDays int, the age in days of a price or quota past which a value is flagged
 2. StaleReportDays int, the age in days of a reported value past which a value is flagged
+3. StaleRateDays int, how many days old the latest rate of a daily index may be before the business days after it count as missing rates
 3. TaxRules TaxRules, the tax rules by category the net values are worked out from
 
 The valuation's tunables, taken from the server configuration; the packages hold no defaults.

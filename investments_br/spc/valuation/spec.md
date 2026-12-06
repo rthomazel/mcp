@@ -69,7 +69,10 @@ the two views sit side by side. All three are empty when a holding has no value.
   (default 5 days) is incomplete, and the value is still given.
 - Manual: no report leaves the value empty and incomplete; a report older than the limit (default 10 days) is incomplete.
 - Accrual: the number of business days without a rate, or months without an IPCA figure, is the missing rates, which makes
-  the holding incomplete and the value that of the rates there are. A holding with no terms cannot accrue.
+  the holding incomplete and the value that of the rates there are. Business days after the latest rate of a daily index
+  (CDI, SELIC) are not counted while that rate is at most 3 days (`STALE_RATE_DAYS`) older than the end of the window:
+  they are only not yet published. A day missing before the latest rate, a window with no rate at all, and a latest rate
+  older than the limit are always counted. The value date of a daily-index holding is the last day that has a rate. A holding with no terms cannot accrue.
 - A coupon that names no lot goes to the only lot open on its date; with several it cannot be placed, and is counted as
   a reason the holding is incomplete.
 

@@ -34,6 +34,9 @@ type Curve struct {
 	// Rates are the figures of the index in percent by date: the daily rate for CDI and SELIC, the
 	// monthly change for IPCA, dated the first of its month.
 	Rates map[time.Time]decimal.Decimal
+	// StaleDays is how many days old the latest daily rate may be, counted to the end of the window, for the business
+	// days after it to be left out of the missing ones: they are not yet published. Zero counts every missing day.
+	StaleDays int
 }
 
 // Growth is how much a currency unit grows between two dates, and how many of the figures it
@@ -67,7 +70,7 @@ func (c Curve) Growth(spread decimal.Decimal, from, to time.Time) (decimal.Decim
 
 	switch c.Index {
 	case IndexCDI, IndexSelic:
-		growth, gaps, err = c.compoundDaily(days, percent)
+		growth, gaps, err = c.compoundDaily(days, percent, to)
 	case IndexIPCA:
 		growth, gaps, err = c.compoundMonthly(from, to)
 	}
@@ -89,16 +92,19 @@ func (c Curve) Growth(spread decimal.Decimal, from, to time.Time) (decimal.Decim
 	return decimal.Decimal(growth.Round(growthPlaces).String()), gaps, nil
 }
 
-func (c Curve) compoundDaily(days []time.Time, percent shopspring.Decimal) (shopspring.Decimal, int, error) {
-	growth, gaps := one, 0
+func (c Curve) compoundDaily(days []time.Time, percent shopspring.Decimal, to time.Time) (shopspring.Decimal, int, error) {
+	growth, gaps, tail := one, 0, 0
 
 	for _, day := range days {
 		text, ok := c.Rates[day]
 		if !ok {
 			gaps++
+			tail++
 
 			continue
 		}
+
+		tail = 0
 
 		rate, err := parse("index rate", text)
 		if err != nil {
@@ -108,7 +114,22 @@ func (c Curve) compoundDaily(days []time.Time, percent shopspring.Decimal) (shop
 		growth = growth.Mul(one.Add(rate.Div(percentScale).Mul(percent).Div(percentScale))).Round(growthPlaces)
 	}
 
-	return growth, gaps, nil
+	return growth, c.withoutUnpublished(days, gaps, tail, to), nil
+}
+
+// withoutUnpublished takes off the missing days at the end of the window when the latest rate is recent enough for them
+// to be only not yet published. A window with no rate at all, or a hole before the latest rate, keeps its count.
+func (c Curve) withoutUnpublished(days []time.Time, gaps, tail int, to time.Time) int {
+	if tail == 0 || tail == len(days) || c.StaleDays <= 0 {
+		return gaps
+	}
+
+	latest := days[len(days)-tail-1]
+	if int(to.Sub(latest).Hours()/24) > c.StaleDays {
+		return gaps
+	}
+
+	return gaps - tail
 }
 
 func (c Curve) compoundMonthly(from, to time.Time) (shopspring.Decimal, int, error) {
