@@ -14,7 +14,21 @@ func TestSumValuations(t *testing.T) {
 
 	totals, err := SumValuations(complete)
 	require.NoError(t, err)
-	require.Equal(t, Totals{GrossValue: "600.1", EstimatedTax: "10.05", NetValue: "590.05", Holdings: 2}, totals)
+	require.Equal(t, Totals{GrossValue: "600.1", EstimatedTax: "10.05", NetValue: "590.05", AssetsGross: "1000.1", Liabilities: "-400", NetWorth: "600.1", Holdings: 2}, totals)
+
+	t.Run("assets count at market value and liabilities stay apart", func(t *testing.T) {
+		rows := []Valuation{
+			{GrossValue: "1000", MarketValue: "950", EstimatedTax: "0", NetValue: "1000"},
+			{GrossValue: "-400", EstimatedTax: "0", NetValue: "-400"},
+		}
+
+		totals, err := SumValuations(rows)
+		require.NoError(t, err)
+		require.EqualValues(t, "600", totals.GrossValue)
+		require.EqualValues(t, "950", totals.AssetsGross)
+		require.EqualValues(t, "-400", totals.Liabilities)
+		require.EqualValues(t, "550", totals.NetWorth)
+	})
 
 	t.Run("a net withheld withholds the tax and net", func(t *testing.T) {
 		rows := append([]Valuation{{GrossValue: "50", NetWithheld: "tax basis unknown", Incomplete: []string{"stale price"}}}, complete...)
@@ -57,7 +71,7 @@ func TestSumSnapshots(t *testing.T) {
 		{GrossValue: "20", EstimatedTax: "0", NetValue: "20", Incomplete: []string{"stale"}},
 	})
 	require.NoError(t, err)
-	require.Equal(t, Totals{GrossValue: "30.5", EstimatedTax: "1", NetValue: "29.5", Holdings: 2, Incomplete: 1}, totals)
+	require.Equal(t, Totals{GrossValue: "30.5", EstimatedTax: "1", NetValue: "29.5", AssetsGross: "30.5", Liabilities: "0", NetWorth: "30.5", Holdings: 2, Incomplete: 1}, totals)
 
 	totals, err = SumSnapshots([]Snapshot{{GrossValue: "10", NetWithheld: "no rule"}})
 	require.NoError(t, err)

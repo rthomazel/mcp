@@ -1,5 +1,13 @@
 # CHANGELOG
 
+## [0.3.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.3.0) feat: assets and net worth totals, tax on manual holdings and partly redeemed accrual lots
+
+### feat
+
+- **(totals)** the totals of `get_portfolio` and `get_snapshots` now carry `assets_gross` (assets only, a credit security at its market value, so it compares with a broker app), `liabilities` and `net_worth`, beside the existing `gross_value`.
+- **(tax)** a manual holding with lots, such as a structured note, is taxed on its reported value against the cost of its lots, under its tax category.
+- **(tax)** an accrual lot that paid out an amortization, redemption or coupon is taxed on what it still holds, with its cost reduced in proportion, instead of having its net withheld.
+
 ## [0.2.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.2.0) feat: past come-cotas as a tax credit
 
 ### feat

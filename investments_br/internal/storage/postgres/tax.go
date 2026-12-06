@@ -17,7 +17,8 @@ SELECT l.id, l.instrument_id, o.effective_date, abs(o.cash_amount)::text, o.quan
        COALESCE(sum(-x.quantity_change) FILTER (WHERE x.event_type IN ('SALE', 'REDEMPTION')), 0)::text,
        COALESCE(sum(-x.quantity_change * p.price) FILTER (WHERE x.event_type = 'QUOTA_CUT'), 0)::text,
        COALESCE(bool_or(x.event_type = 'QUOTA_CUT' AND p.price IS NULL), false),
-       COALESCE(sum(-x.cash_amount) FILTER (WHERE x.event_type = 'TAX'), 0)::text
+       COALESCE(sum(-x.cash_amount) FILTER (WHERE x.event_type = 'TAX'), 0)::text,
+       COALESCE(bool_or(x.event_type IN ('SALE', 'REDEMPTION', 'AMORTIZATION', 'COUPON')), false)
 FROM lots l
 JOIN transactions o ON o.id = l.opening_transaction_id
 LEFT JOIN transactions x ON x.lot_id = l.id AND x.effective_date <= $1
@@ -41,6 +42,8 @@ type lotRow struct {
 	cutUnpriced bool
 	// taxPaid is the tax of TAX entries on the lot: come-cotas taken in the past with no units cut on record.
 	taxPaid decimal.Decimal
+	// paidOut is set when the lot has had a sale, redemption, amortization or coupon.
+	paidOut bool
 }
 
 func (s *Store) lotsOn(ctx context.Context, date time.Time, instrumentID *int) (map[int][]lotRow, error) {
@@ -59,7 +62,7 @@ func (s *Store) lotsOn(ctx context.Context, date time.Time, instrumentID *int) (
 		)
 
 		if err := rows.Scan(&lot.id, &instrument, &lot.openedOn, &lot.cost, &lot.opened, &lot.units, &lot.sold,
-			&lot.cutValue, &lot.cutUnpriced, &lot.taxPaid); err != nil {
+			&lot.cutValue, &lot.cutUnpriced, &lot.taxPaid, &lot.paidOut); err != nil {
 			return nil, fmt.Errorf("scanning lot: %w", err)
 		}
 
@@ -118,7 +121,7 @@ func (s *Store) tax(valuation *domain.Valuation, holding held, all books) (strin
 	case domain.MethodAccrual:
 		facts, reason = accrualFacts(all.accrual[holding.id])
 	default:
-		reason = "a reported value has no lots to tax"
+		facts, reason = manualFacts(all.lots[holding.id], valuation.GrossValue)
 	}
 
 	if reason != "" {
@@ -242,8 +245,10 @@ func lotFacts(rule domain.TaxRule, lot lotRow, units domain.Amount, price string
 	return facts, nil
 }
 
-// accrualFacts are the figures of each lot of an accrual holding: the value of the lot against its principal.
-// A lot that paid anything out, or a coupon placed on no lot, withholds the net.
+// accrualFacts are the figures of each lot of an accrual holding: the value of the lot against its principal. A lot
+// that paid something out is taxed on what it still holds: its principal shrinks in the share the value left bears to
+// what the lot would be worth untouched, and the tax already paid on what left is not modelled. A coupon placed on no
+// lot withholds the net.
 func accrualFacts(row accrualRow) ([]domain.LotFacts, string) {
 	if row.unresolved > 0 {
 		return nil, "a coupon is placed on no lot, so the tax of what was paid is not modelled"
@@ -252,11 +257,87 @@ func accrualFacts(row accrualRow) ([]domain.LotFacts, string) {
 	facts := make([]domain.LotFacts, 0, len(row.lots))
 
 	for _, lot := range row.lots {
+		held := domain.LotFacts{LotID: lot.id, OpenedOn: lot.openedOn, Cost: lot.principal, Value: lot.gross, Paid: "0"}
+
 		if lot.paidOut {
-			return nil, "a lot has paid out amortization, redemption or coupons, and the tax of that is not modelled"
+			cost, err := remainingCost(lot)
+			if err != nil {
+				return nil, err.Error()
+			}
+
+			held.Cost = cost
 		}
 
-		facts = append(facts, domain.LotFacts{LotID: lot.id, OpenedOn: lot.openedOn, Cost: lot.principal, Value: lot.gross, Paid: "0"})
+		facts = append(facts, held)
+	}
+
+	return facts, ""
+}
+
+// remainingCost is the principal of a lot that paid out, in the share of the value left over the value it would have
+// without the payouts. A lot with nothing left has no cost.
+func remainingCost(lot lotValue) (decimal.Decimal, error) {
+	principal, err := domain.NewAmount(lot.principal)
+	if err != nil {
+		return "", err
+	}
+
+	gross, err := domain.NewAmount(lot.gross)
+	if err != nil {
+		return "", err
+	}
+
+	grown, err := domain.NewAmount(lot.grown)
+	if err != nil {
+		return "", err
+	}
+
+	if gross.Sign() <= 0 || grown.Sign() <= 0 {
+		return "0", nil
+	}
+
+	return principal.Ratio(gross, grown).Text(), nil
+}
+
+// manualFacts are the figures of each lot of a manual holding, whose value is the latest report: the reported value
+// is split over the lots in proportion to their cost, and each lot is taxed against its own cost. A lot that paid
+// out withholds the net.
+func manualFacts(lots []lotRow, reported decimal.Decimal) ([]domain.LotFacts, string) {
+	if len(lots) == 0 {
+		return nil, "a reported value has no lots to tax"
+	}
+
+	total := domain.Amount{}
+
+	for _, lot := range lots {
+		if lot.paidOut {
+			return nil, "a lot has paid out, and the tax of that is not modelled"
+		}
+
+		cost, err := domain.NewAmount(lot.cost)
+		if err != nil {
+			return nil, err.Error()
+		}
+
+		total = total.Plus(cost)
+	}
+
+	if total.Sign() <= 0 {
+		return nil, "the lots of a reported value have no cost"
+	}
+
+	value, err := domain.NewAmount(reported)
+	if err != nil {
+		return nil, err.Error()
+	}
+
+	facts := make([]domain.LotFacts, 0, len(lots))
+
+	for _, lot := range lots {
+		cost, _ := domain.NewAmount(lot.cost)
+		share := value.Ratio(cost, total)
+
+		facts = append(facts, domain.LotFacts{LotID: lot.id, OpenedOn: lot.openedOn, Cost: lot.cost, Value: share.Text(), Paid: "0"})
 	}
 
 	return facts, ""

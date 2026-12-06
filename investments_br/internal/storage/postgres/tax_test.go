@@ -198,7 +198,7 @@ func TestNetIsWithheldAndSaysWhy(t *testing.T) {
 		require.Equal(t, "a come-cotas has no quota on its date", value(t, store, "2026-06-01", asset.ID).NetWithheld)
 	})
 
-	t.Run("a reported value that is not exempt", func(t *testing.T) {
+	t.Run("a reported value is taxed against lot cost", func(t *testing.T) {
 		note := register(t, store, domain.Instrument{
 			Class: domain.ClassStructuredNote, Name: "Note", ValuationMethod: domain.MethodManual, TaxCategory: "regressive",
 			TaxBasis: domain.TaxBasisAssumed,
@@ -206,7 +206,9 @@ func TestNetIsWithheldAndSaysWhy(t *testing.T) {
 		record(t, store, event(note.ID, "PURCHASE", "0", "-1000", "2026-01-02"))
 		report(t, store, domain.ReportedValue{InstrumentID: note.ID, Date: day("2026-03-02"), GrossValue: "1100"})
 
-		require.Equal(t, "a reported value has no lots to tax", value(t, store, "2026-03-02", note.ID).NetWithheld)
+		got := value(t, store, "2026-03-02", note.ID)
+		require.Empty(t, got.NetWithheld)
+		require.Equal(t, "22.5", string(got.EstimatedTax))
 	})
 
 	t.Run("an accrual lot that paid out", func(t *testing.T) {
@@ -223,6 +225,7 @@ func TestNetIsWithheldAndSaysWhy(t *testing.T) {
 
 		got := value(t, store, "2026-07-30", bond.ID)
 		require.NotEmpty(t, got.GrossValue)
-		require.Contains(t, got.NetWithheld, "paid out")
+		require.Empty(t, got.NetWithheld)
+		require.NotEmpty(t, got.EstimatedTax)
 	})
 }

@@ -24,7 +24,9 @@ type lotValue struct {
 	openedOn  time.Time
 	principal decimal.Decimal
 	gross     decimal.Decimal
-	paidOut   bool
+	// grown is the principal grown to the date before anything paid out of it, what the lot would be worth untouched.
+	grown   decimal.Decimal
+	paidOut bool
 }
 
 type accrualLot struct {
@@ -68,7 +70,7 @@ func (s *Store) accrualOn(ctx context.Context, date time.Time, instrumentID *int
 			curves[lot.instrumentID] = curve
 		}
 
-		value, gaps, err := valueLot(curve, lot, flows[lot.id])
+		value, grown, gaps, err := valueLot(curve, lot, flows[lot.id])
 		if err != nil {
 			return nil, fmt.Errorf("valuing lot %d: %w", lot.id, err)
 		}
@@ -83,7 +85,7 @@ func (s *Store) accrualOn(ctx context.Context, date time.Time, instrumentID *int
 			return nil, err
 		}
 
-		row.lots = append(row.lots, lotValue{id: int64(lot.id), openedOn: lot.start, principal: lot.principal, gross: value, paidOut: len(flows[lot.id]) > 0})
+		row.lots = append(row.lots, lotValue{id: int64(lot.id), openedOn: lot.start, principal: lot.principal, gross: value, grown: grown, paidOut: len(flows[lot.id]) > 0})
 		row.gross, row.gaps = sum, row.gaps+gaps
 		row.valueDate = laterOf(row.valueDate, lastDay(curve, lot.start, lot.end))
 		row.unresolved = unresolved[lot.instrumentID]
@@ -93,38 +95,41 @@ func (s *Store) accrualOn(ctx context.Context, date time.Time, instrumentID *int
 	return rows, nil
 }
 
-// valueLot is the principal grown to the end, less every flow out of the lot grown from its date,
-// and the number of rates the growth of the lot itself lacked. A liability is negative.
-func valueLot(curve domain.Curve, lot accrualLot, flows []accrualFlow) (decimal.Decimal, int, error) {
+// valueLot is the principal grown to the end, less every flow out of the lot grown from its date, then the
+// principal grown with nothing taken out, and the number of rates the growth of the lot itself lacked. A liability
+// is negative.
+func valueLot(curve domain.Curve, lot accrualLot, flows []accrualFlow) (decimal.Decimal, decimal.Decimal, int, error) {
 	growth, gaps, err := curve.Growth(lot.spread, lot.start, lot.end)
 	if err != nil {
-		return "", 0, err
+		return "", "", 0, err
 	}
 
 	principal, err := domain.NewAmount(lot.principal)
 	if err != nil {
-		return "", 0, err
+		return "", "", 0, err
 	}
 
 	total, err := principal.Times(growth)
 	if err != nil {
-		return "", 0, err
+		return "", "", 0, err
 	}
+
+	grown := total
 
 	for _, flow := range flows {
 		factor, _, err := curve.Growth(lot.spread, flow.date, lot.end)
 		if err != nil {
-			return "", 0, err
+			return "", "", 0, err
 		}
 
 		amount, err := domain.NewAmount(flow.amount)
 		if err != nil {
-			return "", 0, err
+			return "", "", 0, err
 		}
 
 		out, err := amount.Times(factor)
 		if err != nil {
-			return "", 0, err
+			return "", "", 0, err
 		}
 
 		total = total.Minus(out)
@@ -134,7 +139,7 @@ func valueLot(curve domain.Curve, lot accrualLot, flows []accrualFlow) (decimal.
 		total = total.Negated()
 	}
 
-	return total.Text(), gaps, nil
+	return total.Text(), grown.Text(), gaps, nil
 }
 
 func (s *Store) accrualLots(ctx context.Context, date time.Time, instrumentID *int) ([]accrualLot, error) {

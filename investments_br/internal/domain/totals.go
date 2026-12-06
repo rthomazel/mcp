@@ -9,15 +9,23 @@ type Totals struct {
 	GrossValue   decimal.Decimal // empty when a holding has no gross value
 	EstimatedTax decimal.Decimal // empty when a holding's net is withheld
 	NetValue     decimal.Decimal // empty when a holding's net is withheld
-	Holdings     int
-	Unvalued     int
-	NetWithheld  int
-	Incomplete   int
+	// AssetsGross is the value of the assets as the operator's app counts it: a credit security at its market
+	// value, every other holding at its gross value, a liability left out. Empty when a holding has no gross value.
+	AssetsGross decimal.Decimal
+	// Liabilities is the sum of the liabilities, negative. Empty when a holding has no gross value.
+	Liabilities decimal.Decimal
+	// NetWorth is AssetsGross plus Liabilities. Empty when a holding has no gross value.
+	NetWorth    decimal.Decimal
+	Holdings    int
+	Unvalued    int
+	NetWithheld int
+	Incomplete  int
 }
 
 // figures are the amounts of one holding that totals add up.
 type figures struct {
 	gross, tax, net decimal.Decimal
+	market          decimal.Decimal
 	withheld        bool
 	incomplete      bool
 }
@@ -28,7 +36,7 @@ func SumValuations(valuations []Valuation) (Totals, error) {
 
 	for _, v := range valuations {
 		rows = append(rows, figures{
-			gross: v.GrossValue, tax: v.EstimatedTax, net: v.NetValue,
+			gross: v.GrossValue, tax: v.EstimatedTax, net: v.NetValue, market: v.MarketValue,
 			withheld: v.NetWithheld != "", incomplete: len(v.Incomplete) > 0,
 		})
 	}
@@ -43,7 +51,7 @@ func SumSnapshots(snapshots []Snapshot) (Totals, error) {
 
 	for _, s := range snapshots {
 		rows = append(rows, figures{
-			gross: s.GrossValue, tax: s.EstimatedTax, net: s.NetValue,
+			gross: s.GrossValue, tax: s.EstimatedTax, net: s.NetValue, market: s.MarketValue,
 			withheld: s.NetWithheld != "", incomplete: len(s.Incomplete) > 0,
 		})
 	}
@@ -54,7 +62,7 @@ func SumSnapshots(snapshots []Snapshot) (Totals, error) {
 func sum(rows []figures) (Totals, error) {
 	totals := Totals{Holdings: len(rows)}
 
-	var gross, tax, net Amount
+	var gross, tax, net, assets, liabilities Amount
 
 	for _, row := range rows {
 		if row.incomplete {
@@ -79,6 +87,10 @@ func sum(rows []figures) (Totals, error) {
 			return Totals{}, err
 		}
 
+		if assets, liabilities, err = addSide(assets, liabilities, row); err != nil {
+			return Totals{}, err
+		}
+
 		if net, err = add(net, row.net); err != nil {
 			return Totals{}, err
 		}
@@ -86,6 +98,8 @@ func sum(rows []figures) (Totals, error) {
 
 	if totals.Unvalued == 0 {
 		totals.GrossValue = gross.Text()
+		totals.AssetsGross, totals.Liabilities = assets.Text(), liabilities.Text()
+		totals.NetWorth = assets.Plus(liabilities).Text()
 	}
 
 	if totals.NetWithheld == 0 {
@@ -102,4 +116,31 @@ func add(total Amount, text decimal.Decimal) (Amount, error) {
 	}
 
 	return total.Plus(amount), nil
+}
+
+// addSide adds the holding to the assets, at its market value when it has one, or to the liabilities when its
+// gross value is negative. A holding with no gross value adds nothing; the totals are left empty for it.
+func addSide(assets, liabilities Amount, row figures) (Amount, Amount, error) {
+	if row.gross == "" {
+		return assets, liabilities, nil
+	}
+
+	gross, err := NewAmount(row.gross)
+	if err != nil {
+		return assets, liabilities, err
+	}
+
+	if gross.Sign() < 0 {
+		return assets, liabilities.Plus(gross), nil
+	}
+
+	value := gross
+
+	if row.market != "" {
+		if value, err = NewAmount(row.market); err != nil {
+			return assets, liabilities, err
+		}
+	}
+
+	return assets.Plus(value), liabilities, nil
 }
