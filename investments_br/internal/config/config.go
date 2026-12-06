@@ -38,6 +38,9 @@ type Config struct {
 	StalePriceDays int
 	// StaleReportDays is the age in days of a reported value past which a value is flagged.
 	StaleReportDays int
+	// StaleRateDays is how many days old the latest rate of a daily index may be before the business days after it count
+	// as missing rates.
+	StaleRateDays int
 	// QueryTimeout is the deadline of the tools that read or write the database only.
 	QueryTimeout time.Duration
 
@@ -82,6 +85,7 @@ func Defaults() Config {
 		SnapshotLookbackDays: 7,
 		StalePriceDays:       5,
 		StaleReportDays:      10,
+		StaleRateDays:        3,
 		QueryTimeout:         30 * time.Second,
 		MonitorsRunTime:      scheduler.ClockTime{Hour: 9},
 		MonitorTimeout:       2 * time.Minute,
@@ -127,7 +131,7 @@ func Load() (*Config, error) {
 	}
 
 	for name, field := range map[string]*int{
-		"STALE_PRICE_DAYS": &cfg.StalePriceDays, "STALE_REPORT_DAYS": &cfg.StaleReportDays,
+		"STALE_PRICE_DAYS": &cfg.StalePriceDays, "STALE_REPORT_DAYS": &cfg.StaleReportDays, "STALE_RATE_DAYS": &cfg.StaleRateDays,
 		"SNAPSHOT_LOOKBACK_DAYS": &cfg.SnapshotLookbackDays, "EVENT_MAX_FAILURES": &cfg.EventMaxFailures,
 		"WORKER_BATCH_LIMIT": &cfg.WorkerBatchLimit,
 	} {

@@ -15,6 +15,9 @@ type ValuationSettings struct {
 	StalePriceDays int
 	// StaleReportDays is the age in days of a reported value past which the value is flagged.
 	StaleReportDays int
+	// StaleRateDays is how many days old the latest rate of a daily index may be before the business days after it count
+	// as missing; within it they are only not yet published.
+	StaleRateDays int
 	// TaxRules are the tax rules by category the net values are worked out from.
 	TaxRules TaxRules
 }

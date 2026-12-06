@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.3.1](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.3.1) fix: rates not yet published are not missing
+
+### fix
+
+- **(valuation)** the business days after the latest rate of a daily index (CDI, SELIC) no longer make an accrual holding incomplete while that rate is at most 3 days old, so the newest day waiting to be published does not raise "rates are missing". A day missing before the latest rate, a window with no rate and a latest rate older than the limit still do. The limit is `STALE_RATE_DAYS`, default 3.
+
 ## [0.3.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.3.0) feat: assets and net worth totals, tax on manual holdings and partly redeemed accrual lots
 
 ### feat

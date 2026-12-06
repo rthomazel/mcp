@@ -50,7 +50,7 @@ func run() error {
 	}
 
 	store, cleanup, err := postgres.Open(cfg.DSN, postgres.Settings{
-		StalePriceDays: cfg.StalePriceDays, StaleReportDays: cfg.StaleReportDays, TaxRules: taxRules,
+		StalePriceDays: cfg.StalePriceDays, StaleReportDays: cfg.StaleReportDays, StaleRateDays: cfg.StaleRateDays, TaxRules: taxRules,
 	}, domain.EventPolicy{
 		MaxFailures: cfg.EventMaxFailures, BackoffBase: cfg.EventBackoffBase, MaxAge: cfg.EventMaxAge,
 		Retention: cfg.EventRetention,

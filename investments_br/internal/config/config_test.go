@@ -34,6 +34,7 @@ func TestLoad(t *testing.T) {
 		require.Equal(t, 7, cfg.SnapshotLookbackDays)
 		require.Empty(t, cfg.TaxRulesFile)
 		require.Equal(t, 5, cfg.StalePriceDays)
+		require.Equal(t, 3, cfg.StaleRateDays)
 		require.Equal(t, 10, cfg.StaleReportDays)
 		require.Equal(t, 30*time.Second, cfg.QueryTimeout)
 		require.Equal(t, scheduler.ClockTime{Hour: 9}, cfg.MonitorsRunTime)

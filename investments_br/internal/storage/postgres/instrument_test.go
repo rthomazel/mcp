@@ -19,7 +19,7 @@ func newTestStore(t *testing.T) *Store {
 	handle := pgtest.NewDB(t)
 	require.NoError(t, pgdb.Migrate(handle.DB, db.Migrations, "migrations"))
 
-	return &Store{db: handle, settings: domain.ValuationSettings{StalePriceDays: 5, StaleReportDays: 10, TaxRules: domain.DefaultTaxRules()}}
+	return &Store{db: handle, settings: domain.ValuationSettings{StalePriceDays: 5, StaleReportDays: 10, StaleRateDays: 3, TaxRules: domain.DefaultTaxRules()}}
 }
 
 func day(value string) time.Time {
