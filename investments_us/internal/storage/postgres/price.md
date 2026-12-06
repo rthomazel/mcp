@@ -63,4 +63,4 @@ Decimals are selected as text so the exact stored figures reach the caller.
 
 ## Prices.LatestSessionDate(ctx Context) (*domain.Date, error)
 
-Return Store.latestSessionDate, the latest price date across all instruments, so the narrow store offers what the price refresh job needs and the status view shares the query.
+Return Store.latestSessionDate, the latest price date across the instruments that are not crypto, so the narrow store offers what the price refresh job needs and the status view shares the query.

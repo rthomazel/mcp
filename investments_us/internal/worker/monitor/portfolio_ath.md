@@ -10,7 +10,7 @@ athDefaultInterval = "15d", the default interval.
 1. store domain.MonitorStore, for the high state
 2. events domain.EventStore, where the events are recorded and the last one is read
 
-The monitor for the securities value reaching a new all-time high, at most once in each interval.
+The monitor for the stocks value, securities without crypto, reaching a new all-time high, at most once in each interval.
 
 # Functions
 

@@ -58,12 +58,15 @@ type PnLTotals struct {
 // then withheld.
 type Portfolio struct {
 	Date               Date
-	SecuritiesValueUSD *Decimal
+	SecuritiesValueUSD *Decimal // total over every holding, crypto included
+	StocksValueUSD     *Decimal // the part that is not crypto; nil when incomplete
+	CryptoValueUSD     *Decimal // the crypto part; nil when incomplete
 	Complete           bool
 	Holdings           []Holding
 	IntegrityErrors    []IntegrityError
 	Cash               CashBalance
 	AccountEquityUSD   *Decimal // securities value plus cash; nil when incomplete or cash is not initialized
+	StocksEquityUSD    *Decimal // stocks value plus cash; nil under the same conditions
 	ClosedPositions    []ClosedPosition
 	PnL                PnLTotals
 }

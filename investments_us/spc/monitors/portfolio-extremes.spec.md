@@ -48,6 +48,12 @@ The first snapshot has nothing before it and is not a new high.
 last announced high to the latest date. The same setting and meaning as in the portfolio movement
 and price volatility monitors.
 
+## Crypto
+
+Crypto is left out: this monitor judges the stocks value, which is the securities value
+without crypto, so a crypto holding neither counts in the figure nor can trigger it.
+See the crypto spec.
+
 ## Behavior
 
 Both monitors run daily at 7:00 AM Eastern, an hour after the last price refresh, so the latest

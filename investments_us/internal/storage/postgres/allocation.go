@@ -10,8 +10,10 @@ import (
 )
 
 const (
-	// resolveTickersSQL takes $1, the tickers, and lists the registered instruments with those symbols.
-	resolveTickersSQL = `SELECT symbol, id FROM instruments WHERE symbol = ANY($1::text[]) ORDER BY symbol, id`
+	// resolveTickersSQL takes $1, the tickers, and $2, whether crypto is included, and lists the registered
+	// instruments with those symbols.
+	resolveTickersSQL = `SELECT symbol, id FROM instruments
+WHERE symbol = ANY($1::text[]) AND ($2::boolean OR instrument_type <> 'CRYPTO') ORDER BY symbol, id`
 
 	// allocationMembersCTE takes $1 the group names with $2 and $3 their bounds as text, an empty text meaning
 	// none, and $4 the group of each member with $5 the member's instrument id.
@@ -26,7 +28,7 @@ bands AS (
 	// allocationDriftSQL judges each group on every date of the securities series. A group is outside the band
 	// by cross multiplication, so no division rounds it, and never on a date without securities. The stay start
 	// is the date after the most recent date on a different side, else the first date of the series.
-	allocationDriftSQL = `WITH ` + dailySeriesSQL + `, ` + allocationMembersCTE + `, group_daily AS (
+	allocationDriftSQL = `WITH ` + stocksSeriesSQL + `, ` + allocationMembersCTE + `, group_daily AS (
     SELECT b.name, b.min_pct, b.max_pct, d.date, d.securities AS total, COALESCE(SUM(s.market_value_usd), 0) AS value
     FROM bands b CROSS JOIN daily d
     LEFT JOIN members m ON m.group_name = b.name
@@ -50,7 +52,7 @@ SELECT latest.date, j.name, trim_scale(COALESCE(j.value * 100 / NULLIF(j.total, 
 FROM judged j JOIN latest ON j.date = latest.date`
 
 	// allocationMemberSharesSQL takes the same parameters and lists each registered member's share on the latest date.
-	allocationMemberSharesSQL = `WITH ` + dailySeriesSQL + `, ` + allocationMembersCTE + `, latest AS (
+	allocationMemberSharesSQL = `WITH ` + stocksSeriesSQL + `, ` + allocationMembersCTE + `, latest AS (
     SELECT date, securities AS total FROM daily ORDER BY date DESC LIMIT 1
 )
 SELECT m.group_name, i.symbol, trim_scale(COALESCE(s.market_value_usd, 0) * 100 / NULLIF(latest.total, 0))::text
@@ -138,7 +140,8 @@ func (s *Store) allocationArgs(ctx context.Context, groups []domain.AllocationGr
 		tickers = append(tickers, group.Tickers...)
 	}
 
-	ids, err := s.resolveTickers(ctx, tickers)
+	// Allocation does not cover crypto, so a crypto ticker is reported like an unregistered one.
+	ids, err := s.resolveTickers(ctx, tickers, false)
 	if err != nil {
 		return allocationArgs{}, nil, err
 	}
@@ -171,10 +174,10 @@ func (s *Store) allocationArgs(ctx context.Context, groups []domain.AllocationGr
 	return args, unregistered, nil
 }
 
-// resolveTickers maps each registered ticker to its instrument id. A ticker that
-// matches more than one instrument is domain.ErrInvalidInput.
-func (s *Store) resolveTickers(ctx context.Context, tickers []string) (map[string]int, error) {
-	rows, err := s.db.QueryxContext(ctx, resolveTickersSQL, tickers)
+// resolveTickers maps each registered ticker to its instrument id, crypto only when asked for. A ticker
+// that matches more than one instrument is domain.ErrInvalidInput.
+func (s *Store) resolveTickers(ctx context.Context, tickers []string, includeCrypto bool) (map[string]int, error) {
+	rows, err := s.db.QueryxContext(ctx, resolveTickersSQL, tickers, includeCrypto)
 	if err != nil {
 		return nil, fmt.Errorf("resolving tickers: %w", err)
 	}
@@ -209,7 +212,7 @@ func (s *Store) resolveTickers(ctx context.Context, tickers []string) (map[strin
 // resolveTicker returns the instrument id of one ticker: domain.ErrInstrumentNotFound when it is not
 // registered and domain.ErrInvalidInput when it matches several instruments.
 func (s *Store) resolveTicker(ctx context.Context, ticker string) (int, error) {
-	ids, err := s.resolveTickers(ctx, []string{ticker})
+	ids, err := s.resolveTickers(ctx, []string{ticker}, true)
 	if err != nil {
 		return 0, err
 	}

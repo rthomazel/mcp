@@ -21,7 +21,7 @@ RETURNING id, kind, amount::text, executed_at, effective_date, notes`
 	openingDateSQL = `SELECT effective_date FROM cash_transactions WHERE kind = 'OPENING_BALANCE'`
 
 	// cashLedgerSQL is the cash ledger: cash transactions and the cash amount of
-	// every instrument transaction, ordered by effective date, execution time,
+	// every instrument transaction except crypto, which is bought outside the portfolio's cash, ordered by effective date, execution time,
 	// source rank and id, from the opening balance date through $1.
 	cashLedgerSQL = `
 ledger AS (
@@ -29,6 +29,7 @@ ledger AS (
     UNION ALL
     SELECT effective_date, executed_at, 1 AS source, id, cash_amount AS amount FROM transactions
     WHERE cash_amount <> 0
+      AND instrument_id NOT IN (SELECT id FROM instruments WHERE instrument_type = 'CRYPTO')
 ), bounded AS (
     SELECT l.* FROM ledger l
     WHERE l.effective_date <= $1::date

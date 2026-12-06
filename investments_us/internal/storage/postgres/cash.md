@@ -2,7 +2,7 @@
 
 insertCashTransactionSQL = insert a cash_transactions row returning the full row.
 openingDateSQL = select the effective date of the opening balance row, null when none exists.
-cashLedgerSQL = the cash ledger as one relation: every cash_transactions row with its amount, unioned with every transactions row whose cash_amount is not zero, each carrying effective date, execution time, a source rank (cash_transactions first) and id for ordering. Shared by the balance and integrity queries.
+cashLedgerSQL = the cash ledger as one relation: every cash_transactions row with its amount, unioned with every transactions row whose cash_amount is not zero and whose instrument is not crypto, each carrying effective date, execution time, a source rank (cash_transactions first) and id for ordering. Shared by the balance and integrity queries. A crypto trade's cash is left out because crypto is bought outside the portfolio's cash; the cash still counts toward its cost basis.
 cashBalanceSQL = sum the cash ledger amounts whose effective date is between the opening balance date and $1 inclusive; return the sum and the sum floored at zero, null when no opening balance exists on or before $1.
 cashIntegritySQL = order the cash ledger from the opening balance date through $1 by effective date, execution time, source rank, id; compute the running sum; return the first row at which it is below zero, with its effective date and running sum.
 insertCashSnapshotSQL = insert a cash_snapshots row (date, balance).

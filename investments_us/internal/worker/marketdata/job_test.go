@@ -17,7 +17,8 @@ type jobProvider struct {
 
 func (p *jobProvider) Name() string { return "fake" }
 
-func (p *jobProvider) FetchPrices(_ context.Context, symbol string, _ *domain.Date) ([]domain.PriceBar, error) {
+func (p *jobProvider) FetchPrices(_ context.Context, instrument domain.Instrument, _ *domain.Date) ([]domain.PriceBar, error) {
+	symbol := instrument.Symbol
 	if err := p.errs[symbol]; err != nil {
 		return nil, err
 	}

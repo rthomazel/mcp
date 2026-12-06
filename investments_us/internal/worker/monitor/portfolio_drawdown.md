@@ -9,7 +9,7 @@ incrementKey = "increment_pct", the one setting.
 1. store domain.MonitorStore, for the drawdown state
 2. events domain.EventStore, where the events are recorded
 
-The monitor for the securities value falling to a multiple of the increment below its all-time high.
+The monitor for the stocks value, securities without crypto, falling to a multiple of the increment below its all-time high.
 
 # Functions
 

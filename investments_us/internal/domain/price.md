@@ -26,7 +26,7 @@ Selects stored price records of one instrument.
 ## PriceProvider
 
 1. Name() string
-2. FetchPrices(ctx Context, symbol string, from *Date) (bars []PriceBar, err error)
+2. FetchPrices(ctx Context, instrument Instrument, from *Date) (bars []PriceBar, err error)
 
 The provider-independent boundary to market data. Implemented by internal/provider/tiingo; replacing the provider touches nothing else.
 
@@ -34,9 +34,9 @@ The provider-independent boundary to market data. Implemented by internal/provid
 
 A short stable provider name, used by the updates log in a later stage.
 
-### FetchPrices(ctx Context, symbol string, from *Date) (bars []PriceBar, err error)
+### FetchPrices(ctx Context, instrument Instrument, from *Date) (bars []PriceBar, err error)
 
-Returns daily bars for symbol, oldest first with strictly ascending dates, from the date inclusive through the latest completed session, or the full available history when from is nil. The symbol is the instrument's symbol as registered; the provider adapts it to its own format. Every bar has passed PriceBar.Validate. An empty slice means no bars in range and is not an error. Returns ErrSymbolNotFound when the provider does not cover the symbol and ErrRateLimited when it throttles the request.
+Returns daily bars for the instrument, oldest first with strictly ascending dates, from the date inclusive through the latest completed session, or the full available history when from is nil. For a crypto instrument the latest completed session is the latest completed UTC day. The provider reads the instrument's symbol and type only, and adapts the symbol to its own format and picks its data source by the type; crypto bars carry the close as the adjusted close and zero volume. Every bar has passed PriceBar.Validate. An empty slice means no bars in range and is not an error. Returns ErrSymbolNotFound when the provider does not cover the symbol and ErrRateLimited when it throttles the request.
 
 # Functions
 

@@ -64,6 +64,9 @@ Valuation, allocation and snapshots still represent securities only.
 Dividends and withholding taxes are entered through the ledger; there is no
 distributions table and no automatic dividend ingestion.
 
+Crypto trades are the exception: their cash impact is not part of the cash ledger, since crypto
+is bought outside the portfolio's cash. See the crypto spec.
+
 ## Non-goals
 
 - Margin and multiple accounts.

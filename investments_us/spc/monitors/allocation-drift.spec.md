@@ -38,6 +38,13 @@ completed snapshot is absent from the series and does not break a stay, as in th
 history. A date on which the securities value is zero has no allocation and is inside the
 band.
 
+## Crypto
+
+Crypto is left out: allocation is measured against the stocks value, which is the securities
+value without crypto, so crypto neither counts in the total nor can be a member of a group; a
+crypto ticker in a group is reported like an unregistered one.
+See the crypto spec.
+
 ## Behavior
 
 The monitor runs daily at 7:00 AM Eastern and judges the latest completed snapshot date.

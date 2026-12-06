@@ -2,10 +2,11 @@ package domain
 
 // Position is an active holding.
 type Position struct {
-	InstrumentID int
-	Symbol       string
-	Exchange     string
-	Quantity     Decimal
+	InstrumentID   int
+	Symbol         string
+	Exchange       string
+	InstrumentType string
+	Quantity       Decimal
 }
 
 // IntegrityError reports an instrument whose ledger goes negative.

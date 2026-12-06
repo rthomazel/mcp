@@ -10,11 +10,11 @@ import (
 const (
 	// $1 is the optional date; null means the whole ledger.
 	positionsSQL = `
-SELECT i.id, i.symbol, i.exchange, SUM(t.quantity_change)::text
+SELECT i.id, i.symbol, i.exchange, i.instrument_type, SUM(t.quantity_change)::text
 FROM transactions t
 JOIN instruments i ON i.id = t.instrument_id
 WHERE $1::date IS NULL OR t.effective_date <= $1::date
-GROUP BY i.id, i.symbol, i.exchange
+GROUP BY i.id, i.symbol, i.exchange, i.instrument_type
 HAVING SUM(t.quantity_change) > 0
 ORDER BY i.symbol, i.exchange`
 
@@ -51,7 +51,7 @@ func (s *Store) GetPositions(ctx context.Context, date *domain.Date) (domain.Pos
 
 	for rows.Next() {
 		var position domain.Position
-		if err := rows.Scan(&position.InstrumentID, &position.Symbol, &position.Exchange, &position.Quantity); err != nil {
+		if err := rows.Scan(&position.InstrumentID, &position.Symbol, &position.Exchange, &position.InstrumentType, &position.Quantity); err != nil {
 			return domain.PositionsResult{}, fmt.Errorf("scanning position: %w", err)
 		}
 

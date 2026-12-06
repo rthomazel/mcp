@@ -1,5 +1,14 @@
 # CHANGELOG
 
+## [0.7.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.7.0) feat: crypto support
+
+### feat
+
+- **(crypto)** major cryptocurrencies are tracked next to stocks. Register one with `add_instrument` as `instrument_type` `CRYPTO`, the symbol being the Tiingo pair (for example `BTCUSD`) and the exchange `CRYPTO`. Quotes come from the Tiingo crypto endpoint, and adding purchases backfills the full price history in 4000-day windows. Crypto trades never move the portfolio cash, and a crypto trade's effective date is its UTC execution date. **Upgrade note:** a migration widens the `instruments` type check.
+- **(portfolio)** `get_portfolio` adds `stocks_value_usd`, `crypto_value_usd` and `stocks_equity_usd` next to the total securities value and account equity. `get_value_history` adds the `stocks` and `stocks_equity` series when the range holds crypto.
+- **(monitors)** portfolio-level monitors and allocation judge the stocks only. Per-instrument monitors (price target, volatility, instrument drawdown and high) work on crypto. A crypto ticker in an allocation group is reported as unregistered.
+- **(snapshots)** the session date is the latest price date of the non-crypto instruments, so weekend crypto bars neither complete nor break a snapshot.
+
 ## [0.6.3](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.6.3) build: shared pkg module
 
 ### build

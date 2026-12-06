@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/csv"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -24,6 +25,13 @@ const (
 	requestTimeout    = 60 * time.Second
 	maxErrorBodyBytes = 200
 	priceColumns      = "date,open,high,low,close,adjClose,volume"
+
+	cryptoPath = "/tiingo/crypto/prices"
+	// The endpoint returns nothing for a start date as early as 1900.
+	cryptoEarliestDate = "2010-01-01"
+	cryptoFrequency    = "1day"
+	// The endpoint cuts a response off silently at 5000 days from the start date.
+	cryptoWindowDays = 4000
 )
 
 var _ domain.PriceProvider = (*Client)(nil)
@@ -34,6 +42,7 @@ type Client struct {
 	httpClient *http.Client
 	baseURL    string
 	apiKey     string
+	clock      func() time.Time // decides the current UTC day for crypto
 }
 
 // NewClient builds a Client; an empty baseURL means the public API.
@@ -42,7 +51,7 @@ func NewClient(apiKey, baseURL string) *Client {
 		baseURL = defaultBaseURL
 	}
 
-	return &Client{httpClient: &http.Client{Timeout: requestTimeout}, baseURL: baseURL, apiKey: apiKey}
+	return &Client{httpClient: &http.Client{Timeout: requestTimeout}, baseURL: baseURL, apiKey: apiKey, clock: time.Now}
 }
 
 // Name returns the provider name.
@@ -50,9 +59,18 @@ func (c *Client) Name() string {
 	return providerName
 }
 
-// FetchPrices returns daily bars for symbol from the date inclusive, or the
-// full available history when from is nil.
-func (c *Client) FetchPrices(ctx context.Context, symbol string, from *domain.Date) ([]domain.PriceBar, error) {
+// FetchPrices returns daily bars for the instrument from the date inclusive,
+// or the full available history when from is nil. Crypto and securities come
+// from different Tiingo endpoints.
+func (c *Client) FetchPrices(ctx context.Context, instrument domain.Instrument, from *domain.Date) ([]domain.PriceBar, error) {
+	if instrument.InstrumentType == domain.InstrumentCrypto {
+		return c.fetchCrypto(ctx, instrument.Symbol, from)
+	}
+
+	return c.fetchEquity(ctx, instrument.Symbol, from)
+}
+
+func (c *Client) fetchEquity(ctx context.Context, symbol string, from *domain.Date) ([]domain.PriceBar, error) {
 	start := earliestDate
 	if from != nil {
 		start = from.Format(time.DateOnly)
@@ -62,6 +80,68 @@ func (c *Client) FetchPrices(ctx context.Context, symbol string, from *domain.Da
 	endpoint := fmt.Sprintf("%s/tiingo/daily/%s/prices?%s",
 		c.baseURL, url.PathEscape(strings.ReplaceAll(symbol, ".", "-")), query.Encode())
 
+	body, err := c.get(ctx, endpoint, symbol)
+	if err != nil {
+		return nil, err
+	}
+
+	bars, err := parseBars(body)
+	if err != nil {
+		return nil, fmt.Errorf("parsing prices for %s: %w", symbol, err)
+	}
+
+	return bars, nil
+}
+
+// fetchCrypto reads the pair's daily bars in windows, since the endpoint cuts a
+// response off silently at 5000 days from the start date.
+func (c *Client) fetchCrypto(ctx context.Context, symbol string, from *domain.Date) ([]domain.PriceBar, error) {
+	ticker := strings.ToLower(symbol)
+	start, _ := time.Parse(time.DateOnly, cryptoEarliestDate)
+
+	if from != nil {
+		start = *from
+	}
+
+	now := c.clock().UTC()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	bars := []domain.PriceBar{}
+
+	for windowStart := start; !windowStart.After(today); {
+		windowEnd := windowStart.AddDate(0, 0, cryptoWindowDays-1)
+		if windowEnd.After(today) {
+			windowEnd = today
+		}
+
+		query := url.Values{
+			"tickers": {ticker}, "startDate": {windowStart.Format(time.DateOnly)},
+			"endDate": {windowEnd.Format(time.DateOnly)}, "resampleFreq": {cryptoFrequency},
+		}
+
+		body, err := c.get(ctx, c.baseURL+cryptoPath+"?"+query.Encode(), symbol)
+		if err != nil {
+			return nil, err
+		}
+
+		window, err := parseCryptoBars(body, today)
+		if err != nil {
+			return nil, fmt.Errorf("parsing prices for %s: %w", symbol, err)
+		}
+
+		bars = append(bars, window...)
+		windowStart = windowEnd.AddDate(0, 0, 1)
+	}
+
+	// A full history of a covered pair is never empty; the endpoint answers an
+	// unknown pair with an empty array, not an error.
+	if len(bars) == 0 && from == nil {
+		return nil, fmt.Errorf("%w: %s", domain.ErrSymbolNotFound, symbol)
+	}
+
+	return bars, nil
+}
+
+func (c *Client) get(ctx context.Context, endpoint, symbol string) ([]byte, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, endpoint, nil)
 	if err != nil {
 		return nil, fmt.Errorf("building request: %w", err)
@@ -90,12 +170,7 @@ func (c *Client) FetchPrices(ctx context.Context, symbol string, from *domain.Da
 		return nil, err
 	}
 
-	bars, err := parseBars(body)
-	if err != nil {
-		return nil, fmt.Errorf("parsing prices for %s: %w", symbol, err)
-	}
-
-	return bars, nil
+	return body, nil
 }
 
 // checkResponse maps failures. For CSV the provider reports an unknown ticker
@@ -215,4 +290,64 @@ func parseBar(record []string, columns map[string]int) (domain.PriceBar, error) 
 	}
 
 	return bar, nil
+}
+
+// cryptoResponse is the crypto prices body; json.Number keeps the exact text
+// of every price, so no float64 is involved.
+type cryptoResponse []struct {
+	PriceData []struct {
+		Date  string      `json:"date"`
+		Open  json.Number `json:"open"`
+		High  json.Number `json:"high"`
+		Low   json.Number `json:"low"`
+		Close json.Number `json:"close"`
+	} `json:"priceData"`
+}
+
+// parseCryptoBars reads the JSON body of the first ticker and skips the day
+// that is not over, so a stored crypto day is always final. One bad row fails
+// the whole fetch.
+func parseCryptoBars(body []byte, today domain.Date) ([]domain.PriceBar, error) {
+	var response cryptoResponse
+	if err := json.Unmarshal(body, &response); err != nil {
+		return nil, fmt.Errorf("decoding body: %w", err)
+	}
+
+	bars := []domain.PriceBar{}
+
+	if len(response) == 0 {
+		return bars, nil
+	}
+
+	for position, record := range response[0].PriceData {
+		stamp, err := time.Parse(time.RFC3339, record.Date)
+		if err != nil {
+			return nil, fmt.Errorf("record %d: parsing date: %w", position+1, err)
+		}
+
+		stamp = stamp.UTC()
+
+		date := time.Date(stamp.Year(), stamp.Month(), stamp.Day(), 0, 0, 0, 0, time.UTC)
+		if !date.Before(today) {
+			continue
+		}
+
+		closePrice := domain.Decimal(record.Close)
+		bar := domain.PriceBar{
+			Date: date, Open: domain.Decimal(record.Open), High: domain.Decimal(record.High),
+			Low: domain.Decimal(record.Low), Close: closePrice, AdjustedClose: closePrice,
+		}
+
+		if err := bar.Validate(); err != nil {
+			return nil, fmt.Errorf("record %d: %w", position+1, err)
+		}
+
+		if len(bars) > 0 && !date.After(bars[len(bars)-1].Date) {
+			return nil, fmt.Errorf("record %d: date %s is not after the previous date", position+1, date.Format(time.DateOnly))
+		}
+
+		bars = append(bars, bar)
+	}
+
+	return bars, nil
 }

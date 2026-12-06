@@ -52,11 +52,13 @@ func validateListFilter(limit int, from, to *Date) error {
 type PriceProvider interface {
 	// Name is a short stable provider name.
 	Name() string
-	// FetchPrices returns daily bars for symbol, oldest first with strictly
-	// ascending dates, from the date inclusive, or the full available history
-	// when from is nil. Every bar has passed PriceBar.Validate. An empty slice
-	// is not an error. Returns ErrSymbolNotFound or ErrRateLimited.
-	FetchPrices(ctx context.Context, symbol string, from *Date) ([]PriceBar, error)
+	// FetchPrices returns daily bars for the instrument, oldest first with
+	// strictly ascending dates, from the date inclusive through the latest
+	// completed session (the latest completed UTC day for crypto), or the full
+	// available history when from is nil. The provider reads only the
+	// instrument's symbol and type. Every bar has passed PriceBar.Validate. An
+	// empty slice is not an error. Returns ErrSymbolNotFound or ErrRateLimited.
+	FetchPrices(ctx context.Context, instrument Instrument, from *Date) ([]PriceBar, error)
 }
 
 // Validate checks the date, that every price parses, that close is positive

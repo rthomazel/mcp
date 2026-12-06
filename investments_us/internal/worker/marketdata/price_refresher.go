@@ -42,7 +42,7 @@ func (r *PriceRefresher) RegisterInstrument(ctx context.Context, draft domain.In
 		return domain.Instrument{}, err
 	}
 
-	bars, err := r.provider.FetchPrices(ctx, draft.Symbol, nil)
+	bars, err := r.provider.FetchPrices(ctx, draft, nil)
 	if errors.Is(err, domain.ErrSymbolNotFound) {
 		return domain.Instrument{}, fmt.Errorf("%w: %s is not covered by %s: %w",
 			domain.ErrInvalidInput, draft.Symbol, r.provider.Name(), err)
@@ -88,7 +88,7 @@ func (r *PriceRefresher) RefreshInstrument(ctx context.Context, instrument domai
 		start = from
 	}
 
-	bars, err := r.provider.FetchPrices(ctx, instrument.Symbol, start)
+	bars, err := r.provider.FetchPrices(ctx, instrument, start)
 	if err != nil {
 		return fail("fetching prices", err)
 	}
@@ -117,6 +117,7 @@ func (r *PriceRefresher) RefreshAll(ctx context.Context, from *domain.Date) ([]R
 	for _, position := range positions.Positions {
 		instruments = append(instruments, domain.Instrument{
 			ID: position.InstrumentID, Symbol: position.Symbol, Exchange: position.Exchange,
+			InstrumentType: position.InstrumentType,
 		})
 	}
 

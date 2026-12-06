@@ -4,6 +4,9 @@ InstrumentStock = "STOCK"
 InstrumentETF = "ETF"
 InstrumentFund = "FUND"
 InstrumentOther = "OTHER"
+InstrumentCrypto = "CRYPTO"
+
+ExchangeCrypto = "CRYPTO", the exchange of every crypto instrument, which has no listing venue.
 
 currencyUSD = "USD", the only supported currency.
 
@@ -31,6 +34,8 @@ Trim all fields; upper-case symbol, exchange, currency and instrument type.
 1. if symbol, exchange or name is empty, return ErrInvalidInput.
 2. if currency is not currencyUSD, return ErrInvalidInput.
 3. if instrument type is not one of the Instrument constants, return ErrInvalidInput.
-4. Return nil.
+4. if instrument type is InstrumentCrypto and exchange is not ExchangeCrypto, return ErrInvalidInput.
+5. Return nil.
 
 Call Normalize first; Validate does not normalize. Both ignore the ID.
+A crypto instrument's symbol is the provider's USD pair, such as BTCUSD; the provider adapts its case.

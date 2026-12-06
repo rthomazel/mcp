@@ -10,7 +10,7 @@ movementDefaultSpan = "1d", the default window and interval.
 1. store domain.MonitorStore, for the market movement
 2. events domain.EventStore, where the events are recorded and the last one is read
 
-The monitor for the securities value moving over a window because of prices alone.
+The monitor for the stocks value, securities without crypto, moving over a window because of prices alone.
 
 ## movementSettings
 

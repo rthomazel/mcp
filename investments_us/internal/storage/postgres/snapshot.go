@@ -18,6 +18,12 @@ import (
 // snapshotLockKey is the advisory lock key serializing snapshot writers.
 const snapshotLockKey = 5202611
 
+// sessionDateSQL is a scalar subquery for the latest session date, the latest
+// price date of an instrument that is not crypto, so a weekend crypto price never
+// moves it. Shared by every query that judges the latest price date.
+const sessionDateSQL = `(SELECT MAX(p.date) FROM prices p JOIN instruments i ON i.id = p.instrument_id
+WHERE i.instrument_type <> 'CRYPTO')`
+
 const (
 	// completedDateSQL: a completed snapshots run for exactly the date, or a
 	// completed rebuild whose range contains it.
@@ -34,8 +40,11 @@ INSERT INTO snapshots (date, instrument_id, quantity, close_price, price_date)
 VALUES ($1::date, $2, $3::numeric, $4::numeric, $5::date)`
 	deleteSnapshotRangeSQL     = `DELETE FROM snapshots WHERE date BETWEEN $1::date AND $2::date`
 	deleteCashSnapshotRangeSQL = `DELETE FROM cash_snapshots WHERE date BETWEEN $1::date AND $2::date`
-	priceDatesSQL              = `SELECT DISTINCT date FROM prices WHERE date BETWEEN $1::date AND $2::date ORDER BY date`
-	latestSessionDateSQL       = `SELECT MAX(date) FROM prices`
+	// A session date is a price date of an instrument that is not crypto: crypto
+	// trades every day, so its own dates never define a session or a snapshot.
+	priceDatesSQL = `SELECT DISTINCT p.date FROM prices p JOIN instruments i ON i.id = p.instrument_id
+WHERE i.instrument_type <> 'CRYPTO' AND p.date BETWEEN $1::date AND $2::date ORDER BY p.date`
+	latestSessionDateSQL = `SELECT ` + sessionDateSQL
 	// The total is taken over every row of the date before the instrument filter applies.
 	listSnapshotsSQL = `
 WITH totals AS (

@@ -50,13 +50,17 @@ Sums over every open and closed position. The figures that need a price are with
 ## Portfolio
 
 1. Date Date, the reference session date
-2. SecuritiesValueUSD *Decimal, nil when incomplete
-3. Complete bool
-4. Holdings []Holding
-5. IntegrityErrors []IntegrityError
-6. Cash CashBalance, as of the reference date
-7. AccountEquityUSD *Decimal, securities value plus cash balance; nil when the portfolio is incomplete or cash is not initialized
-8. ClosedPositions []ClosedPosition, ordered by symbol then exchange
-9. PnL PnLTotals
+2. SecuritiesValueUSD *Decimal, the total over every holding, crypto included; nil when incomplete
+3. StocksValueUSD *Decimal, the part of the securities value that is not crypto: stocks, ETFs, funds and others; nil when incomplete
+4. CryptoValueUSD *Decimal, the crypto part of the securities value; nil when incomplete
+5. Complete bool
+6. Holdings []Holding
+7. IntegrityErrors []IntegrityError
+8. Cash CashBalance, as of the reference date
+9. AccountEquityUSD *Decimal, securities value plus cash balance; nil when the portfolio is incomplete or cash is not initialized
+10. StocksEquityUSD *Decimal, stocks value plus cash balance; nil under the same conditions as the account equity
+11. ClosedPositions []ClosedPosition, ordered by symbol then exchange
+12. PnL PnLTotals
 
-A portfolio is incomplete when any active holding has no usable price. The total and allocations are then withheld, because a share computed over only some holdings would mislead. Allocation stays over securities only; cash and equity sit beside the securities value and never replace it.
+A portfolio is incomplete when any active holding has no usable price. The total and allocations are then withheld, because a share computed over only some holdings would mislead. Allocation stays over securities only; cash and equity sit beside the securities value and never replace it. The stocks and crypto values always add up to the securities value.
+Crypto trades never move the cash balance, so the stocks equity is the stocks value plus the same cash as the account equity.
