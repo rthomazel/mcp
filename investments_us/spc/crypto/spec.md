@@ -29,8 +29,11 @@ sells, fees and average cost behave as for securities.
 
 Prices come from Tiingo's crypto daily data, with the same credential and plan as
 securities, behind the same provider boundary. The provider used for an instrument follows
-its type. Registration backfills full history and rejects an unknown pair, and refresh
-fetches from the latest stored date, exactly as for securities.
+its type. Registration backfills the full available history, not only the period of the
+portfolio, because the instrument all-time-high and drawdown monitors judge against every
+stored price and would otherwise see the wrong high. It rejects an unknown pair, and refresh
+fetches from the latest stored date, exactly as for securities. The provider cuts a long
+response off without an error, so history is requested in windows.
 
 A crypto day is the UTC day. Only completed UTC days are stored, so the in-progress bar of
 the current day is never used. The bar's adjusted close equals its close, crypto having no
@@ -52,8 +55,15 @@ non-crypto price exists. Accepted for now.
 
 ### Reporting
 
-Crypto is part of the same portfolio. Totals, positions, P&L and allocation include it,
-and allocation by instrument type shows CRYPTO on its own.
+Crypto is part of the same portfolio. Totals, positions, P&L and per-holding allocation include it.
+
+The portfolio overview is split so the stocks, which the operator watches closely, are
+visible apart from crypto, which is only held. Beside the total securities value it reports
+the stocks value, which is everything that is not crypto, including ETFs and funds, and the
+crypto value, and they add up to the total. Beside the account equity it reports the stocks
+equity, the stocks value plus cash. Cash is not split by asset class, so buying crypto with
+cash lowers the stocks equity by the amount spent; the stocks equity is what the account holds
+outside crypto, not what it would hold had crypto never been bought.
 
 ### Status
 
@@ -70,6 +80,8 @@ or more days older than the run date.
 
 ## Open questions
 
+- Which existing monitors should leave crypto out. The allocation monitor is expected to; the
+  portfolio drawdown, high and movement monitors and the value history are undecided.
 - Effective date of a crypto trade: the market-hours rule of the next session does not
   apply; the UTC date of execution is the likely rule.
 - Whether to add weekend snapshots later; it needs a carry-forward rule for securities.

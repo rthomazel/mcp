@@ -9,6 +9,7 @@ priceColumns = "date,open,high,low,close,adjClose,volume".
 cryptoPath = "/tiingo/crypto/prices", the crypto daily bars endpoint, which answers only in JSON.
 cryptoEarliestDate = "2010-01-01", the start date sent for a full crypto history; the endpoint returns nothing for a start as early as 1900.
 cryptoFrequency = "1day", the resample frequency, which gives one bar per UTC day.
+cryptoWindowDays = 4000, the longest span requested at once; the endpoint cuts a response off silently at 5000 days from the start date.
 
 # Types
 
@@ -62,25 +63,27 @@ The provider has no exchange parameter, so the instrument's exchange is not used
 ## Client.fetchCrypto(ctx Context, symbol string, from *domain.Date) ([]domain.PriceBar, error)
 
 1. Lower-case the symbol, which is the USD pair such as BTCUSD, for Tiingo's ticker.
-2. Build GET {baseURL}{cryptoPath} with tickers set to the ticker, startDate set to from or cryptoEarliestDate and resampleFreq set to cryptoFrequency.
-3. Fetch the body with get.
-4. Parse the body with parseCryptoBars and the current UTC date from clock.
-5. if there are no bars and from is nil, return domain.ErrSymbolNotFound naming the symbol.
-6. Return the bars.
+2. Take the start from from or cryptoEarliestDate and today as the current UTC date from clock.
+3. For each window of at most cryptoWindowDays days from the start, until a window ends on or after today:
+   1. Build GET {baseURL}{cryptoPath} with tickers set to the ticker, startDate and endDate set to the window and resampleFreq set to cryptoFrequency.
+   2. Fetch the body with get.
+   3. Parse the body with parseCryptoBars and today, and append the bars.
+4. if there are no bars and from is nil, return domain.ErrSymbolNotFound naming the symbol.
+5. Return the bars.
 
 #### Errors
 
-- **3.** return get's error.
+- **3.2.** return get's error.
 
 ---
 
-- **4.** if parsing fails, return the wrapped error.
+- **3.3.** if parsing fails, return the wrapped error.
 
 ---
 
-- **5.** a full history of a covered pair is never empty, so an empty one is how the endpoint reports an unknown pair: it answers HTTP 200 with an empty array and no error.
+- **4.** a full history of a covered pair is never empty, so an empty one is how the endpoint reports an unknown pair: it answers HTTP 200 with an empty array and no error.
 
-An empty result with a from date is not an error: it means no completed day since from. The endpoint gives no exchange or currency choice; the pair fixes the currency, and the server accepts USD pairs only.
+The windows keep every response inside the cap, which would otherwise cut a long history short with no error; a full history takes two requests. A later window never overlaps the previous one, and a window before the pair existed is simply empty. An empty result with a from date is not an error: it means no completed day since from. The endpoint gives no exchange or currency choice; the pair fixes the currency, and the server accepts USD pairs only.
 
 ## Client.get(ctx Context, endpoint string, symbol string) ([]byte, error)
 
@@ -163,4 +166,4 @@ The whole fetch fails on one bad row, never partially, so a gap or a zeroed pric
 - **5.** if a date is not after the previous one, return an error naming it.
 
 Dropping the open day means a stored crypto day is always final, so a fetch never keeps a partial figure. The quote volume fields are ignored: volume is fractional there and valuation never uses it.
-Hypothesis to confirm at implementation: some numbers may arrive in exponent form, which domain.ParseDecimal must accept or the text must be normalized before parsing.
+Numbers for Bitcoin and Ethereum never arrive in exponent form, and domain.ParseDecimal rejects that form, so a coin with a tiny price would fail the whole fetch loudly rather than store a wrong value; only major coins are supported, so no normalization is added. A just-closed day can still be revised for a short while after UTC midnight; the refresh already re-fetches the latest stored day.
