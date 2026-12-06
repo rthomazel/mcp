@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## [0.7.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.7.0) feat: crypto support
 
 ### feat
 
