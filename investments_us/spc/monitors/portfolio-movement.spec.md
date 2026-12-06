@@ -39,6 +39,12 @@ measure the weekly summary idea intends for contributors, winners and losers.
 default, which makes it act as if it ran that often. It is measured from the date of the last event
 this monitor recorded: nothing is recorded until the latest date is at least the interval after it.
 
+## Crypto
+
+Crypto is left out: this monitor judges the stocks value, which is the securities value
+without crypto, so a crypto holding neither counts in the figure nor can trigger it.
+See the crypto spec.
+
 ## Behavior
 
 The monitor runs daily at 7:00 AM Eastern and judges the window ending at the latest completed

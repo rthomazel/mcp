@@ -1,9 +1,9 @@
 # Constants
 
-resolveTickersSQL = select the symbol and id of every instrument whose symbol is in a list, ordered by symbol then id.
+resolveTickersSQL = select the symbol and id of every instrument that is not crypto whose symbol is in a list, ordered by symbol then id.
 allocationMembersCTE = two relations from parameters: the bands, one row per group with its name and optional bounds, an empty text meaning none, and the members, the pairs of a group name and an instrument id.
-allocationDriftSQL = over dailySeriesSQL and the bands, judge each group on every date: its value is the sum of its members' snapshot market values on the date, its total the securities value of the date; it is above when total is positive, a maximum exists and value times 100 is greater than the maximum times total, below when total is positive, a minimum exists and value times 100 is less than the minimum times total, otherwise inside, by cross multiplication so no division rounds it; for the latest date return each group's name, allocation percent, side, whether securities are held, and for a group with a side its stay start, the day after the most recent date whose side differs from it, else the first date of the series.
-allocationMemberSharesSQL = over the same parameters, each registered member's share of the securities value on the latest date, zero when it has no snapshot row, ordered by group and symbol.
+allocationDriftSQL = over stocksSeriesSQL and the bands, judge each group on every date: its value is the sum of its members' snapshot market values on the date, its total the securities value of the date; it is above when total is positive, a maximum exists and value times 100 is greater than the maximum times total, below when total is positive, a minimum exists and value times 100 is less than the minimum times total, otherwise inside, by cross multiplication so no division rounds it; for the latest date return each group's name, allocation percent, side, whether securities are held, and for a group with a side its stay start, the day after the most recent date whose side differs from it, else the first date of the series.
+allocationMemberSharesSQL = over the same parameters and stocksSeriesSQL, each registered member's share of the securities value on the latest date, zero when it has no snapshot row, ordered by group and symbol.
 
 # Types
 
@@ -39,7 +39,8 @@ The parameters of the allocation queries, built once and shared by both.
 
 - **4.** if the query fails, return the wrapped error.
 
-The series is dailySeriesSQL's, so a cash-only date has securities zero and is inside every band, ending a stay, as in the value history.
+A crypto ticker in a group resolves to no instrument, so it is reported like an unregistered ticker and is not a member: allocation does not cover crypto.
+The series is stocksSeriesSQL's, so crypto is outside every total and every share, and a cash-only date has securities zero and is inside every band, ending a stay, as in the value history.
 
 ## Store.allocationArgs(ctx Context, groups []domain.AllocationGroup) (allocationArgs, []string, error)
 

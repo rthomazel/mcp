@@ -61,9 +61,24 @@ The portfolio overview is split so the stocks, which the operator watches closel
 visible apart from crypto, which is only held. Beside the total securities value it reports
 the stocks value, which is everything that is not crypto, including ETFs and funds, and the
 crypto value, and they add up to the total. Beside the account equity it reports the stocks
-equity, the stocks value plus cash. Cash is not split by asset class, so buying crypto with
-cash lowers the stocks equity by the amount spent; the stocks equity is what the account holds
-outside crypto, not what it would hold had crypto never been bought.
+equity, the stocks value plus cash. The value history reports the same split, with stocks
+summaries, when its range holds crypto. A holding's allocation stays its share of the total
+securities value, so the shares of all holdings add up to one.
+
+### Cash
+
+Crypto is bought outside the portfolio's cash, so a crypto trade never moves the cash balance,
+buying power or cash snapshots. Its cash impact is still recorded on the entry and is the cost
+basis of the position. The account equity therefore adds the crypto value to cash that was not
+spent on it.
+
+### Monitors
+
+The monitors that judge the portfolio as a whole, drawdown, all-time high, movement and
+allocation drift, measure the stocks value and leave crypto out, so crypto's swings neither
+count in them nor trigger them. A crypto ticker in an allocation group is not a member. The
+per-instrument monitors, price target, volatility, drawdown and high, work on crypto like any
+other instrument, since they are configured by ticker.
 
 ### Status
 
@@ -80,8 +95,8 @@ or more days older than the run date.
 
 ## Open questions
 
-- Which existing monitors should leave crypto out. The allocation monitor is expected to; the
-  portfolio drawdown, high and movement monitors and the value history are undecided.
+- A per-monitor setting to include crypto, off by default. Adding it later changes nothing for
+  the default, so it is deferred until wanted.
 - Effective date of a crypto trade: the market-hours rule of the next session does not
   apply; the UTC date of execution is the likely rule.
 - Whether to add weekend snapshots later; it needs a carry-forward rule for securities.

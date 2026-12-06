@@ -18,6 +18,8 @@ Selects the range and the spacing of the returned points. Windows are counted fr
 2. SecuritiesValueUSD Decimal, the sum of the date's snapshot market values, zero when the date has only a cash snapshot
 3. CashUSD *Decimal, nil without a cash snapshot for the date
 4. AccountEquityUSD *Decimal, securities value plus cash, nil without a cash snapshot for the date
+5. StocksValueUSD *Decimal, the part of the securities value that is not crypto, nil when the range holds no crypto
+6. StocksEquityUSD *Decimal, stocks value plus cash, nil when the range holds no crypto or the date has no cash snapshot
 
 ## Extreme
 
@@ -51,7 +53,7 @@ A range that only rises has a zero drawdown, with the trough on the peak date an
 9. RangeLow Extreme
 10. MaxDrawdown Drawdown, the largest peak-to-trough fall within the range
 
-Measures over one series, securities value or account equity. A change in value, not an investment return: a deposit or a purchase raises securities value without being a gain.
+Measures over one series, securities value, account equity or their stocks versions. A change in value, not an investment return: a deposit or a purchase raises securities value without being a gain.
 
 ## DrawdownLevel
 
@@ -63,18 +65,18 @@ The day after the most recent date whose drawdown was shallower than the level. 
 ## DrawdownState
 
 1. Date Date, the latest date of the series
-2. ValueUSD Decimal, the securities value on Date
+2. ValueUSD Decimal, the stocks value on Date
 3. DrawdownPercent Decimal, the latest value as a percent of the all-time high minus one hundred, zero or negative
 4. HighDate Date, the all-time high through Date, the earliest date winning a tie
-5. HighValueUSD Decimal, the securities value on HighDate
+5. HighValueUSD Decimal, the stocks value on HighDate
 6. Levels []DrawdownLevel, every level the drawdown is at or below, shallowest first, capped by the store
 
-The securities value drawdown over the same daily series and the same all-time high as SeriesSummary, so FromHighPercent of the latest date and DrawdownPercent agree. No levels means the drawdown is shallower than the first.
+The stocks value drawdown, which is the securities value drawdown when no crypto is held, over the same daily series and the same all-time high as the stocks SeriesSummary, so FromHighPercent of the latest date and DrawdownPercent agree. No levels means the drawdown is shallower than the first.
 
 ## HighState
 
 1. Date Date, the latest date of the series
-2. ValueUSD Decimal, the securities value on Date
+2. ValueUSD Decimal, the stocks value on Date
 3. Previous *Extreme, the highest value on an earlier date, the earliest date winning a tie, nil for the first snapshot
 4. NewHigh bool, the value is strictly greater than every earlier one; false without Previous
 5. IncreaseUSD Decimal, ValueUSD minus the previous high; empty without Previous
@@ -91,8 +93,8 @@ Over the same daily series as DrawdownState and SeriesSummary. A value equal to 
 
 1. StartDate Date, the last snapshot date on or before the window start
 2. EndDate Date, the latest snapshot date
-3. StartValueUSD Decimal, the securities value on StartDate
-4. EndValueUSD Decimal, the securities value on EndDate
+3. StartValueUSD Decimal, the stocks value on StartDate
+4. EndValueUSD Decimal, the stocks value on EndDate
 5. MarketUSD Decimal, the sum of the daily market movements of the snapshot dates after the window start
 6. MarketPercent *Decimal, MarketUSD as a percent of StartValueUSD, nil when that is zero
 7. TradesUSD Decimal, EndValueUSD minus StartValueUSD minus MarketUSD
@@ -112,6 +114,8 @@ The daily market movement of a date is the sum over instruments held on both it 
 5. Securities *SeriesSummary, nil when the range has no points
 6. Equity *SeriesSummary, over dates with a cash snapshot, nil when the range has none
 7. NetContributionsUSD *Decimal, deposits minus withdrawals dated after the equity baseline through the latest equity date, the opening balance excluded; nil exactly when Equity is nil
+8. Stocks *SeriesSummary, over the stocks value, nil when the range holds no crypto
+9. StocksEquity *SeriesSummary, over the stocks equity, nil when Equity is nil or the range holds no crypto
 
 # Functions
 

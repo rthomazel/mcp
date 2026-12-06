@@ -63,4 +63,4 @@ Sums over every open and closed position. The figures that need a price are with
 12. PnL PnLTotals
 
 A portfolio is incomplete when any active holding has no usable price. The total and allocations are then withheld, because a share computed over only some holdings would mislead. Allocation stays over securities only; cash and equity sit beside the securities value and never replace it. The stocks and crypto values always add up to the securities value.
-Cash is not split by asset class: a crypto purchase lowers the cash balance, so it also lowers the stocks equity by the same amount.
+Crypto trades never move the cash balance, so the stocks equity is the stocks value plus the same cash as the account equity.
