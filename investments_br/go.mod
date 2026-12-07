@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/jmoiron/sqlx v1.4.0
-	github.com/mark3labs/mcp-go v1.5.0
+	github.com/mark3labs/mcp-go v1.7.0
 	github.com/rthomazel/mcp/pkg v0.0.0
 	github.com/shopspring/decimal v1.6.0
 	github.com/stretchr/testify v1.12.1
