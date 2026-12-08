@@ -18,7 +18,7 @@ books after it, so a maturity is never discovered late.
 ## Concepts
 
 **Holding that is held.** An instrument with terms and a maturity date that has lots open on the day being judged, meaning
-it has a positive gross value that day. A holding fully redeemed is not held.
+it has a gross value of at least 0.10 BRL that day. A holding fully redeemed, or left with less than that, is not held.
 
 **Step.** A number of days before the maturity date. A holding reaches a step on the day its maturity date is that many days
 or fewer ahead. A step of zero means the maturity day or later.

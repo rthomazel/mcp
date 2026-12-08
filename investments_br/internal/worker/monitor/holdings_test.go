@@ -65,10 +65,12 @@ func TestHoldingMaturity(t *testing.T) {
 		{ID: 2, Name: "CDB B", Terms: &domain.AccrualTerms{MaturityDate: day("2026-12-03")}},
 		{ID: 3, Name: "no maturity", Terms: &domain.AccrualTerms{}},
 		{ID: 4, Name: "sold", Terms: &domain.AccrualTerms{MaturityDate: day("2026-12-05")}},
+		{ID: 5, Name: "dust", Terms: &domain.AccrualTerms{MaturityDate: day("2026-12-05")}},
 	}}
 	valuations := holdingValuations{valuations: []domain.Valuation{
 		held(1, domain.MethodAccrual), held(2, domain.MethodAccrual), held(3, domain.MethodAccrual),
 		{InstrumentID: 4, Class: domain.ClassBankFixed, GrossValue: "0"},
+		{InstrumentID: 5, Class: domain.ClassBankFixed, GrossValue: "0.01"},
 	}}
 
 	rec := &events{}
@@ -92,6 +94,18 @@ func TestHoldingMaturity(t *testing.T) {
 	before := len(rec.recorded)
 	require.NoError(t, NewHoldingMaturity(valuations, list, rec, noFX{}, at("2026-12-03")).Run(ctx, Params{}))
 	require.Len(t, rec.recorded, before)
+}
+
+func TestHolds(t *testing.T) {
+	for gross, want := range map[string]bool{"": false, "0": false, "0.01": false, "0.09": false, "0.10": true, "0.11": true, "1000": true} {
+		got, err := holds(domain.Valuation{Class: domain.ClassBankFixed, GrossValue: decimal.Decimal(gross)})
+		require.NoError(t, err)
+		require.Equal(t, want, got, "gross %q", gross)
+	}
+
+	got, err := holds(domain.Valuation{Class: domain.ClassLiability, GrossValue: "1000"})
+	require.NoError(t, err)
+	require.False(t, got)
 }
 
 func TestHoldingMaturityParams(t *testing.T) {

@@ -10,7 +10,7 @@ Read the optional instruments setting; the held instruments when it is absent.
 
 ## holds(valuation Valuation) (bool, error)
 
-Whether the valuation is of a holding that is held: a gross value above zero and not a liability.
+Whether the valuation is of a holding that is held: a gross value of at least 0.10 BRL (`minHeldValue`, under it is dust such as a cent left on a redeemed investment) and not a liability.
 
 ## selected(selection IDSelection, id int) bool
 
