@@ -21,7 +21,12 @@ func selectionOr(params Params) (IDSelection, error) {
 	return selectionFrom(params)
 }
 
-// holds is whether a valuation is of a holding that is held: it has a gross value above zero. A liability is not.
+// minHeldValue is the gross value in BRL under which a holding is dust, such as a cent left on a redeemed investment, and
+// is not held.
+const minHeldValue = "0.10"
+
+// holds is whether a valuation is of a holding that is held: it has a gross value of at least minHeldValue. A liability
+// is not.
 func holds(valuation domain.Valuation) (bool, error) {
 	if valuation.Class == domain.ClassLiability || valuation.GrossValue == "" {
 		return false, nil
@@ -32,7 +37,12 @@ func holds(valuation domain.Valuation) (bool, error) {
 		return false, fmt.Errorf("instrument %d: %w", valuation.InstrumentID, err)
 	}
 
-	return gross.Sign() > 0, nil
+	minimum, err := domain.NewAmount(minHeldValue)
+	if err != nil {
+		return false, err
+	}
+
+	return gross.Minus(minimum).Sign() >= 0, nil
 }
 
 // selected is whether an instrument is in the selection; held selects every one.
