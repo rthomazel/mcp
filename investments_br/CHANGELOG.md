@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.5.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.5.0) fix: dust holdings are not held
+
+### fix
+
+- **(monitors)** a holding with a gross value under 0.10 BRL, such as a cent left on a redeemed investment, is no longer held: the holding maturity, holding coupon due and report stale monitors skip it, so it stops raising notifications.
+
 ## [0.4.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.4.0) feat: figures in the foreign currency
 
 ### feat
