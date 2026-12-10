@@ -6,6 +6,6 @@ Alias of monitors.Trigger, shared with the other servers; see its model in pkg/m
 
 # Functions
 
-## NewTrigger(list []Monitor, loader \*Loader[Config]) \*Trigger
+## NewTrigger(list []Monitor, loader \*Loader[Config], options ...TriggerOption) \*Trigger
 
-Delegates to NewTrigger in pkg/monitors.
+Delegates to NewTrigger in pkg/monitors. TriggerOption is the alias of monitors.TriggerOption, and WithRenderers of monitors.WithRenderers.

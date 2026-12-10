@@ -19,8 +19,10 @@ The monitors the server has, sorted.
 2. Subject \*string
 3. Data RawMessage
 4. New bool
+5. Message \*string
+6. MessageError \*string
 
-An event of a run, snake_case keys, subject null when the event has none.
+An event of a run, snake_case keys, subject null when the event has none. message is the plain text of its notification, null when the server has no text for the type or it could not be built, and message_error then holds the reason.
 
 ## monitorRunView
 
@@ -37,7 +39,7 @@ The result of run_monitor. Error is null unless the monitor failed.
 
 ## Tool(names []string) Tool
 
-The tool definition of run_monitor: the monitor parameter is an enum of names, params an object, dry_run a boolean that defaults to true. The description says what a dry run and a real run do, that a real run is refused for a monitor not enabled in the monitors file, and that settings given replace the entry. Not read-only, not destructive, idempotent.
+The tool definition of run_monitor: the monitor parameter is an enum of names, params an object, dry_run a boolean that defaults to true. The description says what a dry run and a real run do, that each event carries the text of its message, that a real run is refused for a monitor not enabled in the monitors file, and that settings given replace the entry. Not read-only, not destructive, idempotent.
 
 ## Handler(runner Runner, timeout Duration) ToolHandlerFunc
 
@@ -65,4 +67,4 @@ Failures are mcptool.Failure with the shared caller errors, so the callers' mist
 
 ## viewOf(run RunResult) monitorRunView
 
-The view of a run, with the new events counted, an empty list of events when there are none and the failure as Error when the monitor failed.
+The view of a run, with the new events counted, each event's message and message error null when empty, an empty list of events when there are none and the failure as Error when the monitor failed.

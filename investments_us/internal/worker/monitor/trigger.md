@@ -10,6 +10,6 @@ Aliases of the types in pkg/monitors, shared with the other servers; see its cap
 
 Delegates to NewCapturingEvents in pkg/monitors. The Postgres events store is an EventSource.
 
-## NewTrigger(list []Monitor, loader \*Loader[Config]) \*Trigger
+## NewTrigger(list []Monitor, loader \*Loader[Config], options ...TriggerOption) \*Trigger
 
-Delegates to NewTrigger in pkg/monitors.
+Delegates to NewTrigger in pkg/monitors. TriggerOption is the alias of monitors.TriggerOption, and WithRenderers of monitors.WithRenderers.
