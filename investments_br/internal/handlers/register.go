@@ -5,6 +5,7 @@ import (
 	"github.com/mark3labs/mcp-go/server"
 
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
+	"github.com/rthomazel/mcp/pkg/monitortool"
 	"github.com/rthomazel/mcp/pkg/updatelog"
 )
 
@@ -206,6 +207,6 @@ func (h *Handler) registerOperations(s *server.MCPServer) {
 	), h.HandleRemoveEvent)
 
 	if h.jobs.Monitors != nil {
-		s.AddTool(runMonitorTool(h.jobs.Monitors.Names()), h.HandleRunMonitor)
+		s.AddTool(monitortool.Tool(h.jobs.Monitors.Names()), h.HandleRunMonitor)
 	}
 }

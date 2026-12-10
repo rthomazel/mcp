@@ -132,7 +132,8 @@ func run() error {
 
 	running.Go(func() { runner.Run(ctx) })
 
-	source := notify.NewSource(notify.NewConfigLoader(cfg.NotificationsConfigFile), notification.NewRenderers(store.UpdateLog()), cfg.TelegramBotToken)
+	renderers := notification.NewRenderers(store.UpdateLog())
+	source := notify.NewSource(notify.NewConfigLoader(cfg.NotificationsConfigFile), renderers, cfg.TelegramBotToken)
 	eventsWorker := outbox.NewWorker(store.Events(), source, outbox.WorkerSettings{
 		TypePrefix: domain.NotificationPrefix, PollInterval: cfg.WorkerPollInterval, PruneInterval: cfg.WorkerPruneInterval,
 		BatchLimit: cfg.WorkerBatchLimit, HandlerTimeout: cfg.WorkerHandlerTimeout,
@@ -156,7 +157,7 @@ func run() error {
 			Instruments: store, Ledger: store, Valuations: store, Prices: store, Rates: store, Snapshots: store,
 			Updates: store.UpdateLog(), Events: store.Events(),
 		},
-		handlers.Jobs{Rates: job, Prices: priceJob, Snapshots: snapshotJob, Monitors: monitor.NewTrigger(monitorList, monitorsConfig)},
+		handlers.Jobs{Rates: job, Prices: priceJob, Snapshots: snapshotJob, Monitors: monitor.NewTrigger(monitorList, monitorsConfig, monitor.WithRenderers(renderers))},
 		location, cfg.QueryTimeout,
 	)
 	tools.SetForeignRates(fxSource)

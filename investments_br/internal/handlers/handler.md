@@ -32,10 +32,7 @@ Rebuild(ctx, from, to) error, the snapshot job's rebuild.
 
 ## MonitorRunner
 
-1. Names() []string
-2. Run(ctx Context, name string, given Params, dryRun bool) (MonitorRun, error)
-
-Runs a monitor on demand, the monitor package's Trigger. Names are the monitors the server has, sorted. A nil given means the caller gave no settings.
+Alias of monitortool.Runner in pkg, see its model. Runs a monitor on demand, the monitor package's Trigger. A nil given means the caller gave no settings.
 
 ## Jobs
 

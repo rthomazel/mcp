@@ -174,33 +174,3 @@ func TestTriggerReportsAMonitorFailureWithTheEventsListedUntilThen(t *testing.T)
 	require.Len(t, run.Events, 1)
 	require.Empty(t, stored.recorded)
 }
-
-func TestCapturingEventsRecordsAsTheOutboxWhenNothingIsCaptured(t *testing.T) {
-	stored := &events{}
-	wrapped := NewCapturingEvents(source{stored})
-	subject := "a"
-
-	created, err := wrapped.Record(context.Background(), domain.DraftEvent{Type: "notification.failing", Subject: &subject})
-	require.NoError(t, err)
-	require.True(t, created)
-	require.Len(t, stored.recorded, 1)
-}
-
-func TestCapturingEventsDryRunListsASubjectOnceAndValidatesTheDraft(t *testing.T) {
-	wrapped := NewCapturingEvents(source{&events{}})
-	ctx, captured := withCapture(context.Background(), true)
-	subject := "a"
-	draft := domain.DraftEvent{Type: "notification.failing", Subject: &subject}
-
-	created, err := wrapped.Record(ctx, draft)
-	require.NoError(t, err)
-	require.True(t, created)
-
-	created, err = wrapped.Record(ctx, draft)
-	require.NoError(t, err)
-	require.False(t, created)
-	require.Len(t, captured.events, 2)
-
-	_, err = wrapped.Record(ctx, domain.DraftEvent{Type: "Bad"})
-	require.ErrorIs(t, err, domain.ErrInvalidInput)
-}

@@ -177,9 +177,10 @@ reports events that did not get handled, in two separate areas of its message.
 The agent can remove an event that was given up on or has expired, to clean up failed deliveries
 once the operator has dealt with the cause. Events that are pending, backing off or
 fully handled cannot be removed by the agent. Removing is by event identity, which
-status exposes for events that gave up. This is the only write the agent has on the
-outbox; it cannot create, edit or retry events. The exact tool contract is in the
-models.
+status exposes for events that gave up. This is the only direct write the agent has on
+the outbox; it cannot create, edit or retry events. The other change it can make is the
+events a monitor records when run for real with run_monitor, see
+spc/monitors/run-monitor.spec.md. The exact tool contract is in the models.
 
 ### Notification handling
 

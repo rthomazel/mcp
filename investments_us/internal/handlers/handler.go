@@ -13,6 +13,7 @@ import (
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
 	"github.com/rthomazel/mcp/investments_us/internal/worker/marketdata"
 	"github.com/rthomazel/mcp/pkg/mcptool"
+	"github.com/rthomazel/mcp/pkg/monitortool"
 )
 
 const (
@@ -32,12 +33,16 @@ type Handler struct {
 	stores       domain.Stores
 	refresher    *marketdata.PriceRefresher
 	queryTimeout time.Duration
+	monitors     monitortool.Runner // nil until SetMonitorRunner
 }
 
 // New builds a Handler.
 func New(stores domain.Stores, refresher *marketdata.PriceRefresher, queryTimeout time.Duration) *Handler {
 	return &Handler{store: stores.Generic, stores: stores, refresher: refresher, queryTimeout: queryTimeout}
 }
+
+// SetMonitorRunner enables run_monitor over the runner.
+func (h *Handler) SetMonitorRunner(runner monitortool.Runner) { h.monitors = runner }
 
 // Register adds the tools to the server.
 func (h *Handler) Register(s *server.MCPServer) {
@@ -174,7 +179,7 @@ func (h *Handler) Register(s *server.MCPServer) {
 	), h.HandleGetStatus)
 
 	s.AddTool(mcp.NewTool("remove_event",
-		mcp.WithDescription("Remove an event from the notification outbox once its failed delivery has been dealt with, by the id get_status lists for an event given up on or expired. Only those two can be removed: an event that is pending, backing off or already handled is refused and nothing is deleted. Removing deletes the record permanently and does not resend it, and a problem that is still unresolved can be announced again by its monitor. Returns the removed id. This is the only change the agent can make to the outbox."),
+		mcp.WithDescription("Remove an event from the notification outbox once its failed delivery has been dealt with, by the id get_status lists for an event given up on or expired. Only those two can be removed: an event that is pending, backing off or already handled is refused and nothing is deleted. Removing deletes the record permanently and does not resend it, and a problem that is still unresolved can be announced again by its monitor. Returns the removed id. The other change the agent can make to the outbox is the events run_monitor records when run for real."),
 		mcp.WithNumber("id", mcp.Required(), mcp.Min(1), mcp.Description("The event id from get_status.")),
 		mcp.WithReadOnlyHintAnnotation(false),
 		mcp.WithDestructiveHintAnnotation(true),
@@ -188,6 +193,10 @@ func (h *Handler) Register(s *server.MCPServer) {
 		mcp.WithInteger("window_days", mcp.Min(1), mcp.Description("Optional. Days each point covers, default 1.")),
 		mcp.WithReadOnlyHintAnnotation(true),
 	), h.HandleGetValueHistory)
+
+	if h.monitors != nil {
+		s.AddTool(monitortool.Tool(h.monitors.Names()), monitortool.Handler(h.monitors, longTimeout))
+	}
 }
 
 // withTimeout derives ctx with the long timeout when long, the query timeout otherwise.

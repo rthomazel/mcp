@@ -54,16 +54,18 @@ func run() error {
 
 	tasks := []domain.ScheduledTask{marketdata.RefreshTask(job, cfg.PriceRefreshRunTimes)}
 
+	// the events the monitors record, which a run on demand can divert to a dry run; the worker reads the outbox itself
+	events := monitor.NewCapturingEvents(stores.Events)
 	monitors := []monitor.Monitor{
-		monitor.NewSnapshotIncomplete(stores.Store, stores.Events),
-		monitor.NewPortfolioDrawdown(stores.Monitors, stores.Events),
-		monitor.NewPortfolioATH(stores.Monitors, stores.Events),
-		monitor.NewPortfolioMovement(stores.Monitors, stores.Events),
-		monitor.NewAllocationDrift(stores.Monitors, stores.Events),
-		monitor.NewPriceVolatility(stores.Monitors, stores.Events),
-		monitor.NewPriceTarget(stores.Monitors, stores.Events),
-		monitor.NewInstrumentDrawdown(stores.Monitors, stores.Events),
-		monitor.NewInstrumentATH(stores.Monitors, stores.Events),
+		monitor.NewSnapshotIncomplete(stores.Store, events),
+		monitor.NewPortfolioDrawdown(stores.Monitors, events),
+		monitor.NewPortfolioATH(stores.Monitors, events),
+		monitor.NewPortfolioMovement(stores.Monitors, events),
+		monitor.NewAllocationDrift(stores.Monitors, events),
+		monitor.NewPriceVolatility(stores.Monitors, events),
+		monitor.NewPriceTarget(stores.Monitors, events),
+		monitor.NewInstrumentDrawdown(stores.Monitors, events),
+		monitor.NewInstrumentATH(stores.Monitors, events),
 	}
 	monitorsConfig := monitor.NewConfigLoader(cfg.MonitorsConfigFile, monitors)
 
@@ -98,5 +100,8 @@ func run() error {
 		running.Wait()
 	}()
 
-	return serve.Stdio("investments-mcp", version, handlers.New(stores.Domain(), refresher, cfg.QueryTimeout).Register)
+	tools := handlers.New(stores.Domain(), refresher, cfg.QueryTimeout)
+	tools.SetMonitorRunner(monitor.NewTrigger(monitors, monitorsConfig, monitor.WithRenderers(notification.NewRenderers(stores.Updates))))
+
+	return serve.Stdio("investments-mcp", version, tools.Register)
 }

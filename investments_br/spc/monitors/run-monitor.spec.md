@@ -5,6 +5,7 @@ summary: A tool that runs any monitor now, by default as a dry run that shows wh
 author: Thom
 created: 2026-12-10
 agents: claude
+updated: 2026-12-10
 ---
 
 # Running a monitor on demand
@@ -18,7 +19,8 @@ would make later. The tool `run_monitor` runs any monitor now, on the notificati
 
 A run is a dry run unless the caller says otherwise: the monitor judges the current data and the result shows what it
 would announce, while nothing is stored and nothing is delivered. Testing a monitor, or finding out why one did or did
-not speak, is the common use and must never send a message by accident.
+not speak, is the common use and must never send a message by accident. The result also shows the text of the
+message each event produces, so a dry run previews exactly what a real run would send.
 
 ## Behavior
 
@@ -64,7 +66,10 @@ keeps the monitors file the one place that decides what may announce.
 ### Result
 
 The result names the monitor, says whether it was a dry run, which settings were used and the events as above, with the
-count of the new ones. A monitor that fails, as it can after recording some events when an instrument cannot be read, is
+count of the new ones. Each event also carries its message: the plain text of the notification, built from the event's
+data by the same renderer the delivery worker uses, so a dry run shows the real text without sending it and a real run
+shows what was sent. An event the server has no text for carries no message, and one whose text cannot be built carries
+the reason instead; neither is a tool error, since a renderer that fails is what a tester needs to see. A monitor that fails, as it can after recording some events when an instrument cannot be read, is
 not a tool error: the result carries the failure message beside the events it had listed up to then, since that is
 what a tester needs. A tool error is only for the caller's mistakes: the unknown name, settings the monitor refuses, and
 a real run of a monitor that is not enabled.
@@ -84,13 +89,9 @@ nothing. It carries the idempotent hint, as a second run records nothing new.
 
 ## Non-goals
 
-- Showing the text of the notification: the events carry the data the message is built from.
+- Previewing how a channel presents the text, such as its length limit: the message is the plain text every channel is given.
 - Running a monitor as of another date.
 - Changing the monitors file, or running the jobs: `refresh_rates`, `refresh_prices` and `rebuild_snapshots` exist.
-
-## Open questions
-
-- Whether the dry run should also render the message each event would produce, for a preview of the real text.
 
 ## Acceptance criteria
 
@@ -102,8 +103,12 @@ nothing. It carries the idempotent hint, as a second run records nothing new.
 - An unknown name, a setting the monitor does not know, and a real run of a disabled or unconfigured monitor are refused;
   the same dry run succeeds.
 - A monitor that fails after recording an event returns it, with the failure message, and not as a tool error.
+- Every listed event of a monitor with a renderer carries its message, in a dry run and in a real run, and the dry run
+  still stores and sends nothing.
+- An event with no renderer lists without a message, and a renderer that fails lists the reason, without failing the run.
 
 ## Refs
 
 - 2026-12-02-brazil-notifications
+- 2026-12-10-monitor-run-on-demand, the same tool on the US server, which shares the implementation
 - spc/notifications, spc/monitors/*.spec.md, spc/tools/spec.md
