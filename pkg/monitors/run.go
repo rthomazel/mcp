@@ -19,6 +19,11 @@ type RunEvent struct {
 	Subject *string
 	Data    json.RawMessage
 	New     bool
+
+	// Message is the plain text of the notification the event produces, empty when the server has no renderer for
+	// the type or the text could not be built, in which case MessageFailure says why.
+	Message        string
+	MessageFailure string
 }
 
 // RunResult is what a run of a monitor on demand did: the events in the order the monitor recorded them, and the

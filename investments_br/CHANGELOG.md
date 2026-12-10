@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### feat
+
+- **(tools)** each event `run_monitor` lists carries its `message`, the plain text of the notification as the delivery worker builds it, in a dry run, which still stores and sends nothing, and in a real run. An event with no text omits `message`, and a text that cannot be built omits it and carries `message_error` with the reason, without failing the run.
+
 ### refactor
 
 - **(monitors)** the run-on-demand machinery of `run_monitor` (the event capture, the trigger, the result types and the tool definition, handler and view) moves to the shared `pkg` module, so the US server can offer the same tool. No behaviour change.

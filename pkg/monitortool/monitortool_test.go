@@ -135,3 +135,24 @@ func TestToolIsADryRunByDefaultWithAnEnumOfTheMonitors(t *testing.T) {
 	require.False(t, *tool.Annotations.DestructiveHint)
 	require.True(t, *tool.Annotations.IdempotentHint)
 }
+
+func TestHandlerShowsTheMessageOfAnEventOrWhyThereIsNone(t *testing.T) {
+	runner := &fakeRunner{run: monitors.RunResult{
+		Monitor: "holding.maturity", DryRun: true,
+		Events: []monitors.RunEvent{
+			{Type: "notification.a", Message: "Maturity in 30 days"},
+			{Type: "notification.b", MessageFailure: "decoding data: bad"},
+			{Type: "notification.c"},
+		},
+	}}
+
+	_, view := call(t, runner, map[string]any{"monitor": "holding.maturity"})
+	events := view["events"].([]any)
+
+	require.Equal(t, "Maturity in 30 days", events[0].(map[string]any)["message"])
+	require.Nil(t, events[0].(map[string]any)["message_error"])
+	require.Nil(t, events[1].(map[string]any)["message"])
+	require.Equal(t, "decoding data: bad", events[1].(map[string]any)["message_error"])
+	require.Nil(t, events[2].(map[string]any)["message"])
+	require.Nil(t, events[2].(map[string]any)["message_error"])
+}

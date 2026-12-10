@@ -22,7 +22,7 @@ The monitors the server has, sorted.
 5. Message \*string
 6. MessageError \*string
 
-An event of a run, snake_case keys, subject null when the event has none. message is the plain text of its notification, null when the server has no text for the type or it could not be built, and message_error then holds the reason.
+An event of a run, snake_case keys, subject null when the event has none. message is the plain text of its notification and message_error the reason it could not be built; each is omitted when empty, so an event without text keeps the keys it always had.
 
 ## monitorRunView
 
@@ -67,4 +67,4 @@ Failures are mcptool.Failure with the shared caller errors, so the callers' mist
 
 ## viewOf(run RunResult) monitorRunView
 
-The view of a run, with the new events counted, each event's message and message error null when empty, an empty list of events when there are none and the failure as Error when the monitor failed.
+The view of a run, with the new events counted, each event's message and message error omitted when empty, an empty list of events when there are none and the failure as Error when the monitor failed.

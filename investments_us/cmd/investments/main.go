@@ -101,7 +101,7 @@ func run() error {
 	}()
 
 	tools := handlers.New(stores.Domain(), refresher, cfg.QueryTimeout)
-	tools.SetMonitorRunner(monitor.NewTrigger(monitors, monitorsConfig))
+	tools.SetMonitorRunner(monitor.NewTrigger(monitors, monitorsConfig, monitor.WithRenderers(notification.NewRenderers(stores.Updates))))
 
 	return serve.Stdio("investments-mcp", version, tools.Register)
 }

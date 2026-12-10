@@ -5,11 +5,13 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
 
 	"github.com/rthomazel/mcp/pkg/apperr"
+	"github.com/rthomazel/mcp/pkg/notify"
 	"github.com/rthomazel/mcp/pkg/outbox"
 )
 
@@ -144,4 +146,64 @@ func TestTriggerReportsAMonitorFailureWithTheEventsListedUntilThen(t *testing.T)
 	require.Equal(t, "instrument 3: cannot be valued", run.Failure)
 	require.Len(t, run.Events, 1)
 	require.Empty(t, stored.recorded)
+}
+
+// shout renders an event as its subject in capitals, or fails when told to.
+type shout struct{ err error }
+
+func (r shout) RenderPlainText(_ context.Context, event outbox.Event) (string, error) {
+	if r.err != nil {
+		return "", r.err
+	}
+
+	return strings.ToUpper(*event.Subject), nil
+}
+
+func renderedTrigger(t *testing.T, renderers map[string]map[string]notify.Renderer) (*Trigger, *fakeOutbox) {
+	t.Helper()
+
+	stored := &fakeOutbox{}
+	list := []Monitor{announcer{events: NewCapturingEvents(stored)}}
+
+	path := filepath.Join(t.TempDir(), "monitors.yml")
+	require.NoError(t, os.WriteFile(path, []byte(enabledAnnouncer), 0o600))
+
+	return NewTrigger(list, NewConfigLoader(path, list), WithRenderers(renderers)), stored
+}
+
+func TestTriggerGivesEachEventItsMessageInADryRunAndARealRun(t *testing.T) {
+	trigger, stored := renderedTrigger(t, map[string]map[string]notify.Renderer{
+		"notification.announcer": {notify.DefaultFormat: shout{}},
+	})
+
+	for _, dryRun := range []bool{true, false} {
+		run, err := trigger.Run(context.Background(), "announcer", Params{"subject": "bc"}, dryRun)
+		require.NoError(t, err)
+		require.Len(t, run.Events, 1)
+		require.Equal(t, "BC", run.Events[0].Message)
+		require.Empty(t, run.Events[0].MessageFailure)
+
+		if dryRun {
+			require.Empty(t, stored.recorded)
+		}
+	}
+}
+
+func TestTriggerLeavesAnEventWithoutARendererAndReportsAFailingOne(t *testing.T) {
+	trigger, _ := renderedTrigger(t, nil)
+
+	run, err := trigger.Run(context.Background(), "announcer", nil, true)
+	require.NoError(t, err)
+	require.Empty(t, run.Events[0].Message)
+	require.Empty(t, run.Events[0].MessageFailure)
+
+	trigger, _ = renderedTrigger(t, map[string]map[string]notify.Renderer{
+		"notification.announcer": {notify.DefaultFormat: shout{err: errors.New("decoding data: bad")}},
+	})
+
+	run, err = trigger.Run(context.Background(), "announcer", nil, true)
+	require.NoError(t, err)
+	require.Empty(t, run.Failure)
+	require.Empty(t, run.Events[0].Message)
+	require.Equal(t, "decoding data: bad", run.Events[0].MessageFailure)
 }

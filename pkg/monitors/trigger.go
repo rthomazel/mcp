@@ -5,9 +5,12 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/rthomazel/mcp/pkg/apperr"
 	"github.com/rthomazel/mcp/pkg/fileloader"
+	"github.com/rthomazel/mcp/pkg/notify"
+	"github.com/rthomazel/mcp/pkg/outbox"
 )
 
 // Trigger runs a monitor on demand, with the monitor list and the loader of the monitors file the scheduled tasks use.
@@ -15,11 +18,26 @@ type Trigger struct {
 	monitors map[string]Monitor
 	names    []string
 	loader   *fileloader.Loader[Config]
+
+	renderers map[string]map[string]notify.Renderer
+}
+
+// TriggerOption sets an optional part of a Trigger.
+type TriggerOption func(*Trigger)
+
+// WithRenderers gives the trigger the renderers of the server, built as the notification source's are, so the text of
+// an event is the one the delivery worker would produce.
+func WithRenderers(renderers map[string]map[string]notify.Renderer) TriggerOption {
+	return func(t *Trigger) { t.renderers = renderers }
 }
 
 // NewTrigger indexes the monitors by name.
-func NewTrigger(list []Monitor, loader *fileloader.Loader[Config]) *Trigger {
+func NewTrigger(list []Monitor, loader *fileloader.Loader[Config], options ...TriggerOption) *Trigger {
 	t := &Trigger{monitors: make(map[string]Monitor, len(list)), loader: loader}
+
+	for _, option := range options {
+		option(t)
+	}
 
 	for _, monitor := range list {
 		t.monitors[monitor.Name()] = monitor
@@ -74,10 +92,35 @@ func (t *Trigger) Run(ctx context.Context, name string, given Params, dryRun boo
 		return RunResult{}, err
 	}
 
+	for i := range captured.events {
+		t.render(ctx, &captured.events[i])
+	}
+
 	run := RunResult{Monitor: name, DryRun: dryRun, Settings: source, Events: captured.events}
 	if runErr != nil {
 		run.Failure = runErr.Error()
 	}
 
 	return run, nil
+}
+
+// render gives the event the plain text of its notification. An event whose type has no renderer is left as it is, and
+// a renderer that fails is reported on the event, never as a failure of the run.
+func (t *Trigger) render(ctx context.Context, event *RunEvent) {
+	renderer, ok := t.renderers[event.Type][notify.DefaultFormat]
+	if !ok {
+		return
+	}
+
+	// the renderers read the type, the subject and the data, which a run on demand has not stored
+	text, err := renderer.RenderPlainText(ctx, outbox.Event{
+		Type: event.Type, Subject: event.Subject, Data: event.Data, CreatedAt: time.Now(),
+	})
+	if err != nil {
+		event.MessageFailure = err.Error()
+
+		return
+	}
+
+	event.Message = text
 }
