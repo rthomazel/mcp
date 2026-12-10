@@ -154,6 +154,14 @@ type MonitorStore interface {
 	// ErrMissingRates when an index lacks a figure the window needs, ErrInstrumentNotFound for a benchmark instrument
 	// that is not registered and ErrInvalidInput for a threshold that is not positive.
 	GetPerformance(ctx context.Context, instrumentID int, benchmark Benchmark, window duration.Duration, threshold decimal.Decimal) (*Performance, error)
+	// GetPortfolioDrawdownState returns the drawdown of the assets' gross value on the latest complete snapshot day
+	// from its all-time high, with every level of the increment it is at or below. The state's Close and HighClose
+	// are values in BRL. Empty (zero date) when there is no complete snapshot day. Returns ErrInvalidInput for an
+	// increment that is not positive.
+	GetPortfolioDrawdownState(ctx context.Context, increment decimal.Decimal) (DrawdownState, error)
+	// GetPortfolioHighState returns the assets' gross value on the latest complete snapshot day against the highest
+	// earlier one, or nil when there is no such day. The state's Close and Extreme.Close are values in BRL.
+	GetPortfolioHighState(ctx context.Context) (*HighState, error)
 	// ListHeldInstrumentIDs returns the marked instruments with a price series that are held on the latest snapshot date.
 	ListHeldInstrumentIDs(ctx context.Context) ([]int, error)
 }
@@ -209,6 +217,29 @@ type InstrumentATHData struct {
 	Name              string          `json:"name"`
 	Date              decimal.Date    `json:"date"`
 	Close             decimal.Decimal `json:"close"`
+	PreviousHighDate  decimal.Date    `json:"previous_high_date"`
+	PreviousHigh      decimal.Decimal `json:"previous_high"`
+	IncreasePercent   decimal.Decimal `json:"increase_percent"`
+	LastAnnouncedDate *decimal.Date   `json:"last_announced_date,omitempty"`
+	FX                *FXRate         `json:"fx,omitempty"`
+}
+
+// PortfolioDrawdownData is the payload of Events.PortfolioDrawdown. Values are the gross value of the assets in BRL.
+type PortfolioDrawdownData struct {
+	Level           decimal.Decimal `json:"level"`
+	CrossedOn       decimal.Date    `json:"crossed_on"`
+	Date            decimal.Date    `json:"date"`
+	DrawdownPercent decimal.Decimal `json:"drawdown_percent"`
+	Value           decimal.Decimal `json:"value"`
+	HighDate        decimal.Date    `json:"high_date"`
+	HighValue       decimal.Decimal `json:"high_value"`
+	FX              *FXRate         `json:"fx,omitempty"`
+}
+
+// PortfolioATHData is the payload of Events.PortfolioATH. Values are the gross value of the assets in BRL.
+type PortfolioATHData struct {
+	Date              decimal.Date    `json:"date"`
+	Value             decimal.Decimal `json:"value"`
 	PreviousHighDate  decimal.Date    `json:"previous_high_date"`
 	PreviousHigh      decimal.Decimal `json:"previous_high"`
 	IncreasePercent   decimal.Decimal `json:"increase_percent"`

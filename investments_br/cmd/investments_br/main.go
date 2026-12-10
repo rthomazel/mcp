@@ -101,6 +101,8 @@ func run() error {
 		monitor.NewInstrumentDrawdown(store, store, events, fxSource),
 		monitor.NewInstrumentATH(store, store, events, fxSource),
 		monitor.NewPortfolioMovement(store, events, fxSource),
+		monitor.NewPortfolioDrawdown(store, events, fxSource),
+		monitor.NewPortfolioATH(store, events, fxSource),
 		monitor.NewAllocationDrift(store, events, fxSource),
 		monitor.NewInstrumentPerformance(store, store, events, fxSource),
 		monitor.NewHoldingMaturity(store, store, events, fxSource, today),

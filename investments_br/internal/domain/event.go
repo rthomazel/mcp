@@ -19,6 +19,8 @@ type EventTypes struct {
 	InstrumentDrawdown string
 	InstrumentATH      string
 	PortfolioMovement  string
+	PortfolioDrawdown  string
+	PortfolioATH       string
 	AllocationDrift    string
 	InstrumentPerf     string
 	HoldingMaturity    string
@@ -36,6 +38,8 @@ var Events = EventTypes{
 	InstrumentDrawdown: "notification.instrument.drawdown",
 	InstrumentATH:      "notification.instrument.ath",
 	PortfolioMovement:  "notification.portfolio.movement",
+	PortfolioDrawdown:  "notification.portfolio.drawdown",
+	PortfolioATH:       "notification.portfolio.ath",
 	AllocationDrift:    "notification.allocation.drift",
 	InstrumentPerf:     "notification.instrument.performance",
 	HoldingMaturity:    "notification.holding.maturity",

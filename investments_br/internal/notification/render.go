@@ -35,6 +35,12 @@ type InstrumentDrawdownRenderer struct{}
 // InstrumentATHRenderer describes an instrument that closed at a new all-time high.
 type InstrumentATHRenderer struct{}
 
+// PortfolioDrawdownRenderer describes the assets falling to a level below their all-time high.
+type PortfolioDrawdownRenderer struct{}
+
+// PortfolioATHRenderer describes the assets reaching a new all-time high.
+type PortfolioATHRenderer struct{}
+
 // PortfolioMovementRenderer describes a move of the marked holdings caused by prices.
 type PortfolioMovementRenderer struct{}
 
@@ -64,6 +70,8 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.InstrumentDrawdown: {DefaultFormat: &InstrumentDrawdownRenderer{}},
 		domain.Events.InstrumentATH:      {DefaultFormat: &InstrumentATHRenderer{}},
 		domain.Events.PortfolioMovement:  {DefaultFormat: &PortfolioMovementRenderer{}},
+		domain.Events.PortfolioDrawdown:  {DefaultFormat: &PortfolioDrawdownRenderer{}},
+		domain.Events.PortfolioATH:       {DefaultFormat: &PortfolioATHRenderer{}},
 		domain.Events.AllocationDrift:    {DefaultFormat: &AllocationDriftRenderer{}},
 		domain.Events.InstrumentPerf:     {DefaultFormat: &InstrumentPerformanceRenderer{}},
 		domain.Events.HoldingMaturity:    {DefaultFormat: &HoldingMaturityRenderer{}},
@@ -202,6 +210,37 @@ func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.
 	}
 
 	return text, nil
+}
+
+// RenderPlainText names the assets' value against the high, the level and when the stay at it began, and says that
+// deposits and redemptions move the series like the market.
+func (r *PortfolioDrawdownRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PortfolioDrawdownData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding portfolio drawdown data: %w", err)
+	}
+
+	return fmt.Sprintf("The assets were worth %s on %s, %s from their all-time high of %s on %s. They have been at or below %s%% since %s. "+
+		"The series includes deposits, redemptions and accrual, not only the market.",
+		Money(data.Value, data.FX), data.Date.Format(time.DateOnly), Percent(data.DrawdownPercent),
+		Money(data.HighValue, data.FX), data.HighDate.Format(time.DateOnly), data.Level, data.CrossedOn.Format(time.DateOnly)), nil
+}
+
+// RenderPlainText names the assets' new high and the one it passed.
+func (r *PortfolioATHRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PortfolioATHData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding portfolio all-time high data: %w", err)
+	}
+
+	text := fmt.Sprintf("The assets reached a new all-time high of %s on %s, %s over the previous high of %s on %s.",
+		Money(data.Value, data.FX), data.Date.Format(time.DateOnly), Percent(data.IncreasePercent),
+		Money(data.PreviousHigh, data.FX), data.PreviousHighDate.Format(time.DateOnly))
+	if data.LastAnnouncedDate != nil {
+		text += " The last high announced was on " + data.LastAnnouncedDate.Format(time.DateOnly) + "."
+	}
+
+	return text + " The series includes deposits, redemptions and accrual, not only the market.", nil
 }
 
 // RenderPlainText names the window, the movement as a percent and in BRL, the values before and after, how much of

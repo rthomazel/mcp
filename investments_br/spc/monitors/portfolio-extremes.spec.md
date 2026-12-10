@@ -1,7 +1,7 @@
 ---
 id: 2026-12-02-brazil-monitor-portfolio-extremes
 type: spec
-summary: Two monitors on the gross value of the assets, drawdown in configured steps below the all-time high and new all-time highs spaced by a configured number of days. Specified, not built.
+summary: Two monitors on the gross value of the assets, drawdown in configured steps below the all-time high and new all-time highs spaced by a configured number of days. Built, with the limit below.
 author: Thom
 created: 2026-12-02
 agents: claude
@@ -11,10 +11,15 @@ agents: claude
 
 ## Status
 
-Specified, not built. They are here so the decision is on record: the series they watch moves with the operator's own
+Built, off until configured. The decision to leave them out is kept here, since it still describes what they are worth: the series they watch moves with the operator's own
 deposits, redemptions and the daily accrual of fixed income, so a redeemed CDB looks like a drawdown and an accrual-heavy
 portfolio sets a new high almost every day. They are useful only for a portfolio dominated by marked holdings, which is not
-this one. The instrument monitors and the portfolio movement monitor, which take trades out, are built instead.
+this one. The instrument monitors and the portfolio movement monitor, which take trades out, were built first. These were
+built on request without a way to remove flows from the series, so their messages say that deposits, redemptions and accrual
+move it as well as the market.
+
+Day completeness. A day is absent when any asset has no gross value that day, since the total would be short. A snapshot
+flagged incomplete for another reason, such as a stale price, still counts, since such flags are common in its history.
 
 ## Concepts
 

@@ -77,6 +77,22 @@ Return the instrument's latest price against its highest earlier one, or nil whe
 
 Return the marked instruments with a price series that have a holding on the latest snapshot date.
 
+## PortfolioDrawdownData and PortfolioATHData
+
+The payloads of the portfolio drawdown and all-time high events: the figures of the state with values in place of closes, the level and its crossing date for the former, the last announced high date for the latter, and the foreign currency rate when there is one. The values are the gross value of the assets in BRL.
+
+## MonitorStore.GetPortfolioDrawdownState(ctx Context, increment Decimal) (DrawdownState, error)
+
+Return the drawdown of the assets' gross value on the latest complete snapshot day from its all-time high, with every level of the increment it is at or below; Close and HighClose are values. The state is empty when there is no such day.
+
+#### Errors
+
+- Return ErrInvalidInput for an increment that is not positive.
+
+## MonitorStore.GetPortfolioHighState(ctx Context) (\*HighState, error)
+
+Return the assets' gross value on the latest complete snapshot day against the highest earlier one, or nil when there is no such day.
+
 ## Contributor and MarketMovement
 
 A contributor is an instrument id, name and its market movement in BRL. MaxContributors = 3 is the most gainers and losers reported.

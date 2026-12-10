@@ -80,6 +80,22 @@ Name the instrument, the new high and its increase over the previous high with i
 
 - Return the wrapped error for data that does not decode.
 
+## PortfolioDrawdownRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the value of the assets and its distance from the all-time high with the high's date, the level with the date the stay at it began, and say that the series includes deposits, redemptions and accrual and not only the market; every amount with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
+## PortfolioATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the new high of the assets and its increase over the previous high with its date, the date of the last high announced when there is one, and say that the series includes deposits, redemptions and accrual and not only the market; every amount with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.
+
 ## PortfolioMovementRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
 Name the movement as a percent and in BRL over the window with its dates, the values before and after with how much was prices and how much trades, and the largest gains and losses by instrument name; every amount with Money.

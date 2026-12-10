@@ -159,6 +159,32 @@ func TestInstrumentExtremeRenderers(t *testing.T) {
 	}
 }
 
+func TestPortfolioExtremeRenderers(t *testing.T) {
+	ctx := context.Background()
+
+	text, err := (&PortfolioDrawdownRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
+		`{"level":"-6","crossed_on":"2026-11-25T00:00:00Z","date":"2026-12-01T00:00:00Z","drawdown_percent":"-9",` +
+			`"value":"910000","high_date":"2026-06-01T00:00:00Z","high_value":"1000000"}`)})
+	require.NoError(t, err)
+	require.Equal(t, "The assets were worth R$ 910.000,00 on 2026-12-01, -9.0% from their all-time high of R$ 1.000.000,00 on 2026-06-01. "+
+		"They have been at or below -6% since 2026-11-25. The series includes deposits, redemptions and accrual, not only the market.", text)
+
+	text, err = (&PortfolioATHRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
+		`{"date":"2026-12-01T00:00:00Z","value":"1100000","previous_high_date":"2026-06-01T00:00:00Z","previous_high":"1000000",` +
+			`"increase_percent":"10","last_announced_date":"2026-11-10T00:00:00Z"}`)})
+	require.NoError(t, err)
+	require.Equal(t, "The assets reached a new all-time high of R$ 1.100.000,00 on 2026-12-01, +10.0% over the previous high of "+
+		"R$ 1.000.000,00 on 2026-06-01. The last high announced was on 2026-11-10. "+
+		"The series includes deposits, redemptions and accrual, not only the market.", text)
+
+	for _, renderer := range []interface {
+		RenderPlainText(context.Context, domain.Event) (string, error)
+	}{&PortfolioDrawdownRenderer{}, &PortfolioATHRenderer{}} {
+		_, err := renderer.RenderPlainText(ctx, domain.Event{Data: []byte(`x`)})
+		require.Error(t, err)
+	}
+}
+
 func TestPortfolioMovementRenderer(t *testing.T) {
 	event := domain.Event{Data: []byte(`{"date":"2026-12-01T00:00:00Z","direction":"up","window":"1d","start_date":"2026-11-30T00:00:00Z",` +
 		`"start_value":"2000","end_value":"2600","market":"50","market_percent":"2.5","trades":"550",` +

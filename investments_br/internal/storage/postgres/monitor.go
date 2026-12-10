@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strconv"
 	"time"
 
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
@@ -164,6 +165,23 @@ FROM latest LEFT JOIN previous ON true`
 	// instrumentHighSQL takes $1 the instrument id.
 	instrumentHighSQL = `WITH daily AS (SELECT date, price AS value FROM prices WHERE instrument_id = $1)` + highStateBody
 
+	// portfolioDailyCTE is the series of the portfolio monitors: the gross value of the assets, every holding but the
+	// liabilities, on each snapshot day. A day on which an asset has no gross value is absent, since its total would be
+	// short, and so is the extreme it would make.
+	portfolioDailyCTE = `WITH daily AS (
+    SELECT s.date, SUM(s.gross_value) AS value
+    FROM snapshots s JOIN instruments i ON i.id = s.instrument_id
+    WHERE i.class <> 'LIABILITY'
+    GROUP BY s.date
+    HAVING bool_and(s.gross_value IS NOT NULL)
+)`
+
+	// portfolioDrawdownSQL takes $1 the increment and $2 the most levels.
+	portfolioDrawdownSQL = portfolioDailyCTE + drawdownStateBody
+
+	// portfolioHighSQL takes no argument.
+	portfolioHighSQL = portfolioDailyCTE + highStateBody
+
 	// heldInstrumentsSQL lists the marked instruments with a price series held on the latest snapshot date.
 	heldInstrumentsSQL = `SELECT DISTINCT s.instrument_id FROM snapshots s
 JOIN instruments i ON i.id = s.instrument_id
@@ -174,13 +192,23 @@ ORDER BY s.instrument_id`
 
 // GetInstrumentDrawdownState returns the drawdown of the instrument's latest price from its all-time high.
 func (s *Store) GetInstrumentDrawdownState(ctx context.Context, instrumentID int, increment decimal.Decimal) (domain.DrawdownState, error) {
+	return s.drawdownState(ctx, "instrument "+strconv.Itoa(instrumentID), increment, instrumentDrawdownSQL, instrumentID)
+}
+
+// GetPortfolioDrawdownState returns the drawdown of the assets' gross value on the latest complete snapshot day.
+func (s *Store) GetPortfolioDrawdownState(ctx context.Context, increment decimal.Decimal) (domain.DrawdownState, error) {
+	return s.drawdownState(ctx, "the portfolio", increment, portfolioDrawdownSQL)
+}
+
+// drawdownState runs a drawdown query that takes the increment and the most levels, then any more arguments.
+func (s *Store) drawdownState(ctx context.Context, what string, increment decimal.Decimal, query string, args ...any) (domain.DrawdownState, error) {
 	if increment.Sign() <= 0 {
 		return domain.DrawdownState{}, fmt.Errorf("%w: the increment %q must be positive", domain.ErrInvalidInput, increment)
 	}
 
-	rows, err := s.db.QueryxContext(ctx, instrumentDrawdownSQL, string(increment), maxDrawdownLevels, instrumentID)
+	rows, err := s.db.QueryxContext(ctx, query, append([]any{string(increment), maxDrawdownLevels}, args...)...)
 	if err != nil {
-		return domain.DrawdownState{}, fmt.Errorf("reading drawdown state of instrument %d: %w", instrumentID, err)
+		return domain.DrawdownState{}, fmt.Errorf("reading drawdown state of %s: %w", what, err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -202,7 +230,7 @@ func (s *Store) GetInstrumentDrawdownState(ctx context.Context, instrumentID int
 	}
 
 	if err := rows.Err(); err != nil {
-		return domain.DrawdownState{}, fmt.Errorf("reading drawdown state of instrument %d: %w", instrumentID, err)
+		return domain.DrawdownState{}, fmt.Errorf("reading drawdown state of %s: %w", what, err)
 	}
 
 	return state, nil
@@ -210,20 +238,31 @@ func (s *Store) GetInstrumentDrawdownState(ctx context.Context, instrumentID int
 
 // GetInstrumentHighState returns the instrument's latest price against its highest earlier one.
 func (s *Store) GetInstrumentHighState(ctx context.Context, instrumentID int) (*domain.HighState, error) {
+	return s.highState(ctx, "instrument "+strconv.Itoa(instrumentID), instrumentHighSQL, instrumentID)
+}
+
+// GetPortfolioHighState returns the assets' gross value on the latest complete snapshot day against the highest
+// earlier one.
+func (s *Store) GetPortfolioHighState(ctx context.Context) (*domain.HighState, error) {
+	return s.highState(ctx, "the portfolio", portfolioHighSQL)
+}
+
+// highState runs a high query, nil when the series is empty.
+func (s *Store) highState(ctx context.Context, what, query string, args ...any) (*domain.HighState, error) {
 	var (
 		state                       domain.HighState
 		latestDate, previousDate    sql.NullTime
 		previousValue, increaseText sql.NullString
 	)
 
-	err := s.db.QueryRowxContext(ctx, instrumentHighSQL, instrumentID).Scan(&latestDate, &state.Close,
+	err := s.db.QueryRowxContext(ctx, query, args...).Scan(&latestDate, &state.Close,
 		&previousDate, &previousValue, &state.NewHigh, &increaseText)
 	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil //nolint:nilnil // no price stored
+		return nil, nil //nolint:nilnil // no value stored
 	}
 
 	if err != nil {
-		return nil, fmt.Errorf("reading high state of instrument %d: %w", instrumentID, err)
+		return nil, fmt.Errorf("reading high state of %s: %w", what, err)
 	}
 
 	state.Date = latestDate.Time

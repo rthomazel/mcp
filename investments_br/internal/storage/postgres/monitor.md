@@ -50,6 +50,24 @@ Compare the latest price with the highest earlier one, the earliest date winning
 
 - Return the wrapped database error.
 
+## Store.GetPortfolioDrawdownState(ctx Context, increment Decimal) (DrawdownState, error)
+
+As the instrument's, over the series of the portfolio: for each snapshot day the sum of the gross value of every holding but the liabilities. A day on which an asset has no gross value is absent, since its total would be short, so the latest complete day is judged. A snapshot flagged incomplete for another reason, such as a stale price, still counts.
+
+#### Errors
+
+- Return ErrInvalidInput for an increment that is not positive, else the wrapped database error.
+
+The series moves with deposits, redemptions and the accrual of fixed income as well as the market; nothing here removes them.
+
+## Store.GetPortfolioHighState(ctx Context) (\*HighState, error)
+
+As the instrument's, over the same series; nil when there is no complete day.
+
+#### Errors
+
+- Return the wrapped database error.
+
 ## Store.ListHeldInstrumentIDs(ctx Context) ([]int, error)
 
 List the marked instruments that have a price and a snapshot row on the latest snapshot date, by id.
