@@ -62,6 +62,29 @@ func TestRecordEventIsOncePerSubject(t *testing.T) {
 	assert.ErrorIs(t, err, apperr.ErrInvalidInput)
 }
 
+func TestRecordedReportsTheTypeAndSubjectOfAStoredEvent(t *testing.T) {
+	store := newTestStore(t)
+	ctx := context.Background()
+	subject := "7@30"
+
+	recorded, err := store.Recorded(ctx, "a.b", subject)
+	require.NoError(t, err)
+	assert.False(t, recorded)
+
+	recordDraft(t, store, "a.b", &subject)
+
+	recorded, err = store.Recorded(ctx, "a.b", subject)
+	require.NoError(t, err)
+	assert.True(t, recorded)
+
+	// the subject is matched whole, not as a prefix, and the type must be the same
+	for _, other := range []struct{ eventType, subject string }{{"a.b", "7@3"}, {"a.b", "7@300"}, {"a.c", subject}} {
+		recorded, err = store.Recorded(ctx, other.eventType, other.subject)
+		require.NoError(t, err)
+		assert.False(t, recorded, "%+v", other)
+	}
+}
+
 func TestListDueEventsRespectsEligibility(t *testing.T) {
 	store := newTestStore(t)
 	ctx := context.Background()

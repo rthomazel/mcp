@@ -71,6 +71,8 @@ Operations:
   events given up on and the expired ones (id, type, subject, recorded time, failures, never the data); events given up
   on are a problem.
 - `remove_event` removes an event the outbox gave up on or that expired, after the operator has seen it.
+- `run_monitor` runs a monitor now, by default as a dry run that lists the events it would record without storing them,
+  or for real to record them; see spc/monitors/run-monitor.spec.md.
 
 ### Parameters
 
@@ -79,13 +81,13 @@ missing or malformed required parameter is invalid input and names the parameter
 
 ### Deadlines
 
-A tool that calls a provider or rewrites many rows (`refresh_rates`, `refresh_prices`, `rebuild_snapshots`) has three
+A tool that calls a provider or rewrites many rows (`refresh_rates`, `refresh_prices`, `rebuild_snapshots`, `run_monitor`) has three
 minutes. Every other tool has the query timeout of the configuration (`QUERY_TIMEOUT`, default 30 seconds).
 
 ### Hints
 
 Reads carry the read-only hint. `rebuild_snapshots` and `remove_event` carry the destructive hint, since they replace or delete stored rows. The
-refreshes, the rebuild and the record tools for prices, rates and values carry the idempotent hint.
+refreshes, the rebuild, `run_monitor` and the record tools for prices, rates and values carry the idempotent hint.
 
 ## Errors
 
@@ -95,7 +97,7 @@ refreshes, the rebuild and the record tools for prices, rates and values carry t
 
 ## Non-goals
 
-- The monitors themselves: stage 10, see spc/notifications and spc/monitors.
+- The monitors themselves: stage 10, see spc/notifications and spc/monitors. Only running one on demand is a tool.
 - A value history with windows and drawdown: `get_snapshots` gives the series and its totals.
 - Editing or deleting ledger entries and instruments.
 

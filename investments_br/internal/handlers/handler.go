@@ -13,11 +13,12 @@ import (
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
 	"github.com/rthomazel/mcp/pkg/mcptool"
+	"github.com/rthomazel/mcp/pkg/monitors"
 	"github.com/rthomazel/mcp/pkg/updatelog"
 )
 
 const (
-	// longTimeout bounds the tools that call a provider or rewrite many rows.
+	// longTimeout bounds the tools that call a provider, rewrite many rows or run a monitor.
 	longTimeout = 3 * time.Minute
 
 	dateDescription = "YYYY-MM-DD."
@@ -57,11 +58,19 @@ type Rebuilder interface {
 	Rebuild(ctx context.Context, from, to decimal.Date) error
 }
 
+// MonitorRunner runs a monitor on demand; given are the settings the caller gave, nil when it gave none.
+type MonitorRunner interface {
+	// Names are the monitors the server has, sorted.
+	Names() []string
+	Run(ctx context.Context, name string, given monitors.Params, dryRun bool) (domain.MonitorRun, error)
+}
+
 // Jobs are the jobs the tools start.
 type Jobs struct {
 	Rates     Runner
 	Prices    Runner
 	Snapshots Rebuilder
+	Monitors  MonitorRunner
 }
 
 // Handler is the MCP tool layer. It holds no state beyond its dependencies.

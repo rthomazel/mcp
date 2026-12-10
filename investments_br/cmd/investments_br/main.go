@@ -91,19 +91,21 @@ func run() error {
 	fxSource := fx.NewSource(fxProvider, cfg.ForeignCurrency)
 
 	today := monitor.NewToday(location)
+	// the events the monitors record, which a run on demand can divert to a dry run; the worker reads the outbox itself
+	events := monitor.NewCapturingEvents(store.Events())
 	monitorList := []monitor.Monitor{
-		monitor.NewSnapshotIncomplete(store, store.Events(), today),
-		monitor.NewDataRunFailed(store.UpdateLog(), store.Events(), location),
-		monitor.NewPriceTarget(store, store, store.Events(), fxSource),
-		monitor.NewPriceVolatility(store, store, store.Events(), fxSource),
-		monitor.NewInstrumentDrawdown(store, store, store.Events(), fxSource),
-		monitor.NewInstrumentATH(store, store, store.Events(), fxSource),
-		monitor.NewPortfolioMovement(store, store.Events(), fxSource),
-		monitor.NewAllocationDrift(store, store.Events(), fxSource),
-		monitor.NewInstrumentPerformance(store, store, store.Events(), fxSource),
-		monitor.NewHoldingMaturity(store, store, store.Events(), fxSource, today),
-		monitor.NewHoldingCouponDue(store, store, store, store.Events(), fxSource, today),
-		monitor.NewReportStale(store, store, store, store.Events(), fxSource, today),
+		monitor.NewSnapshotIncomplete(store, events, today),
+		monitor.NewDataRunFailed(store.UpdateLog(), events, location),
+		monitor.NewPriceTarget(store, store, events, fxSource),
+		monitor.NewPriceVolatility(store, store, events, fxSource),
+		monitor.NewInstrumentDrawdown(store, store, events, fxSource),
+		monitor.NewInstrumentATH(store, store, events, fxSource),
+		monitor.NewPortfolioMovement(store, events, fxSource),
+		monitor.NewAllocationDrift(store, events, fxSource),
+		monitor.NewInstrumentPerformance(store, store, events, fxSource),
+		monitor.NewHoldingMaturity(store, store, events, fxSource, today),
+		monitor.NewHoldingCouponDue(store, store, store, events, fxSource, today),
+		monitor.NewReportStale(store, store, store, events, fxSource, today),
 	}
 	monitorsConfig := monitor.NewConfigLoader(cfg.MonitorsConfigFile, monitorList)
 
@@ -151,7 +153,7 @@ func run() error {
 			Instruments: store, Ledger: store, Valuations: store, Prices: store, Rates: store, Snapshots: store,
 			Updates: store.UpdateLog(), Events: store.Events(),
 		},
-		handlers.Jobs{Rates: job, Prices: priceJob, Snapshots: snapshotJob},
+		handlers.Jobs{Rates: job, Prices: priceJob, Snapshots: snapshotJob, Monitors: monitor.NewTrigger(monitorList, monitorsConfig)},
 		location, cfg.QueryTimeout,
 	)
 	tools.SetForeignRates(fxSource)
