@@ -244,8 +244,9 @@ provider can safely serve the day's data. No exchange-specific scheduler exists.
 Through MCP the agent can: register an instrument; list instruments; list ledger
 events; record transactions of any supported type; reconstruct current or historical
 positions; read current securities valuation and allocation; read historical prices;
-read historical snapshots; read the updates log; trigger a market data refresh; and rebuild snapshots
-over a date range with a stated reason. Registering an instrument rejects any that
+read historical snapshots; read the updates log; trigger a market data refresh; rebuild snapshots
+over a date range with a stated reason; and run a monitor now, by default as a dry run that only lists
+the events it would record, see spc/monitors/run-monitor.spec.md. Registering an instrument rejects any that
 is not USD-quoted. Transaction deletion is not an agent capability. Exact tool
 contracts are defined in the models.
 

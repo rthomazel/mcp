@@ -106,4 +106,5 @@ nothing. It carries the idempotent hint, as a second run records nothing new.
 ## Refs
 
 - 2026-12-02-brazil-notifications
+- 2026-12-10-monitor-run-on-demand, the same tool on the US server, which shares the implementation
 - spc/notifications, spc/monitors/*.spec.md, spc/tools/spec.md

@@ -1,6 +1,6 @@
 # Constants
 
-longTimeout = 3 minutes, the deadline for tools that call the provider or rewrite many rows: add_instrument, refresh_prices and rebuild_snapshots.
+longTimeout = 3 minutes, the deadline for tools that call the provider, rewrite many rows or run a monitor: add_instrument, refresh_prices, rebuild_snapshots and run_monitor.
 internalErrorText = "internal error, see the server logs".
 
 # Types
@@ -11,6 +11,7 @@ internalErrorText = "internal error, see the server logs".
 2. stores domain.Stores
 3. refresher *marketdata.PriceRefresher
 4. queryTimeout Duration, from the configuration, the deadline for every other tool
+5. monitors monitortool.Runner, nil until SetMonitorRunner
 
 The MCP tool layer. It holds no state beyond its dependencies and depends on the domain stores, never on the Postgres implementation.
 
@@ -20,9 +21,13 @@ The MCP tool layer. It holds no state beyond its dependencies and depends on the
 
 Build a Handler.
 
+## Handler.SetMonitorRunner(runner monitortool.Runner)
+
+Keep the runner of monitors on demand, the monitor package's Trigger. A setter, like the sibling server's, so New and the existing callers do not change.
+
 ## Handler.Register(server *MCPServer)
 
-Add the tools to server, each with the description, parameters and hints its model gives, bound to its handler method. Descriptions follow the sibling bench server: plain dense sentences without markdown that lead with exactly what the tool does, state the return shape, say which failures leave nothing written, and point to the related tool for the next step. Parameter descriptions give the format and what absence means, start with Optional when they are, and use schema constraints such as enums and minimums instead of prose. Read tools, including list_updates, list_cash_transactions, get_cash, get_status and get_value_history, carry the read-only hint; rebuild_snapshots and remove_event carry the destructive hint; refresh_prices and rebuild_snapshots carry the idempotent hint.
+Add the tools to server, each with the description, parameters and hints its model gives, bound to its handler method. Descriptions follow the sibling bench server: plain dense sentences without markdown that lead with exactly what the tool does, state the return shape, say which failures leave nothing written, and point to the related tool for the next step. Parameter descriptions give the format and what absence means, start with Optional when they are, and use schema constraints such as enums and minimums instead of prose. Read tools, including list_updates, list_cash_transactions, get_cash, get_status and get_value_history, carry the read-only hint; rebuild_snapshots and remove_event carry the destructive hint; refresh_prices and rebuild_snapshots carry the idempotent hint. When a monitor runner was set, add run_monitor from pkg/monitortool, its enum the runner's names, handled with longTimeout: not read-only, not destructive, idempotent. Without a runner the tool is not registered.
 
 ## Handler.resolveInstrument(ctx Context, symbol string, exchange string) (domain.Instrument, error)
 
