@@ -9,6 +9,7 @@ pruneEventsSQL = delete the events whose processed_at is the policy's Retention 
 givenUpEventsSQL = select the full rows with processed_at null, given_up_at set and expired_at after now, newest first by created_at then id, limited.
 expiredEventsSQL = select the full rows with processed_at null and expired_at not after now, newest first by created_at then id, limited.
 
+recordedEventSQL = select whether an event exists of a type and a subject.
 latestEventSQL = select the full row of the newest event of a type by created_at then id, whose subject starts with the prefix when it is not empty.
 
 # Types
@@ -105,6 +106,10 @@ A notification-failed event that is itself given up on only logs and is shown by
 ## PGStore.Latest(ctx Context, eventType string, subjectPrefix string) (*Event, error)
 
 Select through latestEventSQL with the type and the prefix and return the row, nil when there is none, or the wrapped error.
+
+## PGStore.Recorded(ctx Context, eventType string, subject string) (bool, error)
+
+Select through recordedEventSQL with the type and the subject and return whether the event exists, handled or not, or the wrapped error. It is the identity Record deduplicates on, so false means Record of a draft with that type and subject would create it. Not part of Store: a caller that needs it, such as a dry run, takes the PGStore.
 
 ## PGStore.Remove(ctx Context, id int64) error
 

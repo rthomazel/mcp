@@ -78,7 +78,8 @@ differences: `instruments` is the selection above, and a setting that names an i
 `get_status` also reports the events given up on, each with the id `remove_event` takes, and, apart from the verdict,
 the expired events that were never handled. Events given up on make the verdict unhealthy. `remove_event` removes one
 such event, the given-up or expired ones only, and never resends it; a problem that is still unresolved can be announced
-again by its monitor. It is destructive and not idempotent, and it is the only change the agent can make to the outbox.
+again by its monitor. It is destructive and not idempotent. The other change the agent can make to the outbox is the events a monitor records
+when run for real with `run_monitor`; see spc/monitors/run-monitor.spec.md.
 
 ### Settings
 

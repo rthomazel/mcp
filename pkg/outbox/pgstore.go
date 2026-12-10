@@ -52,6 +52,8 @@ RETURNING id`
 
 	eventExistsSQL = `SELECT EXISTS (SELECT 1 FROM events WHERE id = $1)`
 
+	recordedEventSQL = `SELECT EXISTS (SELECT 1 FROM events WHERE type = $1 AND subject = $2)`
+
 	pruneEventsSQL = `DELETE FROM events WHERE processed_at <= $1`
 
 	givenUpEventsSQL = `
@@ -160,6 +162,17 @@ func (s *PGStore) Latest(ctx context.Context, eventType, subjectPrefix string) (
 	}
 
 	return &events[0], nil
+}
+
+// Recorded reports whether an event of the type and subject exists, the identity
+// Record deduplicates on: false means Record of a draft with them would create it.
+func (s *PGStore) Recorded(ctx context.Context, eventType, subject string) (bool, error) {
+	var recorded bool
+	if err := s.db.GetContext(ctx, &recorded, recordedEventSQL, eventType, subject); err != nil {
+		return false, fmt.Errorf("looking up event by subject: %w", err)
+	}
+
+	return recorded, nil
 }
 
 // SaveOutcome applies the outcome of one handling pass in one transaction.

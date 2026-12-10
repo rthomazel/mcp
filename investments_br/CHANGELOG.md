@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.6.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.6.0) feat: run a monitor on demand
+
+### feat
+
+- **(tools)** `run_monitor` runs any monitor now instead of at its daily time. By default it is a dry run: the monitor judges the current data and the result lists the events it would record, each with its type, subject, data and whether it is new, without storing or delivering anything. With `dry_run` false it records the events and the outbox worker delivers them like any other; a subject is still announced once. The settings are the `params` given, which replace the monitor's entry, else its entry in the monitors file, else its defaults. A real run is refused for a monitor with no enabled entry in the monitors file, which can still be dry run. A monitor that fails returns its message beside the events it had listed.
+- **(outbox)** `PGStore.Recorded` reports whether an event of a type and subject exists, the identity `Record` deduplicates on.
+
 ## [0.5.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.5.0) fix: dust holdings are not held
 
 ### fix
