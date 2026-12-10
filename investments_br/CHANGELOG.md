@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.7.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.0) feat: portfolio extremes and tax band step monitors
+
+### feat
+
+- **(monitors)** `portfolio.drawdown` and `portfolio.ath` watch the gross value of the assets, liabilities left out, on each snapshot day. The drawdown records one event per level, a multiple of `increment_pct` below the all-time high, once for each stay at it; the all-time high records one event for a new high not announced within `interval` (15 days by default). A day on which an asset has no gross value is absent from the series. Deposits, redemptions and accrual move the series like the market does, and the messages say so. Both are off until the monitors file has an entry, and need a route in the notifications file for `notification.portfolio.drawdown` and `notification.portfolio.ath`.
+- **(monitors)** `tax.band_step` tells the operator when a lot is within `days` (7 by default) of a lower tax rate, the thirtieth day for the transaction tax or the start of the next band, and what waiting is worth: the estimated tax of the lot's gain held constant today and on the step date, announced once for each lot and step when the saving is at least `min_saving` (BRL, 0 by default). Lots with no gain are skipped. The monitor is `tax.band_step`, not `tax.band-step`, since an event type allows underscores and not hyphens, and records `notification.tax.band_step`.
+
 ## [0.6.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.6.0) feat: run a monitor on demand
 
 ### feat
