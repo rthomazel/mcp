@@ -4,7 +4,7 @@
 
 Tool remove_event. Removes an outbox event that was given up on or has expired.
 
-Description shown to the agent: Remove an event from the notification outbox once its failed delivery has been dealt with, by the id get_status lists for an event given up on or expired. Only those two can be removed: an event that is pending, backing off or already handled is refused and nothing is deleted. Removing deletes the record permanently and does not resend it, and a problem that is still unresolved can be announced again by its monitor. Returns the removed id. This is the only change the agent can make to the outbox.
+Description shown to the agent: Remove an event from the notification outbox once its failed delivery has been dealt with, by the id get_status lists for an event given up on or expired. Only those two can be removed: an event that is pending, backing off or already handled is refused and nothing is deleted. Removing deletes the record permanently and does not resend it, and a problem that is still unresolved can be announced again by its monitor. Returns the removed id. The other change the agent can make to the outbox is the events run_monitor records when run for real.
 
 - id int, required, the event id from get_status
 
