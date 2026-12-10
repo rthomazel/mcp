@@ -167,3 +167,51 @@ func TestAmountHelpers(t *testing.T) {
 	_, err = a.Percent("x")
 	require.ErrorIs(t, err, ErrInvalidInput)
 }
+
+func TestNextStep(t *testing.T) {
+	rules := DefaultTaxRules()
+	regressive, _ := rules.Rule("REGRESSIVE")
+	equity, _ := rules.Rule("FUND_EQUITY")
+	exempt, _ := rules.Rule("EXEMPT")
+	short, _ := rules.Rule("FUND_FIXED_SHORT")
+
+	for name, c := range map[string]struct {
+		rule     TaxRule
+		held     int
+		step     int
+		hasStep  bool
+		incomeAt string
+		iofAt    string
+	}{
+		"transaction tax ends on the thirtieth day": {regressive, 1, 30, true, "22.5", "0"},
+		"just before it":        {regressive, 29, 30, true, "22.5", "0"},
+		"first band":            {regressive, 30, 181, true, "20", "0"},
+		"last day of a band":    {regressive, 180, 181, true, "20", "0"},
+		"first day of the next": {regressive, 181, 361, true, "17.5", "0"},
+		"third band":            {regressive, 361, 721, true, "15", "0"},
+		"last band":             {regressive, 721, 0, false, "", ""},
+		"two bands":             {short, 100, 181, true, "20", "0"},
+		"a single band":         {equity, 5, 0, false, "", ""},
+		"exempt":                {exempt, 5, 0, false, "", ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			step, ok := c.rule.NextStep(c.held)
+			require.Equal(t, c.hasStep, ok)
+			require.Equal(t, c.step, step)
+
+			if ok {
+				income, iof := c.rule.Rates(step)
+				require.EqualValues(t, c.incomeAt, income)
+				require.EqualValues(t, c.iofAt, iof)
+			}
+		})
+	}
+
+	income, iof := regressive.Rates(10)
+	require.EqualValues(t, "22.5", income)
+	require.EqualValues(t, "66", iof, "the table of the tenth day")
+
+	income, iof = exempt.Rates(10)
+	require.EqualValues(t, "0", income)
+	require.EqualValues(t, "0", iof)
+}

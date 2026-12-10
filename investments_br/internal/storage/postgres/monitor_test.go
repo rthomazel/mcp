@@ -369,3 +369,86 @@ func mustFloat(t *testing.T, value decimal.Decimal) float64 {
 
 	return number
 }
+
+// snapshotRow stores a snapshot row directly, with no gross value for an empty string.
+func snapshotRow(t *testing.T, store *Store, date string, instrumentID int, method, gross string) {
+	t.Helper()
+
+	var value any
+	if gross != "" {
+		value = gross
+	}
+
+	_, err := store.db.ExecContext(context.Background(),
+		`INSERT INTO snapshots (date, instrument_id, valuation_method, gross_value, value_date) VALUES ($1, $2, $3, $4, $1)`,
+		date, instrumentID, method, value)
+	require.NoError(t, err)
+}
+
+func TestPortfolioExtremes(t *testing.T) {
+	ctx := context.Background()
+	store := newTestStore(t)
+	asset := etf(t, store)
+	deposit := register(t, store, accrualInstrument("CDB", domain.ClassBankFixed, domain.AccrualTerms{
+		IndexName: "CDI", IndexPercent: "100", IssueDate: day("2026-01-05"),
+	}))
+	debt := register(t, store, accrualInstrument("Credit line", domain.ClassLiability, domain.AccrualTerms{
+		IndexName: "CDI", IndexPercent: "100", IssueDate: day("2026-01-05"),
+	}))
+
+	state, err := store.GetPortfolioDrawdownState(ctx, "5")
+	require.NoError(t, err)
+	require.Empty(t, state.Levels, "no snapshot")
+	require.True(t, state.Date.IsZero())
+
+	high, err := store.GetPortfolioHighState(ctx)
+	require.NoError(t, err)
+	require.Nil(t, high)
+
+	// the assets are 100 (60 listed and 40 deposit), then 94, 89, a rebound to 98 and 89 again; the debt of -50 is
+	// left out, and 2026-11-05 has no gross value for the deposit, so the day is absent rather than short
+	rows := []struct{ date, listed, cash string }{
+		{"2026-11-02", "60", "40"},
+		{"2026-11-03", "58", "39"},
+		{"2026-11-04", "56", "38"},
+		{"2026-11-05", "30", ""},
+		{"2026-11-06", "58", "40"},
+		{"2026-11-09", "53", "36"},
+	}
+
+	for _, row := range rows {
+		snapshotRow(t, store, row.date, asset.ID, domain.MethodMarked, row.listed)
+		snapshotRow(t, store, row.date, deposit.ID, domain.MethodAccrual, row.cash)
+		snapshotRow(t, store, row.date, debt.ID, domain.MethodAccrual, "-50")
+	}
+
+	state, err = store.GetPortfolioDrawdownState(ctx, "5")
+	require.NoError(t, err)
+	require.True(t, state.Date.Equal(day("2026-11-09")))
+	require.EqualValues(t, "89", state.Close)
+	require.EqualValues(t, "-11", state.DrawdownPercent)
+	require.True(t, state.HighDate.Equal(day("2026-11-02")))
+	require.EqualValues(t, "100", state.HighClose)
+	require.Len(t, state.Levels, 2)
+	require.EqualValues(t, "-5", state.Levels[0].Level)
+	require.True(t, state.Levels[0].CrossedOn.Equal(day("2026-11-09")), "the rebound to -2 ended the first stay, and 2026-11-05 is absent")
+	require.EqualValues(t, "-10", state.Levels[1].Level)
+
+	_, err = store.GetPortfolioDrawdownState(ctx, "0")
+	require.ErrorIs(t, err, domain.ErrInvalidInput)
+
+	high, err = store.GetPortfolioHighState(ctx)
+	require.NoError(t, err)
+	require.False(t, high.NewHigh)
+	require.True(t, high.Previous.Date.Equal(day("2026-11-02")))
+	require.EqualValues(t, "100", high.Previous.Close)
+
+	snapshotRow(t, store, "2026-11-10", asset.ID, domain.MethodMarked, "75")
+	snapshotRow(t, store, "2026-11-10", deposit.ID, domain.MethodAccrual, "35")
+	snapshotRow(t, store, "2026-11-10", debt.ID, domain.MethodAccrual, "-50")
+
+	high, err = store.GetPortfolioHighState(ctx)
+	require.NoError(t, err)
+	require.True(t, high.NewHigh)
+	require.EqualValues(t, "10", high.IncreasePercent)
+}

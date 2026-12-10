@@ -35,6 +35,12 @@ type InstrumentDrawdownRenderer struct{}
 // InstrumentATHRenderer describes an instrument that closed at a new all-time high.
 type InstrumentATHRenderer struct{}
 
+// PortfolioDrawdownRenderer describes the assets falling to a level below their all-time high.
+type PortfolioDrawdownRenderer struct{}
+
+// PortfolioATHRenderer describes the assets reaching a new all-time high.
+type PortfolioATHRenderer struct{}
+
 // PortfolioMovementRenderer describes a move of the marked holdings caused by prices.
 type PortfolioMovementRenderer struct{}
 
@@ -51,6 +57,9 @@ type (
 	ReportStaleRenderer      struct{}
 )
 
+// TaxBandStepRenderer tells the operator a lot is close to a lower tax rate and what waiting is worth.
+type TaxBandStepRenderer struct{}
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -64,11 +73,14 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.InstrumentDrawdown: {DefaultFormat: &InstrumentDrawdownRenderer{}},
 		domain.Events.InstrumentATH:      {DefaultFormat: &InstrumentATHRenderer{}},
 		domain.Events.PortfolioMovement:  {DefaultFormat: &PortfolioMovementRenderer{}},
+		domain.Events.PortfolioDrawdown:  {DefaultFormat: &PortfolioDrawdownRenderer{}},
+		domain.Events.PortfolioATH:       {DefaultFormat: &PortfolioATHRenderer{}},
 		domain.Events.AllocationDrift:    {DefaultFormat: &AllocationDriftRenderer{}},
 		domain.Events.InstrumentPerf:     {DefaultFormat: &InstrumentPerformanceRenderer{}},
 		domain.Events.HoldingMaturity:    {DefaultFormat: &HoldingMaturityRenderer{}},
 		domain.Events.HoldingCouponDue:   {DefaultFormat: &HoldingCouponDueRenderer{}},
 		domain.Events.ReportStale:        {DefaultFormat: &ReportStaleRenderer{}},
+		domain.Events.TaxBandStep:        {DefaultFormat: &TaxBandStepRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -202,6 +214,37 @@ func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.
 	}
 
 	return text, nil
+}
+
+// RenderPlainText names the assets' value against the high, the level and when the stay at it began, and says that
+// deposits and redemptions move the series like the market.
+func (r *PortfolioDrawdownRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PortfolioDrawdownData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding portfolio drawdown data: %w", err)
+	}
+
+	return fmt.Sprintf("The assets were worth %s on %s, %s from their all-time high of %s on %s. They have been at or below %s%% since %s. "+
+		"The series includes deposits, redemptions and accrual, not only the market.",
+		Money(data.Value, data.FX), data.Date.Format(time.DateOnly), Percent(data.DrawdownPercent),
+		Money(data.HighValue, data.FX), data.HighDate.Format(time.DateOnly), data.Level, data.CrossedOn.Format(time.DateOnly)), nil
+}
+
+// RenderPlainText names the assets' new high and the one it passed.
+func (r *PortfolioATHRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PortfolioATHData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding portfolio all-time high data: %w", err)
+	}
+
+	text := fmt.Sprintf("The assets reached a new all-time high of %s on %s, %s over the previous high of %s on %s.",
+		Money(data.Value, data.FX), data.Date.Format(time.DateOnly), Percent(data.IncreasePercent),
+		Money(data.PreviousHigh, data.FX), data.PreviousHighDate.Format(time.DateOnly))
+	if data.LastAnnouncedDate != nil {
+		text += " The last high announced was on " + data.LastAnnouncedDate.Format(time.DateOnly) + "."
+	}
+
+	return text + " The series includes deposits, redemptions and accrual, not only the market.", nil
 }
 
 // RenderPlainText names the window, the movement as a percent and in BRL, the values before and after, how much of
@@ -350,4 +393,28 @@ func (r *ReportStaleRenderer) RenderPlainText(_ context.Context, event domain.Ev
 
 	return fmt.Sprintf("The latest report of %s is %d days old: %s on %s. Update it with record_value.",
 		data.Name, data.DaysOld, Money(data.ReportValue, data.FX), data.ReportDate.Format(time.DateOnly)), nil
+}
+
+// RenderPlainText names the instrument and lot, the step date and how far away it is, the rates now and then, and what
+// waiting is worth with the gain held constant; every amount with Money.
+func (r *TaxBandStepRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.TaxBandStepData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding tax band step data: %w", err)
+	}
+
+	return fmt.Sprintf("%s, lot %d opened on %s, pays less tax from %s, %s. The income tax rate goes from %s%% to %s%% and the transaction tax from %s%% to %s%% of the gain. "+
+		"With a gain of %s held constant, the estimated tax goes from %s to %s: waiting saves %s.",
+		data.Name, data.LotID, data.OpenedOn.Format(time.DateOnly), data.StepDate.Format(time.DateOnly), stepAway(data.DaysAway),
+		data.RateNow, data.RateAfter, data.IOFNow, data.IOFAfter,
+		Money(data.Gain, data.FX), Money(data.TaxNow, data.FX), Money(data.TaxAfter, data.FX), Money(data.Saving, data.FX)), nil
+}
+
+// stepAway is how far a step is, in words.
+func stepAway(days int) string {
+	if days == 1 {
+		return "tomorrow"
+	}
+
+	return fmt.Sprintf("in %d days", days)
 }

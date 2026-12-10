@@ -1,7 +1,7 @@
 ---
 id: 2026-12-02-brazil-monitor-tax-band-step
 type: spec
-summary: Monitor that notifies the operator when a lot is within a configured number of days of a lower tax rate, and what waiting would save. Specified, not built.
+summary: Monitor that notifies the operator when a lot is within a configured number of days of a lower tax rate, and what waiting would save.
 author: Thom
 created: 2026-12-02
 agents: claude
@@ -11,9 +11,8 @@ agents: claude
 
 ## Status
 
-Specified, not built. It is the one monitor here that needs the tax rules to be asked a question they do not answer yet: the
-tax of a lot on a future date. It is worth building when the operator starts redeeming lots, and is first in line after
-the monitors of the first cut.
+Built. It needed the tax rules to answer the tax of a lot on a future date: `TaxRule.Tax` already takes the date, and
+`TaxRule.NextStep` finds the step, so the monitor holds the gain constant and asks the same rule twice.
 
 ## Description
 
@@ -42,11 +41,22 @@ in BRL and the foreign currency.
 
 ```yaml
 monitors:
-  tax.band-step:
+  tax.band_step:
     days: 7                      # optional, 7 days by default
     min_saving: "20"             # optional, BRL, 0 by default
     instruments: held
 ```
+
+## Decisions
+
+- The monitor is named `tax.band_step`, not `tax.band-step`: an event type allows underscores and not hyphens, and a
+  monitor is named by its event type.
+- A lot with no gain owes no tax, so it has no saving and is skipped even when `min_saving` is zero; a saving of zero is
+  never announced.
+- The transaction tax falls every day of the first thirty, so only its end, the thirtieth day, is a step; the message
+  gives the rates now and at the step.
+- The lot's gain and the come-cotas credit come from the valuation of the day, so the saving is the rule's alone and not a
+  forecast of the price.
 
 ## Refs
 

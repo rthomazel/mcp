@@ -31,6 +31,8 @@ type monitorStore struct {
 	volatility *domain.PriceVolatility
 	drawdown   domain.DrawdownState
 	high       *domain.HighState
+	pDrawdown  domain.DrawdownState
+	pHigh      *domain.HighState
 	held       []int
 	movement   *domain.MarketMovement
 	drift      *domain.AllocationDrift
@@ -47,6 +49,14 @@ func (s *monitorStore) GetInstrumentDrawdownState(context.Context, int, decimal.
 
 func (s *monitorStore) GetInstrumentHighState(context.Context, int) (*domain.HighState, error) {
 	return s.high, nil
+}
+
+func (s *monitorStore) GetPortfolioDrawdownState(context.Context, decimal.Decimal) (domain.DrawdownState, error) {
+	return s.pDrawdown, nil
+}
+
+func (s *monitorStore) GetPortfolioHighState(context.Context) (*domain.HighState, error) {
+	return s.pHigh, nil
 }
 
 func (s *monitorStore) GetMarketMovement(context.Context, duration.Duration, decimal.Decimal) (*domain.MarketMovement, error) {
