@@ -62,3 +62,7 @@ Return the handler of run_monitor over the runner, with the deadline the servers
 - **4.** return the failure for an unknown monitor, refused settings and a real run of a monitor that is not enabled, which are the caller's; a timeout reports that nothing further was attempted.
 
 Failures are mcptool.Failure with the shared caller errors, so the callers' mistakes carry their message and anything else is logged and hidden.
+
+## viewOf(run RunResult) monitorRunView
+
+The view of a run, with the new events counted, an empty list of events when there are none and the failure as Error when the monitor failed.

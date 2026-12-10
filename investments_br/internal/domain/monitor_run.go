@@ -1,45 +1,16 @@
 package domain
 
-import "encoding/json"
+import "github.com/rthomazel/mcp/pkg/monitors"
+
+// The result of a run of a monitor on demand is shared with the other servers, see pkg/monitors.
+type (
+	RunEvent   = monitors.RunEvent
+	MonitorRun = monitors.RunResult
+)
 
 // Where the settings of a run of a monitor on demand came from.
 const (
-	// SettingsGiven are the settings the caller gave.
-	SettingsGiven = "given"
-	// SettingsConfigured are the settings of the monitor's entry in the monitors file.
-	SettingsConfigured = "configured"
-	// SettingsDefault are the monitor's own defaults, when it has no entry and the caller gave none.
-	SettingsDefault = "default"
+	SettingsGiven      = monitors.SettingsGiven
+	SettingsConfigured = monitors.SettingsConfigured
+	SettingsDefault    = monitors.SettingsDefault
 )
-
-// RunEvent is an event a monitor recorded, or in a dry run would have recorded, in a run on demand. New is false
-// when an event of the type and subject already existed, so nothing was or would be added.
-type RunEvent struct {
-	Type    string
-	Subject *string
-	Data    json.RawMessage
-	New     bool
-}
-
-// MonitorRun is what a run of a monitor on demand did: the events in the order the monitor recorded them, and the
-// message of the monitor's own failure, empty when it did not fail.
-type MonitorRun struct {
-	Monitor  string
-	DryRun   bool
-	Settings string
-	Events   []RunEvent
-	Failure  string
-}
-
-// NewEvents is the number of events that were, or in a dry run would be, added.
-func (r MonitorRun) NewEvents() int {
-	count := 0
-
-	for _, event := range r.Events {
-		if event.New {
-			count++
-		}
-	}
-
-	return count
-}

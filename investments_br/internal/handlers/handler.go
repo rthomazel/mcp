@@ -13,7 +13,7 @@ import (
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
 	"github.com/rthomazel/mcp/pkg/mcptool"
-	"github.com/rthomazel/mcp/pkg/monitors"
+	"github.com/rthomazel/mcp/pkg/monitortool"
 	"github.com/rthomazel/mcp/pkg/updatelog"
 )
 
@@ -58,12 +58,8 @@ type Rebuilder interface {
 	Rebuild(ctx context.Context, from, to decimal.Date) error
 }
 
-// MonitorRunner runs a monitor on demand; given are the settings the caller gave, nil when it gave none.
-type MonitorRunner interface {
-	// Names are the monitors the server has, sorted.
-	Names() []string
-	Run(ctx context.Context, name string, given monitors.Params, dryRun bool) (domain.MonitorRun, error)
-}
+// MonitorRunner runs a monitor on demand, see pkg/monitortool.
+type MonitorRunner = monitortool.Runner
 
 // Jobs are the jobs the tools start.
 type Jobs struct {

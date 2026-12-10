@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## Unreleased
+
+### refactor
+
+- **(monitors)** the run-on-demand machinery of `run_monitor` (the event capture, the trigger, the result types and the tool definition, handler and view) moves to the shared `pkg` module, so the US server can offer the same tool. No behaviour change.
+
 ## [0.7.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.0) feat: portfolio extremes and tax band step monitors
 
 ### feat

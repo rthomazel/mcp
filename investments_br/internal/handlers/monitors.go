@@ -2,86 +2,13 @@ package handlers
 
 import (
 	"context"
-	"encoding/json"
-	"fmt"
 
 	"github.com/mark3labs/mcp-go/mcp"
 
-	"github.com/rthomazel/mcp/investments_br/internal/domain"
-	"github.com/rthomazel/mcp/pkg/monitors"
+	"github.com/rthomazel/mcp/pkg/monitortool"
 )
-
-// runEventView is an event of a run on demand.
-type runEventView struct {
-	Type    string          `json:"type"`
-	Subject *string         `json:"subject"`
-	Data    json.RawMessage `json:"data"`
-	New     bool            `json:"new"`
-}
-
-// monitorRunView is the result of run_monitor.
-type monitorRunView struct {
-	Monitor   string         `json:"monitor"`
-	DryRun    bool           `json:"dry_run"`
-	Settings  string         `json:"settings"`
-	NewEvents int            `json:"new_events"`
-	Events    []runEventView `json:"events"`
-	Error     *string        `json:"error"`
-}
 
 // HandleRunMonitor runs a monitor now, as a dry run unless the caller switches it off.
 func (h *Handler) HandleRunMonitor(ctx context.Context, req mcp.CallToolRequest) (*mcp.CallToolResult, error) {
-	const tool = "run_monitor"
-
-	name := req.GetString("monitor", "")
-	if name == "" {
-		return h.failure(ctx, tool, fmt.Errorf("%w: missing required parameter: monitor", domain.ErrInvalidInput)), nil
-	}
-
-	var given monitors.Params
-
-	if raw, present := req.GetArguments()["params"]; present && raw != nil {
-		settings, isObject := raw.(map[string]any)
-		if !isObject {
-			return h.failure(ctx, tool, fmt.Errorf("%w: params must be an object", domain.ErrInvalidInput)), nil
-		}
-
-		given = settings
-	}
-
-	ctx, cancel := h.withTimeout(ctx, true)
-	defer cancel()
-
-	run, err := h.jobs.Monitors.Run(ctx, name, given, req.GetBool("dry_run", true))
-	if err != nil {
-		return h.failure(ctx, tool, err), nil
-	}
-
-	view := monitorRunView{
-		Monitor: run.Monitor, DryRun: run.DryRun, Settings: run.Settings, NewEvents: run.NewEvents(),
-		Events: make([]runEventView, 0, len(run.Events)),
-	}
-
-	for _, event := range run.Events {
-		view.Events = append(view.Events, runEventView{Type: event.Type, Subject: event.Subject, Data: event.Data, New: event.New})
-	}
-
-	if run.Failure != "" {
-		view.Error = &run.Failure
-	}
-
-	return jsonResult(view)
-}
-
-// runMonitorTool is the definition of run_monitor, an enum of the monitors the server has.
-func runMonitorTool(names []string) mcp.Tool {
-	return mcp.NewTool("run_monitor",
-		mcp.WithDescription("Run a monitor now instead of waiting for its daily run. By default it is a dry run: the monitor judges the current data and the result lists the events it would record, each with its type, subject, data and whether it is new, without storing anything or sending any notification. With dry_run false it records the events for real and the outbox worker delivers them like any other; a subject is announced once, so running it again records nothing new. A real run is refused for a monitor that has no enabled entry in the monitors file, which can still be dry run. The settings are the params given, which replace the monitor's entry entirely, else its entry in the monitors file, else its defaults; the result says which. Returns the monitor, dry_run, settings, new_events and events; error is null unless the monitor itself failed, in which case the events listed until then are still returned. Unknown monitors and settings the monitor refuses record nothing."),
-		mcp.WithString("monitor", mcp.Required(), mcp.Enum(names...), mcp.Description("The monitor, by the key of its entry in the monitors file.")),
-		mcp.WithObject("params", mcp.Description("Optional. The monitor's settings, as in its entry in the monitors file without disabled. Replaces the entry entirely; absent uses the entry, or the defaults when it has none.")),
-		mcp.WithBoolean("dry_run", mcp.DefaultBool(true), mcp.Description("Optional, default true. When true nothing is stored or sent; false records and delivers the events.")),
-		mcp.WithReadOnlyHintAnnotation(false),
-		mcp.WithDestructiveHintAnnotation(false),
-		mcp.WithIdempotentHintAnnotation(true),
-	)
+	return monitortool.Handler(h.jobs.Monitors, longTimeout)(ctx, req)
 }
