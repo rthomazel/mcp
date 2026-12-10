@@ -1,5 +1,9 @@
 # Types
 
+## TaxBandStepData
+
+The payload of the tax band step event: the instrument id and name, the lot id and its opening date, the date, the step date and how many days away it is, the lot's gain, the income tax rate and the transaction tax percent now and at the step, the estimated tax now and at the step, the saving, and the foreign currency rate when there is one. The gain is held constant, so the saving is the rule's alone.
+
 ## HoldingMaturityData
 
 The payload of the holding maturity event: the instrument id and name, the step, the date, the maturity date, the days remaining, the gross value, the net value when worked out and the foreign currency rate when there is one.

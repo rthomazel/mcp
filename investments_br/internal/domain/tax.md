@@ -70,6 +70,14 @@ Parse the embedded rules. Panics if they do not parse, which a test prevents.
 
 Find the rule of a category, ignoring case and surrounding spaces.
 
+## TaxRule.NextStep(daysHeld int) (int, bool)
+
+For a bands rule, the days held at which a lot held daysHeld days next pays less: the thirtieth day while the transaction tax still applies, or the first day after the limit of the current band, whichever is sooner. False for another kind of rule, and for a lot in the last band with no transaction tax left.
+
+## TaxRule.Rates(days int) (income, iof Decimal)
+
+The band rate and the transaction tax percent a lot held days pays, each "0" when none applies, as the monitors name them.
+
 ## TaxRule.rate(days int) Decimal
 
 The rate of the first band whose limit is not under the days held, the last band when none.

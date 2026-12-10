@@ -220,6 +220,53 @@ func (r TaxRule) Tax(facts LotFacts, date decimal.Date) (LotTax, error) {
 	return result, nil
 }
 
+// NextStep is the days held at which a lot held daysHeld days next pays less under a bands rule: the thirtieth day when
+// the transaction tax still applies, or the first day of the next band, whichever comes first. It is false for another
+// kind of rule and for a lot in the last band with no transaction tax left.
+func (r TaxRule) NextStep(daysHeld int) (int, bool) {
+	if r.Kind != TaxKindBands {
+		return 0, false
+	}
+
+	step, found := 0, false
+
+	if r.IOF && iofRate(daysHeld) != "" {
+		step, found = len(iofPercent)+1, true
+	}
+
+	for _, band := range r.Bands {
+		if band.MaxDays == nil || daysHeld > *band.MaxDays {
+			continue
+		}
+
+		if next := *band.MaxDays + 1; !found || next < step {
+			step, found = next, true
+		}
+
+		break
+	}
+
+	return step, found
+}
+
+// Rates are the income tax rate and the transaction tax percent of the gain a lot held days pays, both zero when none
+// applies. The transaction tax is the share taken off the gain before the income tax rate is applied.
+func (r TaxRule) Rates(days int) (income, iof decimal.Decimal) {
+	income, iof = "0", "0"
+
+	if r.Kind != TaxKindBands {
+		return income, iof
+	}
+
+	if r.IOF {
+		if pct := iofRate(days); pct != "" {
+			iof = pct
+		}
+	}
+
+	return r.rate(days), iof
+}
+
 // iofRate is the transaction tax percent for the days held, empty from the thirtieth day. The day
 // of the purchase counts as the first.
 func iofRate(days int) decimal.Decimal {

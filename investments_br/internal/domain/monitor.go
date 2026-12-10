@@ -247,6 +247,26 @@ type PortfolioATHData struct {
 	FX                *FXRate         `json:"fx,omitempty"`
 }
 
+// TaxBandStepData is the payload of Events.TaxBandStep. Both taxes are the estimate on the lot's gain held constant.
+type TaxBandStepData struct {
+	InstrumentID int             `json:"instrument_id"`
+	Name         string          `json:"name"`
+	LotID        int64           `json:"lot_id"`
+	OpenedOn     decimal.Date    `json:"opened_on"`
+	Date         decimal.Date    `json:"date"`
+	StepDate     decimal.Date    `json:"step_date"`
+	DaysAway     int             `json:"days_away"`
+	Gain         decimal.Decimal `json:"gain"`
+	RateNow      decimal.Decimal `json:"rate_now"`
+	RateAfter    decimal.Decimal `json:"rate_after"`
+	IOFNow       decimal.Decimal `json:"iof_now"`
+	IOFAfter     decimal.Decimal `json:"iof_after"`
+	TaxNow       decimal.Decimal `json:"tax_now"`
+	TaxAfter     decimal.Decimal `json:"tax_after"`
+	Saving       decimal.Decimal `json:"saving"`
+	FX           *FXRate         `json:"fx,omitempty"`
+}
+
 // PortfolioMovementData is the payload of Events.PortfolioMovement.
 type PortfolioMovementData struct {
 	Date          decimal.Date    `json:"date"`

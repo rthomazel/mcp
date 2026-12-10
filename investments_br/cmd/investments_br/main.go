@@ -108,6 +108,7 @@ func run() error {
 		monitor.NewHoldingMaturity(store, store, events, fxSource, today),
 		monitor.NewHoldingCouponDue(store, store, store, events, fxSource, today),
 		monitor.NewReportStale(store, store, store, events, fxSource, today),
+		monitor.NewTaxBandStep(store, store, taxRules, events, fxSource, today),
 	}
 	monitorsConfig := monitor.NewConfigLoader(cfg.MonitorsConfigFile, monitorList)
 

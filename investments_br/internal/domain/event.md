@@ -2,7 +2,7 @@
 
 ## EventTypes and Events
 
-NotificationFailed "notification.failed", SnapshotIncomplete "notification.snapshot.incomplete" and DataRunFailed "notification.data.run_failed", the names of the event types, dot-separated lowercase words, in one place. Later monitors add theirs, among them HoldingMaturity "notification.holding.maturity", HoldingCouponDue "notification.holding.coupon_due" and ReportStale "notification.report.stale".
+NotificationFailed "notification.failed", SnapshotIncomplete "notification.snapshot.incomplete" and DataRunFailed "notification.data.run_failed", the names of the event types, dot-separated lowercase words, in one place. Later monitors add theirs, among them HoldingMaturity "notification.holding.maturity", HoldingCouponDue "notification.holding.coupon_due", ReportStale "notification.report.stale", PortfolioDrawdown "notification.portfolio.drawdown", PortfolioATH "notification.portfolio.ath" and TaxBandStep "notification.tax.band_step". Event types allow underscores and not hyphens, so the monitor of the tax band step is `tax.band_step`.
 
 ## NotificationPrefix = "notification."
 

@@ -185,6 +185,27 @@ func TestPortfolioExtremeRenderers(t *testing.T) {
 	}
 }
 
+func TestTaxBandStepRenderer(t *testing.T) {
+	event := func(daysAway string) domain.Event {
+		return domain.Event{Data: []byte(`{"instrument_id":4,"name":"CDB A","lot_id":7,"opened_on":"2026-06-10T00:00:00Z",` +
+			`"date":"2026-12-03T00:00:00Z","step_date":"2026-12-08T00:00:00Z","days_away":` + daysAway + `,"gain":"1000",` +
+			`"rate_now":"22.5","rate_after":"20","iof_now":"0","iof_after":"0","tax_now":"225","tax_after":"200","saving":"25"}`)}
+	}
+
+	text, err := (&TaxBandStepRenderer{}).RenderPlainText(context.Background(), event("5"))
+	require.NoError(t, err)
+	require.Equal(t, "CDB A, lot 7 opened on 2026-06-10, pays less tax from 2026-12-08, in 5 days. The income tax rate goes from 22.5% to 20% "+
+		"and the transaction tax from 0% to 0% of the gain. With a gain of R$ 1.000,00 held constant, the estimated tax goes from "+
+		"R$ 225,00 to R$ 200,00: waiting saves R$ 25,00.", text)
+
+	text, err = (&TaxBandStepRenderer{}).RenderPlainText(context.Background(), event("1"))
+	require.NoError(t, err)
+	require.Contains(t, text, "from 2026-12-08, tomorrow.")
+
+	_, err = (&TaxBandStepRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
+	require.Error(t, err)
+}
+
 func TestPortfolioMovementRenderer(t *testing.T) {
 	event := domain.Event{Data: []byte(`{"date":"2026-12-01T00:00:00Z","direction":"up","window":"1d","start_date":"2026-11-30T00:00:00Z",` +
 		`"start_value":"2000","end_value":"2600","market":"50","market_percent":"2.5","trades":"550",` +

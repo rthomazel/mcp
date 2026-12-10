@@ -143,3 +143,11 @@ Say the latest report of the instrument is some days old with its value and date
 #### Errors
 
 - Return the wrapped error for data that does not decode.
+
+## TaxBandStepRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Name the instrument and the lot with its opening date, the step date and how far away it is (tomorrow, or in some days), the income tax rate and the transaction tax percent now and then, and the estimated tax now and then with the saving, saying the gain is held constant; every amount with Money.
+
+#### Errors
+
+- Return the wrapped error for data that does not decode.

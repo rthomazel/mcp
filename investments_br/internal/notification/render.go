@@ -57,6 +57,9 @@ type (
 	ReportStaleRenderer      struct{}
 )
 
+// TaxBandStepRenderer tells the operator a lot is close to a lower tax rate and what waiting is worth.
+type TaxBandStepRenderer struct{}
+
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
@@ -77,6 +80,7 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.HoldingMaturity:    {DefaultFormat: &HoldingMaturityRenderer{}},
 		domain.Events.HoldingCouponDue:   {DefaultFormat: &HoldingCouponDueRenderer{}},
 		domain.Events.ReportStale:        {DefaultFormat: &ReportStaleRenderer{}},
+		domain.Events.TaxBandStep:        {DefaultFormat: &TaxBandStepRenderer{}},
 		domain.Events.NotificationFailed: {DefaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -389,4 +393,28 @@ func (r *ReportStaleRenderer) RenderPlainText(_ context.Context, event domain.Ev
 
 	return fmt.Sprintf("The latest report of %s is %d days old: %s on %s. Update it with record_value.",
 		data.Name, data.DaysOld, Money(data.ReportValue, data.FX), data.ReportDate.Format(time.DateOnly)), nil
+}
+
+// RenderPlainText names the instrument and lot, the step date and how far away it is, the rates now and then, and what
+// waiting is worth with the gain held constant; every amount with Money.
+func (r *TaxBandStepRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.TaxBandStepData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding tax band step data: %w", err)
+	}
+
+	return fmt.Sprintf("%s, lot %d opened on %s, pays less tax from %s, %s. The income tax rate goes from %s%% to %s%% and the transaction tax from %s%% to %s%% of the gain. "+
+		"With a gain of %s held constant, the estimated tax goes from %s to %s: waiting saves %s.",
+		data.Name, data.LotID, data.OpenedOn.Format(time.DateOnly), data.StepDate.Format(time.DateOnly), stepAway(data.DaysAway),
+		data.RateNow, data.RateAfter, data.IOFNow, data.IOFAfter,
+		Money(data.Gain, data.FX), Money(data.TaxNow, data.FX), Money(data.TaxAfter, data.FX), Money(data.Saving, data.FX)), nil
+}
+
+// stepAway is how far a step is, in words.
+func stepAway(days int) string {
+	if days == 1 {
+		return "tomorrow"
+	}
+
+	return fmt.Sprintf("in %d days", days)
 }
