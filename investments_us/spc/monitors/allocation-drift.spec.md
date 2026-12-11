@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator once each time a configured group of instruments leaves its allocation band, and again after it returns inside the band and leaves it.
 author: Thom
 created: 2026-11-23
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -73,9 +74,10 @@ the other side. Weekends and holidays judge the same date again and record nothi
 - Removing an announced event makes the monitor announce that stay again while it lasts.
 
 The allocation changes with trades as well as with prices: buying or selling moves it
-without any market move. The message says so. The message names the group, the side, the
-group allocation against the bound that was crossed, the start of the stay, and each member
-instrument with its allocation. The wording is the renderer's.
+without any market move. The message says so, briefly. The message names the group, its allocation, the side and the
+bound that was crossed, the start of the stay, and each member instrument with its allocation,
+as in `us-core allocation 17.5%, above its max of 15.0% since 26-11-17. Members: VOO 10.0%,
+VTI 7.4%. Trades also move it.` The wording is the renderer's.
 
 ### Configuration
 

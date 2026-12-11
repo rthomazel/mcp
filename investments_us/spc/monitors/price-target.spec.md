@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator once, and again after a year, when an instrument's daily price range reaches a configured target price.
 author: Thom
 created: 2026-11-23
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -41,8 +42,8 @@ holidays judge the same date again and record nothing new. When a target is adde
 price is already within the range, it is announced at the next run. Removing the event makes the
 target announce again if the price is still within the range.
 
-The message names the instrument, the target price, the date, and the day's low,
-high and close, and ends with the target's note when it has one. The wording is the renderer's.
+The message names the instrument, the target price and the day's close, and ends with the
+target's note on its own line when it has one, as in `QQQ hit target $232.00, close: $234.50.` The wording is the renderer's.
 
 ### Configuration
 

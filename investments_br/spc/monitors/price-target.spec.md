@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator once, and again after a year, when an instrument's daily price range reaches a configured target price.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -36,7 +37,7 @@ Each target is announced once however long the price stays within the range, and
 deleted the handled event, with no state of the monitor's own. A target added while the price is already within range is
 announced at the next run; removing its event announces it again.
 
-The message names the instrument, the target, the date, the day's low, high and close, in BRL and the foreign currency,
+The message names the instrument, the target and the day's close, in BRL, as in `BOVA11 hit target R$ 125,50, close: R$ 125,00.`,
 and the target's note when it has one.
 
 ### Configuration

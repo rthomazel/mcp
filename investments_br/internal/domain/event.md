@@ -22,7 +22,7 @@ CurrencyUSD "USD", CurrencyEUR "EUR" and CurrencyNone "NONE": the foreign curren
 2. Rate Decimal, BRL per one unit of the currency
 3. Date Date, the day of the rate
 
-The rate kept in an event so its message can show the foreign currency. Display only: nothing is calculated with it.
+The rate of the event's day, kept with the event. Display only: nothing is calculated with it, and the messages no longer show it.
 
 ## FXProvider
 

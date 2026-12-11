@@ -4,6 +4,7 @@ type: spec
 summary: Two monitors on the gross value of the assets, drawdown in configured steps below the all-time high and new all-time highs spaced by a configured number of days. Built, with the limit below.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 

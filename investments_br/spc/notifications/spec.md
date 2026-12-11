@@ -1,9 +1,10 @@
 ---
 id: 2026-12-02-brazil-notifications
 type: spec
-summary: The event outbox, the notification worker, Telegram delivery, the monitors mechanism and its configuration for the Brazil server, with amounts shown in BRL and in a foreign currency fetched from Tiingo.
+summary: The event outbox, the notification worker, Telegram delivery, the monitors mechanism and its configuration for the Brazil server, with amounts in BRL and a foreign currency fetched from Tiingo for the tools and kept in each event.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -34,10 +35,10 @@ of instrument ids without repeats. `held` means the instruments with a holding o
 monitor can judge (a monitor of prices means marked instruments, since only they have prices). An id that is not
 registered, or that the monitor cannot judge, is logged as a warning on each run. Ids are the ones the tools take.
 
-**Foreign currency.** The currency the amounts in messages are also shown in, beside BRL: `USD` (the default), `EUR`,
-or none. It is for display only, never for a calculation, a threshold or a stored figure, which stay in BRL. BRL amounts are
-written the Brazilian way (`R$ 12.345,67`) and the foreign currency its own (`US$ 2,215.42`, `€ 2,038.11`), followed by
-the rate and its date: `R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)`.
+**Foreign currency.** The currency the tools also show amounts in, beside BRL: `USD` (the default), `EUR`, or none. It is
+for display only, never for a calculation, a threshold or a stored figure, which stay in BRL. Messages do not show it: the
+conversion was noise in a notification, so every amount in a message is BRL alone, written the Brazilian way
+(`R$ 12.345,67`). Each event still keeps the rate of its day.
 
 **Rate.** BRL per one unit of the foreign currency, the close of the latest day on or before the day the event is
 recorded for. Tiingo serves USD/BRL daily; it does not serve EUR/BRL, so the EUR rate is the USD/BRL close times the
@@ -59,9 +60,9 @@ Types without a notification entry are delivered with a warning to the log, as i
 ### Messages
 
 Every message is plain text built by a renderer from the event alone, so it needs no store. Amounts of the event are
-BRL; a renderer shows the foreign currency beside each when the event has a rate, and BRL alone when it has none,
-which is the case when the setting is none, Tiingo had no rate, or the key is not set. Percents print to one decimal
-and amounts to cents, and events keep the exact figures. A missing rate never stops an event being recorded or delivered.
+BRL, and a renderer shows them as BRL alone. Messages are short and write every date as `yy-mm-dd`. Percents print to
+one decimal and amounts to cents, and events keep the exact figures. A missing rate never stops an event being recorded
+or delivered.
 
 ### Monitors
 
@@ -93,7 +94,7 @@ From the environment of the service, plain names as the other settings of this s
 | `MONITORS_RUN_TIME` | 09:00 | time of day every monitor runs, in the market timezone |
 | `MONITOR_TIMEOUT` | 2m | deadline of one monitor run |
 | `FOREIGN_CURRENCY` | USD | USD, EUR or NONE |
-| `TIINGO_API_KEY` | none | key for the rate; without it the foreign currency is not shown |
+| `TIINGO_API_KEY` | none | key for the rate; without it the tools show no foreign currency and events keep no rate |
 | `EVENT_MAX_FAILURES` | 10 | failed attempts after which an event is given up on |
 | `EVENT_BACKOFF_BASE` | 30s | delay after the first failure, doubled for each further one |
 | `EVENT_MAX_AGE` | 168h | age after which an unhandled event is expired |

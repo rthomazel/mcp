@@ -12,7 +12,7 @@ DefaultFormat = "plain", the only format of a notification.
 
 No fields.
 
-Turn an event into plain text from the event alone, which is what notify.Renderer requires. Each monitor's renderer is tested with unrounded input, and shows what it prints rounded; events keep the exact figures.
+Turn an event into plain text from the event alone, which is what notify.Renderer requires. Each monitor's renderer is tested with unrounded input, and shows what it prints rounded; events keep the exact figures. Every date in a message is written with notify.ShortDate, yy-mm-dd, every amount is BRL alone, and the messages are kept short.
 
 # Functions
 

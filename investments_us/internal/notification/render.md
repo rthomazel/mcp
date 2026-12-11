@@ -2,7 +2,7 @@
 
 ## Renderer
 
-Alias of Renderer in pkg/notify; see its model. A renderer may read current system state, and writes no markup, so no handler is written for one service's formatting. Renderers are registered per event type and format; defaultFormat, plain, is the only format today.
+Alias of Renderer in pkg/notify; see its model. A renderer may read current system state, and writes no markup, so no handler is written for one service's formatting. Renderers are registered per event type and format; defaultFormat, plain, is the only format today. Every date in a message is written with notify.ShortDate, yy-mm-dd, and the messages are kept short.
 
 # Types
 

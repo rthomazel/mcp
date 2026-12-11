@@ -4,6 +4,7 @@ type: spec
 summary: Two monitors on the securities value, drawdown in configured steps below the all-time high, and new all-time highs spaced by a configured number of days.
 author: Thom
 created: 2026-11-23
+updated: 2026-12-11
 agents: claude
 ---
 
