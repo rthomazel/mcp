@@ -8,7 +8,8 @@
 
 ### feat
 
-- **(notifications)** the instrument drawdown, instrument all-time high, portfolio drawdown and portfolio all-time high messages are shorter: dates are `yy-mm-dd` and the wording is terse, as in `SOXX drawdown 37.9% from $218.19, 26-06-22. Last $135.55.`
+- **(notifications)** every date in a message is written `yy-mm-dd`. The price volatility, price target and allocation drift messages are shorter: `QQQ -4.3% over 5d, 2.4σ. Usual move +1.8%, 3mo.`, `QQQ hit target $232.00, close: $234.50.` and `us-core allocation 17.5%, above its max of 15.0% since 26-11-17. Members: VOO 10.0%, VTI 7.4%. Trades also move it.`
+- **(notifications)** the instrument drawdown, instrument all-time high, portfolio drawdown and portfolio all-time high messages are shorter: dates are `yy-mm-dd` and the wording is terse, as in `SOXX drawdown 37.9% from $218.19, 26-06-22. Close: $135.55.`
 
 ## [0.8.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.0) feat: run a monitor on demand
 

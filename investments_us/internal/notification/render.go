@@ -74,7 +74,7 @@ func (r *SnapshotIncompleteRenderer) RenderPlainText(ctx context.Context, event 
 		return "", fmt.Errorf("listing incomplete snapshot runs: %w", err)
 	}
 
-	date := data.Date.Format(time.DateOnly)
+	date := notify.ShortDate(data.Date)
 
 	for _, update := range updates {
 		if update.DateFrom != nil && update.DateTo != nil && update.DateFrom.Equal(data.Date) && update.DateTo.Equal(data.Date) {
@@ -102,7 +102,7 @@ func (r *PortfolioDrawdownRenderer) RenderPlainText(_ context.Context, event dom
 		return "", err
 	}
 
-	return fmt.Sprintf("Portfolio drawdown %s%% from $%s, %s. Last $%s.\n"+
+	return fmt.Sprintf("Portfolio drawdown %s%% from $%s, %s. Value: $%s.\n"+
 		"This value change is affected by sales and withdrawals.",
 		strings.TrimPrefix(drawdown, "-"), amounts[1], notify.ShortDate(data.HighDate), amounts[0]), nil
 }
@@ -166,7 +166,7 @@ func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event dom
 	text := fmt.Sprintf("Market prices moved the portfolio %s: it %s %s%% (%s) over %s, from %s to %s.\n"+
 		"Securities value went from $%s to $%s: market %s, trades %s.",
 		data.Direction, verb, strings.TrimPrefix(percent, "-"), market, data.Window,
-		data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly), values[0], values[1], market, trades)
+		notify.ShortDate(data.StartDate), notify.ShortDate(data.Date), values[0], values[1], market, trades)
 
 	for _, line := range []struct {
 		label        string
@@ -194,9 +194,9 @@ func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domai
 		return "", fmt.Errorf("decoding allocation drift data: %w", err)
 	}
 
-	bound, name := data.MaxPercent, "maximum"
+	bound, name := data.MaxPercent, "max"
 	if data.Side == domain.SideBelow {
-		bound, name = data.MinPercent, "minimum"
+		bound, name = data.MinPercent, "min"
 	}
 
 	if bound == nil {
@@ -219,14 +219,17 @@ func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domai
 		members[i] = member.Symbol + " " + share + "%"
 	}
 
-	return fmt.Sprintf("Allocation of %s is %s its %s: %s%% of the securities value against %s%%, since %s (as of %s).\n"+
-		"Instruments: %s.\n"+
-		"This allocation changes with trades as well as with prices.",
-		data.Group, data.Side, name, allocation, limit, data.StayStart.Format(time.DateOnly), data.Date.Format(time.DateOnly),
-		strings.Join(members, ", ")), nil
+	text := fmt.Sprintf("%s allocation %s%%, %s its %s of %s%% since %s.",
+		data.Group, allocation, data.Side, name, limit, notify.ShortDate(data.StayStart))
+
+	if len(members) > 0 {
+		text += " Members: " + strings.Join(members, ", ") + "."
+	}
+
+	return text + " Trades also move it.", nil
 }
 
-// RenderPlainText names the instrument, the move over the window, the variation against the threshold and the baseline.
+// RenderPlainText names the instrument, the move over the window, its size in standard deviations and the usual move.
 func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.PriceVolatilityData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
@@ -243,44 +246,28 @@ func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domai
 		return "", fmt.Errorf("rounding variation: %w", err)
 	}
 
-	threshold, err := roundedPercent(data.Threshold)
-	if err != nil {
-		return "", fmt.Errorf("rounding threshold: %w", err)
-	}
-
 	volatility, err := roundedPercent(data.VolatilityPercent)
 	if err != nil {
 		return "", fmt.Errorf("rounding volatility: %w", err)
 	}
 
-	verb := "rose"
-	if data.Direction == "down" {
-		verb = "fell"
-	}
-
-	return fmt.Sprintf("%s %s %s%% over %s, from %s to %s: %s standard deviations against a threshold of %s.\n"+
-		"Its usual move over %s is %s%%, the standard deviation of %d moves in the last %s.\n"+
-		"Moves use adjusted closes.",
-		data.Instrument, verb, strings.TrimPrefix(move, "-"), data.Window, data.StartDate.Format(time.DateOnly),
-		data.Date.Format(time.DateOnly), strings.TrimPrefix(variation, "-"), threshold,
-		data.Window, volatility, data.Moves, data.Lookback), nil
+	return fmt.Sprintf("%s %s%% over %s, %sσ. Usual move %s%%, %s.",
+		data.Instrument, signed(move), data.Window, strings.TrimPrefix(variation, "-"), signed(volatility), data.Lookback), nil
 }
 
-// RenderPlainText names the instrument, the target, the date and the day's low, high and close, then the note if any.
+// RenderPlainText names the instrument, the target and the day's close, then the note if any.
 func (r *PriceTargetRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.PriceTargetData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
 		return "", fmt.Errorf("decoding price target data: %w", err)
 	}
 
-	amounts, err := dollars(data.Price, data.Low, data.High, data.Close)
+	amounts, err := dollars(data.Price, data.Close)
 	if err != nil {
 		return "", err
 	}
 
-	text := fmt.Sprintf("%s reached its target price of $%s on %s.\n"+
-		"Low $%s, high $%s, close $%s. Prices are not adjusted.",
-		data.Instrument, amounts[0], data.Date.Format(time.DateOnly), amounts[1], amounts[2], amounts[3])
+	text := fmt.Sprintf("%s hit target $%s, close: $%s.", data.Instrument, amounts[0], amounts[1])
 
 	if data.Note != "" {
 		text += "\nNote: " + data.Note
@@ -306,7 +293,7 @@ func (r *InstrumentDrawdownRenderer) RenderPlainText(_ context.Context, event do
 		return "", err
 	}
 
-	return fmt.Sprintf("%s drawdown %s%% from $%s, %s. Last $%s.",
+	return fmt.Sprintf("%s drawdown %s%% from $%s, %s. Close: $%s.",
 		data.Instrument, strings.TrimPrefix(drawdown, "-"), amounts[1], notify.ShortDate(data.HighDate), amounts[0]), nil
 }
 
@@ -358,6 +345,15 @@ func percentsAgainst(allocation, bound domain.Decimal) (allocationText, boundTex
 	}
 
 	return allocationText, boundText, nil
+}
+
+// signed puts a plus before a rounded percent that has no sign.
+func signed(percent string) string {
+	if strings.HasPrefix(percent, "-") {
+		return percent
+	}
+
+	return "+" + percent
 }
 
 // roundedPercent rounds a percent to one decimal place, halves away from zero.

@@ -70,7 +70,7 @@ func TestSnapshotIncompleteRenderer(t *testing.T) {
 	}}
 
 	text := render(t, domain.Events.SnapshotIncomplete, store, `{"date":"2026-12-01T00:00:00Z"}`)
-	require.Equal(t, "There are no snapshots for 2026-12-01. The latest snapshot run that covered it failed, from 2026-11-24 to 2026-12-01, and saved 3 rows: valuing 2026-12-01: boom.", text)
+	require.Equal(t, "There are no snapshots for 26-12-01. The latest snapshot run that covered it failed, from 26-11-24 to 26-12-01, and saved 3 rows: valuing 2026-12-01: boom.", text)
 
 	text = render(t, domain.Events.SnapshotIncomplete, store, `{"date":"2026-12-02T00:00:00Z"}`)
 	require.Contains(t, text, "no snapshot run is recorded")
@@ -82,7 +82,7 @@ func TestSnapshotIncompleteRenderer(t *testing.T) {
 func TestDataRunFailedRenderer(t *testing.T) {
 	text := render(t, domain.Events.DataRunFailed, nil,
 		`{"data_type":"prices","status":"incomplete","started_at":"2026-12-02T22:00:00Z","records_updated":4,"date_from":"2026-11-30T00:00:00Z","date_to":"2026-12-02T00:00:00Z","provider":"brapi","error_message":"IMAB11: brapi answered 429"}`)
-	require.Equal(t, "The latest prices run incomplete (provider brapi). It started at 2026-12-02T22:00:00Z and stored 4 records, covering 2026-11-30 to 2026-12-02. IMAB11: brapi answered 429", text)
+	require.Equal(t, "The latest prices run incomplete (provider brapi). It started at 2026-12-02T22:00:00Z and stored 4 records, covering 26-11-30 to 26-12-02. IMAB11: brapi answered 429", text)
 
 	text = render(t, domain.Events.DataRunFailed, nil, `{"data_type":"snapshots","status":"failed","started_at":"2026-12-02T23:00:00Z","records_updated":0}`)
 	require.Equal(t, "The latest snapshots run failed. It started at 2026-12-02T23:00:00Z and stored 0 records.", text)
@@ -99,7 +99,7 @@ func TestPriceTargetRenderer(t *testing.T) {
 
 	text, err := (&PriceTargetRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	require.Equal(t, "BOVA11 reached its target of R$ 125,50 on 2026-12-01: low R$ 124,00, high R$ 126,00, close R$ 125,00. Note: sell a third", text)
+	require.Equal(t, "BOVA11 hit target R$ 125,50, close: R$ 125,00.\nNote: sell a third", text)
 
 	_, err = (&PriceTargetRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
@@ -112,8 +112,7 @@ func TestPriceVolatilityRenderer(t *testing.T) {
 
 	text, err := (&PriceVolatilityRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	require.Equal(t, "BOVA11 moved +2.4% over 1d, from 2026-11-30 to 2026-12-01: 2.4 standard deviations against a threshold of 2, "+
-		"with a usual move of +1.0% over the last 3mo (60 moves). Close: R$ 125,00.", text)
+	require.Equal(t, "BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.", text)
 
 	_, err = (&PriceVolatilityRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
@@ -176,13 +175,12 @@ func TestTaxBandStepRenderer(t *testing.T) {
 
 	text, err := (&TaxBandStepRenderer{}).RenderPlainText(context.Background(), event("5"))
 	require.NoError(t, err)
-	require.Equal(t, "CDB A, lot 7 opened on 2026-06-10, pays less tax from 2026-12-08, in 5 days. The income tax rate goes from 22.5% to 20% "+
-		"and the transaction tax from 0% to 0% of the gain. With a gain of R$ 1.000,00 held constant, the estimated tax goes from "+
-		"R$ 225,00 to R$ 200,00: waiting saves R$ 25,00.", text)
+	require.Equal(t, "CDB A, lot 7 (opened 26-06-10), pays less tax from 26-12-08, in 5 days.\n"+
+		"Income tax 22.5% → 20%, IOF 0% → 0%. On a gain of R$ 1.000,00, tax goes from R$ 225,00 to R$ 200,00: waiting saves R$ 25,00.", text)
 
 	text, err = (&TaxBandStepRenderer{}).RenderPlainText(context.Background(), event("1"))
 	require.NoError(t, err)
-	require.Contains(t, text, "from 2026-12-08, tomorrow.")
+	require.Contains(t, text, "from 26-12-08, tomorrow.")
 
 	_, err = (&TaxBandStepRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
@@ -195,7 +193,7 @@ func TestPortfolioMovementRenderer(t *testing.T) {
 
 	text, err := (&PortfolioMovementRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	require.Equal(t, "The marked holdings moved +2.5% (R$ 50,00) with the market over 1d, from 2026-11-30 to 2026-12-01. "+
+	require.Equal(t, "The marked holdings moved +2.5% (R$ 50,00) with the market over 1d, from 26-11-30 to 26-12-01. "+
 		"Their value went from R$ 2.000,00 to R$ 2.600,00: R$ 50,00 from prices and R$ 550,00 from trades. "+
 		"Largest gains: BOVA11 R$ 100,00. Largest losses: Fund A R$ -50,00.", text)
 
@@ -209,9 +207,8 @@ func TestAllocationDriftRenderer(t *testing.T) {
 
 	text, err := (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	require.Equal(t, "The group equity is above its band on 2026-12-01: 17.5% of the assets against a maximum of 15%, "+
-		"outside it since 2026-11-17. Allocation also moves with trades and accrual, not only prices. "+
-		"Members: BOVA11 10% (R$ 1.000,00).", text)
+	require.Equal(t, "equity allocation 17.5%, above its max of 15% since 26-11-17. "+
+		"Members: BOVA11 10% (R$ 1.000,00). Trades and accrual also move it.", text)
 
 	_, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
@@ -225,7 +222,7 @@ func TestInstrumentPerformanceRenderer(t *testing.T) {
 
 	text, err := (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("up"))
 	require.NoError(t, err)
-	require.Equal(t, "BOVA11 outperformed CDI over 30d, from 2026-11-02 to 2026-12-01: +5.0% against +1.0%, a spread of 4 points "+
+	require.Equal(t, "BOVA11 outperformed CDI over 30d, from 26-11-02 to 26-12-01: +5.0% against +1.0%, a spread of 4 points "+
 		"against a threshold of 2. Price return, without payouts. Price: R$ 125,00.", text)
 
 	text, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("down"))
@@ -243,7 +240,7 @@ func TestHoldingRenderers(t *testing.T) {
 	maturity := domain.Event{Data: []byte(`{"name":"CDB A","maturity_date":"2026-12-20T00:00:00Z","days_remaining":17,"gross_value":"1000","net_value":"950"` + fx + `}`)}
 	text, err := (&HoldingMaturityRenderer{}).RenderPlainText(ctx, maturity)
 	require.NoError(t, err)
-	require.Contains(t, text, "CDB A matures on 2026-12-20, in 17 days")
+	require.Contains(t, text, "CDB A matures on 26-12-20, in 17 days")
 	require.Contains(t, text, "estimated net value")
 
 	overdue := domain.Event{Data: []byte(`{"name":"CDB A","maturity_date":"2026-12-01T00:00:00Z","days_remaining":-2,"gross_value":"1000"}`)}

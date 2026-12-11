@@ -97,7 +97,7 @@ func (r *SnapshotIncompleteRenderer) RenderPlainText(ctx context.Context, event 
 		return "", fmt.Errorf("listing snapshot runs: %w", err)
 	}
 
-	date := data.Date.Format(time.DateOnly)
+	date := notify.ShortDate(data.Date)
 
 	for _, update := range updates {
 		if update.DateFrom == nil || update.DateTo == nil || data.Date.Before(*update.DateFrom) || data.Date.After(*update.DateTo) {
@@ -105,7 +105,7 @@ func (r *SnapshotIncompleteRenderer) RenderPlainText(ctx context.Context, event 
 		}
 
 		text := fmt.Sprintf("There are no snapshots for %s. The latest snapshot run that covered it %s, from %s to %s, and saved %d rows",
-			date, update.Status, update.DateFrom.Format(time.DateOnly), update.DateTo.Format(time.DateOnly), update.RecordsUpdated)
+			date, update.Status, notify.ShortDate(*update.DateFrom), notify.ShortDate(*update.DateTo), update.RecordsUpdated)
 		if update.ErrorMessage != "" {
 			text += ": " + update.ErrorMessage
 		}
@@ -134,7 +134,7 @@ func (r *DataRunFailedRenderer) RenderPlainText(_ context.Context, event domain.
 	fmt.Fprintf(&text, ". It started at %s and stored %d records", data.StartedAt, data.RecordsUpdated)
 
 	if data.DateFrom != nil && data.DateTo != nil {
-		fmt.Fprintf(&text, ", covering %s to %s", data.DateFrom.Format(time.DateOnly), data.DateTo.Format(time.DateOnly))
+		fmt.Fprintf(&text, ", covering %s to %s", notify.ShortDate(*data.DateFrom), notify.ShortDate(*data.DateTo))
 	}
 
 	text.WriteString(".")
@@ -164,11 +164,9 @@ func (r *PriceTargetRenderer) RenderPlainText(_ context.Context, event domain.Ev
 		return "", fmt.Errorf("decoding price target data: %w", err)
 	}
 
-	text := fmt.Sprintf("%s reached its target of %s on %s: low %s, high %s, close %s.",
-		data.Name, BRL(data.Price), data.Date.Format(time.DateOnly),
-		BRL(data.Low), BRL(data.High), BRL(data.Close))
+	text := fmt.Sprintf("%s hit target %s, close: %s.", data.Name, BRL(data.Price), BRL(data.Close))
 	if data.Note != "" {
-		text += " Note: " + data.Note
+		text += "\nNote: " + data.Note
 	}
 
 	return text, nil
@@ -181,10 +179,8 @@ func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domai
 		return "", fmt.Errorf("decoding price volatility data: %w", err)
 	}
 
-	return fmt.Sprintf("%s moved %s over %s, from %s to %s: %s standard deviations against a threshold of %s, "+
-		"with a usual move of %s over the last %s (%d moves). Close: %s.",
-		data.Name, Percent(data.MovePercent), data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
-		data.Variation, data.Threshold, Percent(data.VolatilityPercent), data.Lookback, data.Moves, BRL(data.Close)), nil
+	return fmt.Sprintf("%s %s over %s, %sσ. Usual move %s, %s. Close: %s.",
+		data.Name, Percent(data.MovePercent), data.Window, data.Variation, Percent(data.VolatilityPercent), data.Lookback, BRL(data.Close)), nil
 }
 
 // RenderPlainText names the instrument, its close, the drawdown from the high, the level and when the stay at it began.
@@ -248,8 +244,8 @@ func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event dom
 	var text strings.Builder
 
 	fmt.Fprintf(&text, "The marked holdings moved %s (%s) with the market over %s, from %s to %s. Their value went from %s to %s: %s from prices and %s from trades.",
-		Percent(data.MarketPercent), BRL(data.Market), data.Window, data.StartDate.Format(time.DateOnly),
-		data.Date.Format(time.DateOnly), BRL(data.StartValue), BRL(data.EndValue),
+		Percent(data.MarketPercent), BRL(data.Market), data.Window, notify.ShortDate(data.StartDate),
+		notify.ShortDate(data.Date), BRL(data.StartValue), BRL(data.EndValue),
 		BRL(data.Market), BRL(data.Trades))
 
 	for _, group := range []struct {
@@ -279,22 +275,20 @@ func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domai
 		return "", fmt.Errorf("decoding allocation drift data: %w", err)
 	}
 
-	bound, word := data.MinPercent, "minimum"
+	bound, word := data.MinPercent, "min"
 	if data.Side == domain.SideAbove {
-		bound, word = data.MaxPercent, "maximum"
+		bound, word = data.MaxPercent, "max"
 	}
 
 	var text strings.Builder
 
-	fmt.Fprintf(&text, "The group %s is %s its band on %s: %s%% of the assets against a %s of ",
-		data.Group, data.Side, data.Date.Format(time.DateOnly), data.AllocationPercent, word)
+	fmt.Fprintf(&text, "%s allocation %s%%, %s its %s of ", data.Group, data.AllocationPercent, data.Side, word)
 
 	if bound != nil {
 		fmt.Fprintf(&text, "%s%%", *bound)
 	}
 
-	fmt.Fprintf(&text, ", outside it since %s. Allocation also moves with trades and accrual, not only prices.",
-		data.StayStart.Format(time.DateOnly))
+	fmt.Fprintf(&text, " since %s.", notify.ShortDate(data.StayStart))
 
 	if len(data.Members) > 0 {
 		members := make([]string, len(data.Members))
@@ -305,7 +299,7 @@ func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domai
 		text.WriteString(" Members: " + strings.Join(members, ", ") + ".")
 	}
 
-	return text.String(), nil
+	return text.String() + " Trades and accrual also move it.", nil
 }
 
 // RenderPlainText names the instrument and benchmark, the window with its dates, both returns, the spread against the
@@ -323,7 +317,7 @@ func (r *InstrumentPerformanceRenderer) RenderPlainText(_ context.Context, event
 
 	return fmt.Sprintf("%s %s %s over %s, from %s to %s: %s against %s, a spread of %s points against a threshold of %s. "+
 		"Price return, without payouts. Price: %s.",
-		data.Name, word, data.Benchmark, data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
+		data.Name, word, data.Benchmark, data.Window, notify.ShortDate(data.StartDate), notify.ShortDate(data.Date),
 		Percent(data.Return), Percent(data.BenchmarkReturn), data.Spread, data.Threshold, BRL(data.Close)), nil
 }
 
@@ -346,7 +340,7 @@ func (r *HoldingMaturityRenderer) RenderPlainText(_ context.Context, event domai
 	}
 
 	text := fmt.Sprintf("%s matures on %s, %s. Its gross value today is %s", data.Name,
-		data.MaturityDate.Format(time.DateOnly), when, BRL(data.GrossValue))
+		notify.ShortDate(data.MaturityDate), when, BRL(data.GrossValue))
 	if data.NetValue != "" {
 		text += " and its estimated net value " + BRL(data.NetValue)
 	}
@@ -362,7 +356,7 @@ func (r *HoldingCouponDueRenderer) RenderPlainText(_ context.Context, event doma
 	}
 
 	text := fmt.Sprintf("%s had a coupon due on %s, %d days ago, and none is recorded.",
-		data.Name, data.ScheduledDate.Format(time.DateOnly), data.DaysAgo)
+		data.Name, notify.ShortDate(data.ScheduledDate), data.DaysAgo)
 	if data.Expected != "" {
 		text += " The terms give about " + BRL(data.Expected) + "."
 	}
@@ -382,7 +376,7 @@ func (r *ReportStaleRenderer) RenderPlainText(_ context.Context, event domain.Ev
 	}
 
 	return fmt.Sprintf("The latest report of %s is %d days old: %s on %s. Update it with record_value.",
-		data.Name, data.DaysOld, BRL(data.ReportValue), data.ReportDate.Format(time.DateOnly)), nil
+		data.Name, data.DaysOld, BRL(data.ReportValue), notify.ShortDate(*data.ReportDate)), nil
 }
 
 // RenderPlainText names the instrument and lot, the step date and how far away it is, the rates now and then, and what
@@ -393,9 +387,9 @@ func (r *TaxBandStepRenderer) RenderPlainText(_ context.Context, event domain.Ev
 		return "", fmt.Errorf("decoding tax band step data: %w", err)
 	}
 
-	return fmt.Sprintf("%s, lot %d opened on %s, pays less tax from %s, %s. The income tax rate goes from %s%% to %s%% and the transaction tax from %s%% to %s%% of the gain. "+
-		"With a gain of %s held constant, the estimated tax goes from %s to %s: waiting saves %s.",
-		data.Name, data.LotID, data.OpenedOn.Format(time.DateOnly), data.StepDate.Format(time.DateOnly), stepAway(data.DaysAway),
+	return fmt.Sprintf("%s, lot %d (opened %s), pays less tax from %s, %s.\n"+
+		"Income tax %s%% → %s%%, IOF %s%% → %s%%. On a gain of %s, tax goes from %s to %s: waiting saves %s.",
+		data.Name, data.LotID, notify.ShortDate(data.OpenedOn), notify.ShortDate(data.StepDate), stepAway(data.DaysAway),
 		data.RateNow, data.RateAfter, data.IOFNow, data.IOFAfter,
 		BRL(data.Gain), BRL(data.TaxNow), BRL(data.TaxAfter), BRL(data.Saving)), nil
 }

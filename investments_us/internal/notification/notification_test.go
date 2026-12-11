@@ -39,7 +39,7 @@ func TestRenderers(t *testing.T) {
 
 	text, err := renderers[domain.Events.SnapshotIncomplete][defaultFormat].RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	assert.Contains(t, text, "2026-01-05")
+	assert.Contains(t, text, "26-01-05")
 	assert.Contains(t, text, "VOO missing price")
 	assert.NotContains(t, text, "wrong day")
 
@@ -76,7 +76,7 @@ func TestPortfolioDrawdownRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Equal(t, "Portfolio drawdown 7.2% from $100000, 26-11-01. Last $92800.\n"+
+	assert.Equal(t, "Portfolio drawdown 7.2% from $100000, 26-11-01. Value: $92800.\n"+
 		"This value change is affected by sales and withdrawals.", text)
 
 	_, err = renderer.RenderPlainText(context.Background(), domain.Event{Data: []byte("[")})
@@ -126,7 +126,7 @@ func TestPortfolioMovementRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "fell 3.5% (-$3456.00) over 3d, from 2026-11-17 to 2026-11-20")
+	assert.Contains(t, text, "fell 3.5% (-$3456.00) over 3d, from 26-11-17 to 26-11-20")
 	assert.Contains(t, text, "from $100000.00 to $96000.00: market -$3456.00, trades -$544.00")
 	assert.Contains(t, text, "Largest gains: GLD +$120.00.")
 	assert.Contains(t, text, "Largest losses: QQQ -$2000.00, VOO -$1576.00.")
@@ -214,17 +214,14 @@ func TestAllocationDriftRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "Allocation of us-core is above its maximum: 17.5% of the securities value against 15.0%")
-	assert.Contains(t, text, "since 2026-11-17 (as of 2026-11-20)")
-	assert.Contains(t, text, "Instruments: VOO 10.0%, VTI 7.4%.")
-	assert.Contains(t, text, "trades as well as with prices")
+	assert.Equal(t, "us-core allocation 17.5%, above its max of 15.0% since 26-11-17. Members: VOO 10.0%, VTI 7.4%. Trades also move it.", text)
 
 	data, err = json.Marshal(domain.AllocationDriftData{Group: "gold", Side: "below", Date: day, StayStart: day, AllocationPercent: "4.96", MinPercent: &minimum})
 	require.NoError(t, err)
 
 	text, err = renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "is below its minimum: 4.96% of the securities value against 5.00%",
+	assert.Equal(t, "gold allocation 4.96%, below its min of 5.00% since 26-11-20. Trades also move it.", text,
 		"a rounding that would show the bound reached keeps two decimals")
 
 	data, err = json.Marshal(domain.AllocationDriftData{Group: "gold", Side: "below", AllocationPercent: "4"})
@@ -249,9 +246,7 @@ func TestPriceVolatilityRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "QQQ fell 4.3% over 5d, from 2026-11-15 to 2026-11-20: 2.4 standard deviations against a threshold of 2.0.")
-	assert.Contains(t, text, "Its usual move over 5d is 1.8%, the standard deviation of 61 moves in the last 3mo.")
-	assert.Contains(t, text, "adjusted closes")
+	assert.Equal(t, "QQQ -4.3% over 5d, 2.4σ. Usual move +1.8%, 3mo.", text)
 
 	data, err = json.Marshal(domain.PriceVolatilityData{Instrument: "QQQ", Direction: "up", MovePercent: "x"})
 	require.NoError(t, err)
@@ -274,7 +269,7 @@ func TestPortfolioDrawdownRendererWholeDollars(t *testing.T) {
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
 	assert.Contains(t, text, "from $100000,")
-	assert.Contains(t, text, "Last $96500.")
+	assert.Contains(t, text, "Value: $96500.")
 	assert.NotContains(t, text, "96499")
 	assert.NotContains(t, text, "100000.49")
 }
@@ -291,8 +286,7 @@ func TestInstrumentRenderers(t *testing.T) {
 
 	text, err := renderers[domain.Events.PriceTarget][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: target})
 	require.NoError(t, err)
-	assert.Contains(t, text, "QQQ reached its target price of $232.00 on 2026-11-20")
-	assert.Contains(t, text, "Low $230.00, high $237.00, close $234.50")
+	assert.Equal(t, "QQQ hit target $232.00, close: $234.50.", text)
 	assert.NotContains(t, text, "Note:")
 
 	target, err = json.Marshal(domain.PriceTargetData{Instrument: "QQQ", Price: "232", Date: day, Low: "230", High: "236", Close: "234", Note: "add to the position"})
@@ -310,7 +304,7 @@ func TestInstrumentRenderers(t *testing.T) {
 
 	text, err = renderers[domain.Events.InstrumentDrawdown][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: drawdown})
 	require.NoError(t, err)
-	assert.Equal(t, "QQQ drawdown 7.2% from $431.24, 26-10-21. Last $400.13.", text)
+	assert.Equal(t, "QQQ drawdown 7.2% from $431.24, 26-10-21. Close: $400.13.", text)
 
 	high, err := json.Marshal(domain.InstrumentATHData{
 		Instrument: "QQQ", Date: day, Close: "450.999", PreviousHighDate: day.AddDate(0, 0, -3), PreviousHigh: "447.001",

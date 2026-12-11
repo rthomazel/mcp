@@ -42,7 +42,7 @@ Decode the run and name its data type, status, provider, start, records stored, 
 
 ## PriceTargetRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the target, the date and the low, high and close of the day, each with BRL so the foreign currency follows, and the note when there is one.
+Name the instrument, the target and the close of the day, and the note on its own line when there is one, for example `BOVA11 hit target R$ 125,50, close: R$ 125,00.`
 
 #### Errors
 
@@ -58,7 +58,7 @@ Name the failed event's type, its recorded time and the attempts, never its payl
 
 ## PriceVolatilityRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the move over the window with its dates, the variation against the threshold, the usual move over the look-back with the number of moves, and the close with BRL.
+Name the instrument, the move over the window, the variation in standard deviations (σ), the usual move with the look-back, and the close, for example `BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`
 
 #### Errors
 
@@ -106,7 +106,7 @@ Name the movement as a percent and in BRL over the window with its dates, the va
 
 ## AllocationDriftRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the group, the side, the allocation against the bound that was crossed, the start of the stay, and say that allocation also moves with trades and accrual; list each member with its allocation and its value with BRL.
+Name the group, the allocation, the side and the bound that was crossed, the start of the stay, the members with their allocation and value, and say that trades and accrual also move the allocation.
 
 #### Errors
 
@@ -146,7 +146,7 @@ Say the latest report of the instrument is some days old with its value and date
 
 ## TaxBandStepRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument and the lot with its opening date, the step date and how far away it is (tomorrow, or in some days), the income tax rate and the transaction tax percent now and then, and the estimated tax now and then with the saving, saying the gain is held constant; every amount with BRL.
+Name the instrument and the lot with its opening date, the step date and how far away it is (tomorrow, or in some days) on a first line, and on a second the income tax rate and the IOF percent now and then, and the estimated tax now and then with the saving.
 
 #### Errors
 
