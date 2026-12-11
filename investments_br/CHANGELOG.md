@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.7.2](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.2) fix: shorter portfolio movement message, price volatility minimum move
+
+### fix
+
+- **(monitors)** the price volatility monitor records nothing for a move of less than 0.2 percent, up or down, however many standard deviations it is. A move of +0.1% in a fund of tiny volatility read as 5.77σ.
+
+### feat
+
+- **(notifications)** the portfolio movement message has the shape of the US one, `Portfolio rose 2.5% over 1d.`, then the assets values with the split into market and trades and the largest gains and losses. It shares its code and the standard deviation rounding with the US server in `pkg/notify`.
+- **(notifications)** the price volatility message shows the standard deviations to two decimal places, as `BOVA11 +2.4% over 1d, 2.40σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`
+
 ## [0.7.1](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.1) fix: announce the deepest drawdown level only, shorter messages
 
 ### fix

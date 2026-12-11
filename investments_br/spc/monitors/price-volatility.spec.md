@@ -39,11 +39,12 @@ The monitor runs at the monitor time and judges the latest price date of each se
 - Inside the interval since the instrument's last event date, it records nothing for it.
 - It records one price volatility event when the variation is at least the entry's threshold in a direction the entry
   watches. The subject is the instrument id, the date and the direction.
+- It records nothing when the move is less than 0.2 percent, up or down, however many standard deviations it is.
 - It records nothing otherwise, for an instrument with fewer than 20 moves in the look-back, or with zero volatility, which
   are logged at info level.
 
 The message names the instrument, the window, the move, the variation in standard deviations, the usual move with the
-look-back, and the close in BRL, as in `BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`
+look-back, and the close in BRL, as in `BOVA11 +2.4% over 1d, 2.40σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`
 
 ### Configuration
 

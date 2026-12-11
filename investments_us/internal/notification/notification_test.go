@@ -126,7 +126,7 @@ func TestPortfolioMovementRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "fell 3.5% (-$3456.00) over 3d, from 26-11-17 to 26-11-20")
+	assert.Contains(t, text, "Portfolio fell 3.5% over 3d.\n")
 	assert.Contains(t, text, "from $100000.00 to $96000.00: market -$3456.00, trades -$544.00")
 	assert.Contains(t, text, "Largest gains: GLD +$120.00.")
 	assert.Contains(t, text, "Largest losses: QQQ -$2000.00, VOO -$1576.00.")
@@ -139,7 +139,7 @@ func TestPortfolioMovementRenderer(t *testing.T) {
 
 	text, err = renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "rose 0.5% (+$10.00)")
+	assert.Contains(t, text, "Portfolio rose 0.5% over 1d.")
 	assert.NotContains(t, text, "Largest")
 
 	_, err = renderer.RenderPlainText(context.Background(), domain.Event{Data: []byte("[")})
@@ -168,7 +168,7 @@ func TestRenderersRoundDollarsToCents(t *testing.T) {
 
 	text, err = renderers[domain.Events.PortfolioMovement][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: movement})
 	require.NoError(t, err)
-	assert.Contains(t, text, "rose 0.0% (+$0.00)", "a sub-cent amount is not negative or signed zero")
+	assert.Contains(t, text, "Portfolio rose 0.0% over 1d.")
 	assert.Contains(t, text, "from $1000.00 to $1034.50: market +$0.00, trades -$0.01")
 	assert.Contains(t, text, "VOO +$34.56.", "halves round away from zero")
 
@@ -246,7 +246,7 @@ func TestPriceVolatilityRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Equal(t, "QQQ -4.3% over 5d, 2.4σ. Usual move +1.8%, 3mo.", text)
+	assert.Equal(t, "QQQ -4.3% over 5d, 2.45σ. Usual move +1.8%, 3mo.", text)
 
 	data, err = json.Marshal(domain.PriceVolatilityData{Instrument: "QQQ", Direction: "up", MovePercent: "x"})
 	require.NoError(t, err)

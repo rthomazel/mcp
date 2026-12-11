@@ -1,5 +1,16 @@
 # CHANGELOG
 
+## [0.8.2](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.2) fix: shorter portfolio movement message, price volatility minimum move
+
+### fix
+
+- **(monitors)** the price volatility monitor records nothing for a move of less than 0.2 percent, up or down, however many standard deviations it is. A tenth of a percent in a quiet instrument read as several standard deviations.
+
+### feat
+
+- **(notifications)** the portfolio movement message is shorter and no longer repeats the dates or the market amount in its first line: `Portfolio fell 3.4% over 1d.`, then the securities values with the split into market and trades, the largest gains and losses, and the note on sales and withdrawals.
+- **(notifications)** the price volatility message shows the standard deviations to two decimal places, as `QQQ -4.3% over 5d, 2.45σ. Usual move +1.8%, 3mo.`
+
 ## [0.8.1](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.1) fix: announce the deepest drawdown level only, shorter messages
 
 ### fix
