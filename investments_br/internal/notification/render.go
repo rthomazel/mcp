@@ -165,8 +165,8 @@ func (r *PriceTargetRenderer) RenderPlainText(_ context.Context, event domain.Ev
 	}
 
 	text := fmt.Sprintf("%s reached its target of %s on %s: low %s, high %s, close %s.",
-		data.Name, Money(data.Price, data.FX), data.Date.Format(time.DateOnly),
-		Money(data.Low, data.FX), Money(data.High, data.FX), Money(data.Close, data.FX))
+		data.Name, BRL(data.Price), data.Date.Format(time.DateOnly),
+		BRL(data.Low), BRL(data.High), BRL(data.Close))
 	if data.Note != "" {
 		text += " Note: " + data.Note
 	}
@@ -184,7 +184,7 @@ func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domai
 	return fmt.Sprintf("%s moved %s over %s, from %s to %s: %s standard deviations against a threshold of %s, "+
 		"with a usual move of %s over the last %s (%d moves). Close: %s.",
 		data.Name, Percent(data.MovePercent), data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
-		data.Variation, data.Threshold, Percent(data.VolatilityPercent), data.Lookback, data.Moves, Money(data.Close, data.FX)), nil
+		data.Variation, data.Threshold, Percent(data.VolatilityPercent), data.Lookback, data.Moves, BRL(data.Close)), nil
 }
 
 // RenderPlainText names the instrument, its close, the drawdown from the high, the level and when the stay at it began.
@@ -248,9 +248,9 @@ func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event dom
 	var text strings.Builder
 
 	fmt.Fprintf(&text, "The marked holdings moved %s (%s) with the market over %s, from %s to %s. Their value went from %s to %s: %s from prices and %s from trades.",
-		Percent(data.MarketPercent), Money(data.Market, data.FX), data.Window, data.StartDate.Format(time.DateOnly),
-		data.Date.Format(time.DateOnly), Money(data.StartValue, data.FX), Money(data.EndValue, data.FX),
-		Money(data.Market, data.FX), Money(data.Trades, data.FX))
+		Percent(data.MarketPercent), BRL(data.Market), data.Window, data.StartDate.Format(time.DateOnly),
+		data.Date.Format(time.DateOnly), BRL(data.StartValue), BRL(data.EndValue),
+		BRL(data.Market), BRL(data.Trades))
 
 	for _, group := range []struct {
 		label string
@@ -262,7 +262,7 @@ func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event dom
 
 		names := make([]string, len(group.items))
 		for i, item := range group.items {
-			names[i] = item.Name + " " + Money(item.Movement, data.FX)
+			names[i] = item.Name + " " + BRL(item.Movement)
 		}
 
 		fmt.Fprintf(&text, " %s: %s.", group.label, strings.Join(names, ", "))
@@ -299,7 +299,7 @@ func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domai
 	if len(data.Members) > 0 {
 		members := make([]string, len(data.Members))
 		for i, member := range data.Members {
-			members[i] = fmt.Sprintf("%s %s%% (%s)", member.Name, member.AllocationPercent, Money(member.Value, data.FX))
+			members[i] = fmt.Sprintf("%s %s%% (%s)", member.Name, member.AllocationPercent, BRL(member.Value))
 		}
 
 		text.WriteString(" Members: " + strings.Join(members, ", ") + ".")
@@ -324,7 +324,7 @@ func (r *InstrumentPerformanceRenderer) RenderPlainText(_ context.Context, event
 	return fmt.Sprintf("%s %s %s over %s, from %s to %s: %s against %s, a spread of %s points against a threshold of %s. "+
 		"Price return, without payouts. Price: %s.",
 		data.Name, word, data.Benchmark, data.Window, data.StartDate.Format(time.DateOnly), data.Date.Format(time.DateOnly),
-		Percent(data.Return), Percent(data.BenchmarkReturn), data.Spread, data.Threshold, Money(data.Close, data.FX)), nil
+		Percent(data.Return), Percent(data.BenchmarkReturn), data.Spread, data.Threshold, BRL(data.Close)), nil
 }
 
 // RenderPlainText names the holding, its maturity date and the days left or gone, and its value.
@@ -346,9 +346,9 @@ func (r *HoldingMaturityRenderer) RenderPlainText(_ context.Context, event domai
 	}
 
 	text := fmt.Sprintf("%s matures on %s, %s. Its gross value today is %s", data.Name,
-		data.MaturityDate.Format(time.DateOnly), when, Money(data.GrossValue, data.FX))
+		data.MaturityDate.Format(time.DateOnly), when, BRL(data.GrossValue))
 	if data.NetValue != "" {
-		text += " and its estimated net value " + Money(data.NetValue, data.FX)
+		text += " and its estimated net value " + BRL(data.NetValue)
 	}
 
 	return text + ".", nil
@@ -364,7 +364,7 @@ func (r *HoldingCouponDueRenderer) RenderPlainText(_ context.Context, event doma
 	text := fmt.Sprintf("%s had a coupon due on %s, %d days ago, and none is recorded.",
 		data.Name, data.ScheduledDate.Format(time.DateOnly), data.DaysAgo)
 	if data.Expected != "" {
-		text += " The terms give about " + Money(data.Expected, data.FX) + "."
+		text += " The terms give about " + BRL(data.Expected) + "."
 	}
 
 	return text + " Record it with add_transaction.", nil
@@ -382,7 +382,7 @@ func (r *ReportStaleRenderer) RenderPlainText(_ context.Context, event domain.Ev
 	}
 
 	return fmt.Sprintf("The latest report of %s is %d days old: %s on %s. Update it with record_value.",
-		data.Name, data.DaysOld, Money(data.ReportValue, data.FX), data.ReportDate.Format(time.DateOnly)), nil
+		data.Name, data.DaysOld, BRL(data.ReportValue), data.ReportDate.Format(time.DateOnly)), nil
 }
 
 // RenderPlainText names the instrument and lot, the step date and how far away it is, the rates now and then, and what
@@ -397,7 +397,7 @@ func (r *TaxBandStepRenderer) RenderPlainText(_ context.Context, event domain.Ev
 		"With a gain of %s held constant, the estimated tax goes from %s to %s: waiting saves %s.",
 		data.Name, data.LotID, data.OpenedOn.Format(time.DateOnly), data.StepDate.Format(time.DateOnly), stepAway(data.DaysAway),
 		data.RateNow, data.RateAfter, data.IOFNow, data.IOFAfter,
-		Money(data.Gain, data.FX), Money(data.TaxNow, data.FX), Money(data.TaxAfter, data.FX), Money(data.Saving, data.FX)), nil
+		BRL(data.Gain), BRL(data.TaxNow), BRL(data.TaxAfter), BRL(data.Saving)), nil
 }
 
 // stepAway is how far a step is, in words.

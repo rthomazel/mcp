@@ -42,7 +42,7 @@ Decode the run and name its data type, status, provider, start, records stored, 
 
 ## PriceTargetRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the target, the date and the low, high and close of the day, each with Money so the foreign currency follows, and the note when there is one.
+Name the instrument, the target, the date and the low, high and close of the day, each with BRL so the foreign currency follows, and the note when there is one.
 
 #### Errors
 
@@ -58,7 +58,7 @@ Name the failed event's type, its recorded time and the attempts, never its payl
 
 ## PriceVolatilityRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the move over the window with its dates, the variation against the threshold, the usual move over the look-back with the number of moves, and the close with Money.
+Name the instrument, the move over the window with its dates, the variation against the threshold, the usual move over the look-back with the number of moves, and the close with BRL.
 
 #### Errors
 
@@ -98,7 +98,7 @@ Name the new high of the assets and its increase over the previous high with its
 
 ## PortfolioMovementRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the movement as a percent and in BRL over the window with its dates, the values before and after with how much was prices and how much trades, and the largest gains and losses by instrument name; every amount with Money.
+Name the movement as a percent and in BRL over the window with its dates, the values before and after with how much was prices and how much trades, and the largest gains and losses by instrument name; every amount with BRL.
 
 #### Errors
 
@@ -106,7 +106,7 @@ Name the movement as a percent and in BRL over the window with its dates, the va
 
 ## AllocationDriftRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the group, the side, the allocation against the bound that was crossed, the start of the stay, and say that allocation also moves with trades and accrual; list each member with its allocation and its value with Money.
+Name the group, the side, the allocation against the bound that was crossed, the start of the stay, and say that allocation also moves with trades and accrual; list each member with its allocation and its value with BRL.
 
 #### Errors
 
@@ -114,7 +114,7 @@ Name the group, the side, the allocation against the bound that was crossed, the
 
 ## InstrumentPerformanceRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Say the instrument outperformed or underperformed the benchmark over the window with its dates, both returns, the spread in points against the threshold, that the returns are price returns without payouts, and the latest price with Money.
+Say the instrument outperformed or underperformed the benchmark over the window with its dates, both returns, the spread in points against the threshold, that the returns are price returns without payouts, and the latest price with BRL.
 
 #### Errors
 
@@ -122,7 +122,7 @@ Say the instrument outperformed or underperformed the benchmark over the window 
 
 ## HoldingMaturityRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Say the instrument matures on its date, today, tomorrow, in some days, or some days ago while still held, with the gross value and the estimated net value when worked out, with Money.
+Say the instrument matures on its date, today, tomorrow, in some days, or some days ago while still held, with the gross value and the estimated net value when worked out, with BRL.
 
 #### Errors
 
@@ -130,7 +130,7 @@ Say the instrument matures on its date, today, tomorrow, in some days, or some d
 
 ## HoldingCouponDueRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Say the instrument had a coupon due on its date, how many days ago, with the expected coupon when there is one with Money, and say to record it with add_transaction.
+Say the instrument had a coupon due on its date, how many days ago, with the expected coupon when there is one with BRL, and say to record it with add_transaction.
 
 #### Errors
 
@@ -146,7 +146,7 @@ Say the latest report of the instrument is some days old with its value and date
 
 ## TaxBandStepRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument and the lot with its opening date, the step date and how far away it is (tomorrow, or in some days), the income tax rate and the transaction tax percent now and then, and the estimated tax now and then with the saving, saying the gain is held constant; every amount with Money.
+Name the instrument and the lot with its opening date, the step date and how far away it is (tomorrow, or in some days), the income tax rate and the transaction tax percent now and then, and the estimated tax now and then with the saving, saying the gain is held constant; every amount with BRL.
 
 #### Errors
 

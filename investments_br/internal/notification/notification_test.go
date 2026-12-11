@@ -36,19 +36,6 @@ func TestBRL(t *testing.T) {
 	}
 }
 
-func TestMoney(t *testing.T) {
-	rate := &domain.FXRate{Currency: "USD", Rate: "5.5726", Date: day("2026-11-27")}
-
-	require.Equal(t, "R$ 12.345,67", Money("12345.67", nil))
-	require.Equal(t, "R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)", Money("12345.67", rate))
-	require.Equal(t, "R$ -100,00 (US$ -17.94 at 5.5726 on 2026-11-27)", Money("-100", rate))
-
-	euro := &domain.FXRate{Currency: "EUR", Rate: "6.03", Date: day("2026-11-27")}
-	require.Equal(t, "R$ 603,00 (€ 100.00 at 6.03 on 2026-11-27)", Money("603", euro))
-
-	require.Equal(t, "R$ 10,00", Money("10", &domain.FXRate{Currency: "USD", Rate: "0"}), "a bad rate shows BRL alone")
-}
-
 func TestPercent(t *testing.T) {
 	require.Equal(t, "-3.4%", Percent("-3.449"))
 	require.Equal(t, "+1.0%", Percent("0.96"))
@@ -112,9 +99,7 @@ func TestPriceTargetRenderer(t *testing.T) {
 
 	text, err := (&PriceTargetRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	require.Equal(t, "BOVA11 reached its target of R$ 125,50 (US$ 25.10 at 5 on 2026-11-30) on 2026-12-01: "+
-		"low R$ 124,00 (US$ 24.80 at 5 on 2026-11-30), high R$ 126,00 (US$ 25.20 at 5 on 2026-11-30), "+
-		"close R$ 125,00 (US$ 25.00 at 5 on 2026-11-30). Note: sell a third", text)
+	require.Equal(t, "BOVA11 reached its target of R$ 125,50 on 2026-12-01: low R$ 124,00, high R$ 126,00, close R$ 125,00. Note: sell a third", text)
 
 	_, err = (&PriceTargetRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)

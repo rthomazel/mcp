@@ -4,10 +4,6 @@
 
 Write an amount of BRL the Brazilian way, `R$ 12.345,67`: rounded to cents, thousands separated by dots and a comma before the cents. A text that is not a number is returned as it is, so a message is never lost to a malformed figure.
 
-## Money(brl Decimal, rate \*FXRate) string
-
-Write the amount with BRL and, when the event has a rate, the same amount in the foreign currency, converted with ToCurrency and written the English way, with the rate and its date: `R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)`. The symbols are US$ and €, and the code for any other. A rate that cannot convert, such as zero, shows BRL alone.
-
 ## Percent(percent Decimal) string
 
 Write a percent to one decimal with its sign, `-3.4%` and `+1.0%`; a text that is not a number is returned with the sign.
@@ -16,4 +12,4 @@ Write a percent to one decimal with its sign, `-3.4%` and `+1.0%`; a text that i
 
 Write a fixed-point decimal with the thousands separated by `thousands` and `point` before the fraction, keeping a leading minus.
 
-Amounts of events are BRL and the foreign currency is only shown beside them; no renderer calculates with the rate except to convert for display.
+Amounts of events are BRL and messages show BRL alone: the foreign currency conversion was dropped as noise. Events still carry the rate of their date.

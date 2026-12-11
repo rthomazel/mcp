@@ -9,6 +9,7 @@
 ### feat
 
 - **(notifications)** the instrument drawdown, instrument all-time high, portfolio drawdown and portfolio all-time high messages are shorter: dates are `yy-mm-dd`, amounts are in BRL alone, without the conversion, and the wording is terse, as in `Fund closed at R$ 1,91 26-12-07, -7.0% drawdown from R$ 2,06 26-10-09. Below -4% since 26-10-26.`
+- **(notifications)** no message shows the foreign currency conversion any more: every amount is BRL alone, as `R$ 12.345,67`. The events still carry the rate.
 
 - **(tools)** each event `run_monitor` lists carries its `message`, the plain text of the notification as the delivery worker builds it, in a dry run, which still stores and sends nothing, and in a real run. An event with no text omits `message`, and a text that cannot be built omits it and carries `message_error` with the reason, without failing the run.
 
