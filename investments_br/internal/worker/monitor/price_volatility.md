@@ -35,8 +35,9 @@ For each entry:
 2. Read its move on the latest price date.
 3. If there is no price, fewer than the minimum moves or no volatility, log at info level and go on.
 4. Find the watched side the variation reaches; if none, go on.
-5. If the instrument's last event is less than the interval before the price date, go on.
-6. Record a price volatility event with the figures, the close and the rate of the price date, and as subject the instrument id, the date and the side, joined by at signs.
+5. If the move is less than monitors.MinVolatilityMovePercent away from zero, log at info level and go on.
+6. If the instrument's last event is less than the interval before the price date, go on.
+7. Record a price volatility event with the figures, the close and the rate of the price date, and as subject the instrument id, the date and the side, joined by at signs.
 
 #### Errors
 

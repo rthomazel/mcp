@@ -50,6 +50,9 @@ each configured instrument that has a price on it.
 - It records one price volatility event when the variation is at least the entry's threshold
   in a direction the entry watches: up for a rise, down for a fall. The subject of the event
   is the instrument, the date and the direction.
+- It records nothing when the move is less than 0.2 percent, up or down, however many standard
+  deviations it is: a move of a tenth of a percent in a quiet instrument is noise. The minimum is
+  fixed, not a setting.
 - It records nothing otherwise, including when the instrument has no price on the latest date.
 - An instrument with fewer than 20 moves in the look-back, or with zero volatility, is
   skipped and logged at info level, because a variation cannot be judged.
@@ -60,7 +63,7 @@ than the interval, consecutive windows overlap and the interval is what stops on
 announced on every day it stays inside the window.
 
 The message is short: the instrument, the signed move over the window, the variation in standard
-deviations and the usual move with the look-back, as in `QQQ -4.3% over 5d, 2.4σ. Usual move
+deviations and the usual move with the look-back, as in `QQQ -4.3% over 5d, 2.45σ. Usual move
 +1.8%, 3mo.` The wording is the renderer's.
 
 ### Configuration

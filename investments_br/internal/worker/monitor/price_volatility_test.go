@@ -59,6 +59,16 @@ func TestPriceVolatility(t *testing.T) {
 		require.Equal(t, decimal.Decimal("125"), data.Close)
 	})
 
+	t.Run("a move below the minimum is not announced", func(t *testing.T) {
+		small := volatilityResult(true, false)
+		small.MovePercent = "0.1"
+		sink := &events{}
+		m := NewPriceVolatility(&monitorStore{volatility: small}, instruments{}, sink, noFX{})
+
+		require.NoError(t, m.Run(ctx, volatilityParams(nil)))
+		require.Empty(t, sink.recorded)
+	})
+
 	t.Run("a side that is not watched is not announced", func(t *testing.T) {
 		sink := &events{}
 		m := NewPriceVolatility(&monitorStore{volatility: volatilityResult(false, true)}, instruments{}, sink, noFX{})

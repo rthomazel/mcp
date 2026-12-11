@@ -11,6 +11,7 @@ import (
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
 	"github.com/rthomazel/mcp/pkg/duration"
+	"github.com/rthomazel/mcp/pkg/monitors"
 )
 
 const (
@@ -103,6 +104,12 @@ func (m *PriceVolatility) judge(ctx context.Context, settings volatilitySettings
 
 	side := entry.sideReached(result)
 	if side == "" {
+		return nil
+	}
+
+	if !monitors.MoveReachesMinimum(result.MovePercent) {
+		slog.InfoContext(ctx, "volatility monitor: move below the minimum", "ticker", entry.ticker, "move", result.MovePercent)
+
 		return nil
 	}
 

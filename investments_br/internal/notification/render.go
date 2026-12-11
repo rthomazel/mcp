@@ -179,8 +179,13 @@ func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domai
 		return "", fmt.Errorf("decoding price volatility data: %w", err)
 	}
 
+	variation, err := notify.StdDevs(data.Variation)
+	if err != nil {
+		return "", fmt.Errorf("rounding variation: %w", err)
+	}
+
 	return fmt.Sprintf("%s %s over %s, %sσ. Usual move %s, %s. Close: %s.",
-		data.Name, Percent(data.MovePercent), data.Window, data.Variation, Percent(data.VolatilityPercent), data.Lookback, BRL(data.Close)), nil
+		data.Name, Percent(data.MovePercent), data.Window, variation, Percent(data.VolatilityPercent), data.Lookback, BRL(data.Close)), nil
 }
 
 // RenderPlainText names the instrument, its close, the drawdown from the high, the level and when the stay at it began.
@@ -241,30 +246,25 @@ func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event dom
 		return "", fmt.Errorf("decoding portfolio movement data: %w", err)
 	}
 
-	var text strings.Builder
-
-	fmt.Fprintf(&text, "The marked holdings moved %s (%s) with the market over %s, from %s to %s. Their value went from %s to %s: %s from prices and %s from trades.",
-		Percent(data.MarketPercent), BRL(data.Market), data.Window, notify.ShortDate(data.StartDate),
-		notify.ShortDate(data.Date), BRL(data.StartValue), BRL(data.EndValue),
-		BRL(data.Market), BRL(data.Trades))
-
-	for _, group := range []struct {
-		label string
-		items []domain.Contributor
-	}{{"Largest gains", data.Gainers}, {"Largest losses", data.Losers}} {
-		if len(group.items) == 0 {
-			continue
-		}
-
-		names := make([]string, len(group.items))
-		for i, item := range group.items {
-			names[i] = item.Name + " " + BRL(item.Movement)
-		}
-
-		fmt.Fprintf(&text, " %s: %s.", group.label, strings.Join(names, ", "))
+	percent, err := notify.UnsignedPercent(data.MarketPercent)
+	if err != nil {
+		return "", fmt.Errorf("rounding market percent: %w", err)
 	}
 
-	return text.String(), nil
+	return notify.Movement{
+		Rose: data.Direction != "down", Percent: percent, Window: data.Window, ValueLabel: "Assets",
+		From: BRL(data.StartValue), To: BRL(data.EndValue), Market: BRL(data.Market), Trades: BRL(data.Trades),
+		Gainers: contributorList(data.Gainers), Losers: contributorList(data.Losers),
+	}.Text(), nil
+}
+
+func contributorList(contributors []domain.Contributor) []string {
+	names := make([]string, len(contributors))
+	for i, contributor := range contributors {
+		names[i] = contributor.Name + " " + BRL(contributor.Movement)
+	}
+
+	return names
 }
 
 // RenderPlainText names the group, the side and the allocation against the bound, the start of the stay and the

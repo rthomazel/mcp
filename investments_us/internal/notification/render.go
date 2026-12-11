@@ -158,33 +158,21 @@ func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event dom
 		return "", err
 	}
 
-	verb := "rose"
-	if data.Direction == "down" {
-		verb = "fell"
+	gainers, err := contributorList(data.Gainers)
+	if err != nil {
+		return "", err
 	}
 
-	text := fmt.Sprintf("Market prices moved the portfolio %s: it %s %s%% (%s) over %s, from %s to %s.\n"+
-		"Securities value went from $%s to $%s: market %s, trades %s.",
-		data.Direction, verb, strings.TrimPrefix(percent, "-"), market, data.Window,
-		notify.ShortDate(data.StartDate), notify.ShortDate(data.Date), values[0], values[1], market, trades)
-
-	for _, line := range []struct {
-		label        string
-		contributors []domain.Contributor
-	}{{"Largest gains", data.Gainers}, {"Largest losses", data.Losers}} {
-		if len(line.contributors) == 0 {
-			continue
-		}
-
-		list, err := contributorList(line.contributors)
-		if err != nil {
-			return "", err
-		}
-
-		text += "\n" + line.label + ": " + list + "."
+	losers, err := contributorList(data.Losers)
+	if err != nil {
+		return "", err
 	}
 
-	return text + "\nThis value change is affected by sales and withdrawals.", nil
+	return notify.Movement{
+		Rose: data.Direction != "down", Percent: strings.TrimPrefix(percent, "-"), Window: data.Window,
+		ValueLabel: "Securities", From: "$" + values[0], To: "$" + values[1], Market: market, Trades: trades,
+		Gainers: gainers, Losers: losers, Note: "This value change is affected by sales and withdrawals.",
+	}.Text(), nil
 }
 
 // RenderPlainText names the group, the side and the bound crossed, the allocation, the start of the stay and the members.
@@ -241,7 +229,7 @@ func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domai
 		return "", fmt.Errorf("rounding move percent: %w", err)
 	}
 
-	variation, err := roundedPercent(data.Variation)
+	variation, err := notify.StdDevs(data.Variation)
 	if err != nil {
 		return "", fmt.Errorf("rounding variation: %w", err)
 	}
@@ -252,7 +240,7 @@ func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domai
 	}
 
 	return fmt.Sprintf("%s %s%% over %s, %sσ. Usual move %s%%, %s.",
-		data.Instrument, signed(move), data.Window, strings.TrimPrefix(variation, "-"), signed(volatility), data.Lookback), nil
+		data.Instrument, signed(move), data.Window, variation, signed(volatility), data.Lookback), nil
 }
 
 // RenderPlainText names the instrument, the target and the day's close, then the note if any.
@@ -436,19 +424,19 @@ func wholeDollars(amounts ...domain.Decimal) ([]string, error) {
 	return rounded, nil
 }
 
-func contributorList(contributors []domain.Contributor) (string, error) {
+func contributorList(contributors []domain.Contributor) ([]string, error) {
 	parts := make([]string, len(contributors))
 
 	for i, contributor := range contributors {
 		amount, err := signedDollars(contributor.MovementUSD)
 		if err != nil {
-			return "", fmt.Errorf("rounding movement of %s: %w", contributor.Symbol, err)
+			return nil, fmt.Errorf("rounding movement of %s: %w", contributor.Symbol, err)
 		}
 
 		parts[i] = contributor.Symbol + " " + amount
 	}
 
-	return strings.Join(parts, ", "), nil
+	return parts, nil
 }
 
 // RenderPlainText names the failed event's type, recorded time and attempts, never its payload.

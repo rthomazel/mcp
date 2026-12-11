@@ -201,3 +201,17 @@ func TestPriceVolatilityValidatesItsSettings(t *testing.T) {
 		assert.Error(t, monitor.ValidateParams(yamlParams(t, content)), name)
 	}
 }
+
+func TestPriceVolatilityIgnoresAMoveBelowTheMinimum(t *testing.T) {
+	small := volatilityResult(true, false)
+	small.MovePercent = "0.19"
+	store := &fakeStore{created: true, volatility: map[string]*domain.PriceVolatility{"QQQ": small}}
+
+	require.NoError(t, newVolatility(store).Run(context.Background(), yamlParams(t, volatilitySettingsYAML)))
+	assert.Empty(t, store.recorded)
+
+	small.MovePercent = "0.2"
+
+	require.NoError(t, newVolatility(store).Run(context.Background(), yamlParams(t, volatilitySettingsYAML)))
+	assert.Len(t, store.recorded, 1, "a move of exactly the minimum is announced")
+}

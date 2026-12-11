@@ -62,10 +62,11 @@ Return the error of volatilitySettingsFrom, or nil.
 3. if there is no price to judge, log at info level and return nil.
 4. if the result has fewer than minVolatilityMoves moves, or no volatility, log at info level and return nil, since a variation cannot be judged.
 5. Find the side with volatilityEntry.sideReached; if none, return nil.
-6. Read the date of the last event of this instrument with lastEventDate, with the ticker and an at sign as the subject prefix.
-7. if withinInterval holds against the result's date, log at info level and return nil.
-8. Record a price volatility event through events.Record, with the ticker, the date and the side joined by at signs as its subject and a PriceVolatilityData built from the result as its payload.
-9. Return nil.
+6. if monitors.MoveReachesMinimum is false for the move, log at info level and return nil.
+7. Read the date of the last event of this instrument with lastEventDate, with the ticker and an at sign as the subject prefix.
+8. if withinInterval holds against the result's date, log at info level and return nil.
+9. Record a price volatility event through events.Record, with the ticker, the date and the side joined by at signs as its subject and a PriceVolatilityData built from the result as its payload.
+10. Return nil.
 
 #### Errors
 

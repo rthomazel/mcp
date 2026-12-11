@@ -112,7 +112,7 @@ func TestPriceVolatilityRenderer(t *testing.T) {
 
 	text, err := (&PriceVolatilityRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	require.Equal(t, "BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.", text)
+	require.Equal(t, "BOVA11 +2.4% over 1d, 2.40σ. Usual move +1.0%, 3mo. Close: R$ 125,00.", text)
 
 	_, err = (&PriceVolatilityRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
@@ -193,9 +193,9 @@ func TestPortfolioMovementRenderer(t *testing.T) {
 
 	text, err := (&PortfolioMovementRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	require.Equal(t, "The marked holdings moved +2.5% (R$ 50,00) with the market over 1d, from 26-11-30 to 26-12-01. "+
-		"Their value went from R$ 2.000,00 to R$ 2.600,00: R$ 50,00 from prices and R$ 550,00 from trades. "+
-		"Largest gains: BOVA11 R$ 100,00. Largest losses: Fund A R$ -50,00.", text)
+	require.Equal(t, "Portfolio rose 2.5% over 1d.\n"+
+		"Assets value went from R$ 2.000,00 to R$ 2.600,00: market R$ 50,00, trades R$ 550,00.\n"+
+		"Largest gains: BOVA11 R$ 100,00.\nLargest losses: Fund A R$ -50,00.", text)
 
 	_, err = (&PortfolioMovementRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)

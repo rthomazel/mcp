@@ -58,7 +58,7 @@ Name the failed event's type, its recorded time and the attempts, never its payl
 
 ## PriceVolatilityRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the move over the window, the variation in standard deviations (σ), the usual move with the look-back, and the close, for example `BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`
+Name the instrument, the move over the window, the variation in standard deviations (σ) to two decimal places, the usual move with the look-back, and the close, for example `BOVA11 +2.4% over 1d, 2.40σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`
 
 #### Errors
 
@@ -98,7 +98,7 @@ Name the new high of the assets and its increase over the previous high with its
 
 ## PortfolioMovementRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the movement as a percent and in BRL over the window with its dates, the values before and after with how much was prices and how much trades, and the largest gains and losses by instrument name; every amount with BRL.
+Return notify.Movement.Text with the label Assets, the unsigned market percent, the window, the values before and after with how much was prices and how much trades, and the largest gains and losses by instrument name; every amount with BRL, for example `Portfolio rose 2.5% over 1d.`
 
 #### Errors
 

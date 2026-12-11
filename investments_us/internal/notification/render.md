@@ -115,10 +115,8 @@ It never repeats the failed event's payload.
 
 1. Decode the event data as PortfolioMovementData.
 2. Round the market percent with roundedPercent.
-3. Build a message naming the direction as rose or fell, the rounded percent without its sign and the market dollars with a sign, the window as written, its start and end dates, the securities values at both ends and the split of the change into market and trades.
-4. if there are gainers, add a line listing them by symbol with signed dollars.
-5. if there are losers, add a line listing them the same way.
-6. Add that this value change is affected by sales and withdrawals, and return the message.
+3. Write the dollar amounts and the gainers and losers by symbol with signed dollars.
+4. Return notify.Movement.Text of them with the label Securities and, as its note, that this value change is affected by sales and withdrawals, for example `Portfolio fell 3.4% over 1d.`, then the securities values and the split into market and trades, then the largest gains and losses.
 
 #### Errors
 
@@ -150,8 +148,8 @@ It never repeats the failed event's payload.
 ## PriceVolatilityRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
 1. Decode the event data as PriceVolatilityData.
-2. Round the move, the variation and the volatility with roundedPercent.
-3. Return a short message naming the instrument, the signed move, the window, the variation in standard deviations (σ), and the usual move with the look-back, for example `QQQ -4.3% over 5d, 2.4σ. Usual move +1.8%, 3mo.`
+2. Round the move and the volatility with roundedPercent and the variation, unsigned, with notify.StdDevs to two decimal places.
+3. Return a short message naming the instrument, the signed move, the window, the variation in standard deviations (σ), and the usual move with the look-back, for example `QQQ -4.3% over 5d, 2.45σ. Usual move +1.8%, 3mo.`
 
 #### Errors
 
