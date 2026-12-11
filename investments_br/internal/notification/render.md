@@ -12,7 +12,7 @@ DefaultFormat = "plain", the only format of a notification.
 
 No fields.
 
-Turn an event into plain text from the event alone, which is what notify.Renderer requires. Each monitor's renderer is tested with unrounded input, and shows what it prints rounded; events keep the exact figures.
+Turn an event into plain text from the event alone, which is what notify.Renderer requires. Each monitor's renderer is tested with unrounded input, and shows what it prints rounded; events keep the exact figures. Every date in a message is written with notify.ShortDate, yy-mm-dd, every amount is BRL alone, and the messages are kept short.
 
 # Functions
 
@@ -42,7 +42,7 @@ Decode the run and name its data type, status, provider, start, records stored, 
 
 ## PriceTargetRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the target, the date and the low, high and close of the day, each with Money so the foreign currency follows, and the note when there is one.
+Name the instrument, the target and the close of the day, and the note on its own line when there is one, for example `BOVA11 hit target R$ 125,50, close: R$ 125,00.`
 
 #### Errors
 
@@ -58,7 +58,7 @@ Name the failed event's type, its recorded time and the attempts, never its payl
 
 ## PriceVolatilityRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the move over the window with its dates, the variation against the threshold, the usual move over the look-back with the number of moves, and the close with Money.
+Name the instrument, the move over the window, the variation in standard deviations (σ), the usual move with the look-back, and the close, for example `BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`
 
 #### Errors
 
@@ -66,7 +66,7 @@ Name the instrument, the move over the window with its dates, the variation agai
 
 ## InstrumentDrawdownRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, its close and its distance from the all-time high with the high's date, and the level with the date the stay at it began; every price with Money.
+Name the instrument, its close with its date, the drawdown from the all-time high with the high's date, and the level with the date the stay at it began, for example `Fund closed at R$ 1,91 26-12-07, -7.0% drawdown from R$ 2,06 26-10-09. Below -4% since 26-10-26.` Dates are `yy-mm-dd` through notify.ShortDate and prices are BRL alone, without the foreign currency.
 
 #### Errors
 
@@ -74,7 +74,7 @@ Name the instrument, its close and its distance from the all-time high with the 
 
 ## InstrumentATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the new high and its increase over the previous high with its date, and the date of the last high announced when there is one.
+Name the instrument, the new high with its date and its increase over the previous high with its date, and the date of the last high announced when there is one, through notify.LastAnnounced. Dates are `yy-mm-dd` and prices are BRL alone.
 
 #### Errors
 
@@ -82,7 +82,7 @@ Name the instrument, the new high and its increase over the previous high with i
 
 ## PortfolioDrawdownRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the value of the assets and its distance from the all-time high with the high's date, the level with the date the stay at it began, and say that the series includes deposits, redemptions and accrual and not only the market; every amount with Money.
+Name the value of the assets and its distance from the all-time high with the high's date, the level with the date the stay at it began, and say that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
 
 #### Errors
 
@@ -90,7 +90,7 @@ Name the value of the assets and its distance from the all-time high with the hi
 
 ## PortfolioATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the new high of the assets and its increase over the previous high with its date, the date of the last high announced when there is one, and say that the series includes deposits, redemptions and accrual and not only the market; every amount with Money.
+Name the new high of the assets and its increase over the previous high with its date, the date of the last high announced when there is one, and say that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
 
 #### Errors
 
@@ -98,7 +98,7 @@ Name the new high of the assets and its increase over the previous high with its
 
 ## PortfolioMovementRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the movement as a percent and in BRL over the window with its dates, the values before and after with how much was prices and how much trades, and the largest gains and losses by instrument name; every amount with Money.
+Name the movement as a percent and in BRL over the window with its dates, the values before and after with how much was prices and how much trades, and the largest gains and losses by instrument name; every amount with BRL.
 
 #### Errors
 
@@ -106,7 +106,7 @@ Name the movement as a percent and in BRL over the window with its dates, the va
 
 ## AllocationDriftRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the group, the side, the allocation against the bound that was crossed, the start of the stay, and say that allocation also moves with trades and accrual; list each member with its allocation and its value with Money.
+Name the group, the allocation, the side and the bound that was crossed, the start of the stay, the members with their allocation and value, and say that trades and accrual also move the allocation.
 
 #### Errors
 
@@ -114,7 +114,7 @@ Name the group, the side, the allocation against the bound that was crossed, the
 
 ## InstrumentPerformanceRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Say the instrument outperformed or underperformed the benchmark over the window with its dates, both returns, the spread in points against the threshold, that the returns are price returns without payouts, and the latest price with Money.
+Say the instrument outperformed or underperformed the benchmark over the window with its dates, both returns, the spread in points against the threshold, that the returns are price returns without payouts, and the latest price with BRL.
 
 #### Errors
 
@@ -122,7 +122,7 @@ Say the instrument outperformed or underperformed the benchmark over the window 
 
 ## HoldingMaturityRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Say the instrument matures on its date, today, tomorrow, in some days, or some days ago while still held, with the gross value and the estimated net value when worked out, with Money.
+Say the instrument matures on its date, today, tomorrow, in some days, or some days ago while still held, with the gross value and the estimated net value when worked out, with BRL.
 
 #### Errors
 
@@ -130,7 +130,7 @@ Say the instrument matures on its date, today, tomorrow, in some days, or some d
 
 ## HoldingCouponDueRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Say the instrument had a coupon due on its date, how many days ago, with the expected coupon when there is one with Money, and say to record it with add_transaction.
+Say the instrument had a coupon due on its date, how many days ago, with the expected coupon when there is one with BRL, and say to record it with add_transaction.
 
 #### Errors
 
@@ -146,7 +146,7 @@ Say the latest report of the instrument is some days old with its value and date
 
 ## TaxBandStepRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument and the lot with its opening date, the step date and how far away it is (tomorrow, or in some days), the income tax rate and the transaction tax percent now and then, and the estimated tax now and then with the saving, saying the gain is held constant; every amount with Money.
+Name the instrument and the lot with its opening date, the step date and how far away it is (tomorrow, or in some days) on a first line, and on a second the income tax rate and the IOF percent now and then, and the estimated tax now and then with the saving.
 
 #### Errors
 

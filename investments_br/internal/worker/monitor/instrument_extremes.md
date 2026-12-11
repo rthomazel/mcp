@@ -37,7 +37,7 @@ For each selected instrument:
 
 1. Read it; if it is not registered, log a warning and go on.
 2. Read its drawdown state; with no level crossed, log at info level and go on.
-3. For each level, record an instrument drawdown event with the state, the level and the rate of the price date, and as subject the instrument id, the level and the crossing date, joined by at signs.
+3. For the deepest level, the last of the state, record an instrument drawdown event with the state, the level and the rate of the price date, and as subject the instrument id, the level and the crossing date, joined by at signs. The shallower levels are not announced.
 
 #### Errors
 

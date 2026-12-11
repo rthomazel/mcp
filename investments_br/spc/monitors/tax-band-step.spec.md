@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator when a lot is within a configured number of days of a lower tax rate, and what waiting would save.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -37,7 +38,7 @@ out.
 - It records nothing for a lot in the last band, in a rule with no bands, or with a withheld net.
 
 The message names the instrument and lot, the step date and how many days away it is, the rate now and after, and the saving
-in BRL and the foreign currency.
+in BRL, on two lines.
 
 ```yaml
 monitors:

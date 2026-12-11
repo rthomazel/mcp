@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator when the marked holdings moved by at least a configured percentage over a configured window of days because of market prices alone, ignoring trades.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -41,7 +42,7 @@ The monitor runs at the monitor time and judges the window ending at the latest 
 
 The message names the window and its dates, the movement as a percent and in BRL, the marked value before and after, how
 much of the change between the two was the market and how much was trades, and the largest contributors in each direction by
-instrument name and BRL; every amount in BRL and the foreign currency.
+instrument name and BRL; every amount in BRL.
 
 ### Configuration
 

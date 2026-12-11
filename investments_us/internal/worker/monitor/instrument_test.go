@@ -37,7 +37,7 @@ func qqqDrawdown() domain.DrawdownState {
 	}
 }
 
-func TestInstrumentDrawdownRecordsEachLevelPerInstrument(t *testing.T) {
+func TestInstrumentDrawdownRecordsTheDeepestLevelPerInstrument(t *testing.T) {
 	store := &fakeStore{created: true, instrumentDrawdown: map[string]domain.DrawdownState{
 		"QQQ": qqqDrawdown(), "VOO": {Date: day(11, 20), DrawdownPercent: "-1"},
 	}}
@@ -49,13 +49,12 @@ func TestInstrumentDrawdownRecordsEachLevelPerInstrument(t *testing.T) {
 	require.NoError(t, monitor.Run(context.Background(), params))
 	assert.Equal(t, domain.Decimal("5"), store.increment)
 
-	require.Len(t, store.recorded, 2)
+	require.Len(t, store.recorded, 1, "only the deepest of the crossed levels is announced")
 	assert.Equal(t, domain.Events.InstrumentDrawdown, store.recorded[0].Type)
-	assert.Equal(t, "QQQ@-5@2026-11-05", *store.recorded[0].Subject)
-	assert.Equal(t, "QQQ@-10@2026-11-18", *store.recorded[1].Subject)
+	assert.Equal(t, "QQQ@-10@2026-11-18", *store.recorded[0].Subject)
 
 	var data domain.InstrumentDrawdownData
-	require.NoError(t, json.Unmarshal(store.recorded[1].Data, &data))
+	require.NoError(t, json.Unmarshal(store.recorded[0].Data, &data))
 	assert.Equal(t, domain.InstrumentDrawdownData{
 		Instrument: "QQQ", Level: "-10", CrossedOn: day(11, 18), Date: day(11, 20), DrawdownPercent: "-11",
 		Close: "400", HighDate: day(10, 1), HighClose: "450",
@@ -70,7 +69,7 @@ func TestInstrumentDrawdownHeldSelectionFollowsTheHoldings(t *testing.T) {
 
 	params := yamlParams(t, "increment_pct: \"5\"\ninstruments: held\n")
 	require.NoError(t, NewInstrumentDrawdown(store, store).Run(context.Background(), params))
-	assert.Len(t, store.recorded, 2, "VOO is not held")
+	assert.Len(t, store.recorded, 1, "VOO is not held")
 
 	store = &fakeStore{heldErr: errors.New("down")}
 	assert.Error(t, NewInstrumentDrawdown(store, store).Run(context.Background(), params))
@@ -84,7 +83,7 @@ func TestInstrumentDrawdownSkipsUnregisteredAndReportsFailures(t *testing.T) {
 	err := monitor.Run(context.Background(), yamlParams(t, "increment_pct: \"5\"\ninstruments: [NOPE, VOO, QQQ]\n"))
 	require.ErrorContains(t, err, "VOO")
 	assert.NotContains(t, err.Error(), "NOPE")
-	assert.Len(t, store.recorded, 2, "one failing instrument does not stop the others")
+	assert.Len(t, store.recorded, 1, "one failing instrument does not stop the others")
 
 	store.recordErr = errors.New("full")
 	assert.Error(t, monitor.Run(context.Background(), yamlParams(t, "increment_pct: \"5\"\ninstruments: [QQQ]\n")))

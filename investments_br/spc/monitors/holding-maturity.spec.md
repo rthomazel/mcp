@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator a configured number of days before an accrual holding matures, and when one has matured and is still held.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -36,7 +37,7 @@ several steps announces each, one message each. A holding that is still held aft
 zero, and no more. Removing an event announces its step again while the condition holds.
 
 The message names the instrument, the maturity date, how many days remain or have passed, its
-gross value today in BRL and the foreign currency, and its estimated net value when worked out.
+gross value today in BRL, and its estimated net value when worked out.
 
 ### Configuration
 

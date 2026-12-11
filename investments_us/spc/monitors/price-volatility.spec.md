@@ -4,7 +4,7 @@ type: spec
 summary: Monitor that notifies the operator when an instrument's price move over a configured window of days is at least a configured number of standard deviations of its recent moves over that window.
 author: Thom
 created: 2026-11-23
-updated: 2026-11-23
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -59,8 +59,9 @@ Weekends and holidays judge the same date again and record nothing new. With a w
 than the interval, consecutive windows overlap and the interval is what stops one move from being
 announced on every day it stays inside the window.
 
-The message names the instrument, the date, the window, the move, the variation against the
-threshold, the volatility and the look-back used. The wording is the renderer's.
+The message is short: the instrument, the signed move over the window, the variation in standard
+deviations and the usual move with the look-back, as in `QQQ -4.3% over 5d, 2.4σ. Usual move
++1.8%, 3mo.` The wording is the renderer's.
 
 ### Configuration
 

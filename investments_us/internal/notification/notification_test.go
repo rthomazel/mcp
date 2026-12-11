@@ -39,7 +39,7 @@ func TestRenderers(t *testing.T) {
 
 	text, err := renderers[domain.Events.SnapshotIncomplete][defaultFormat].RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	assert.Contains(t, text, "2026-01-05")
+	assert.Contains(t, text, "26-01-05")
 	assert.Contains(t, text, "VOO missing price")
 	assert.NotContains(t, text, "wrong day")
 
@@ -76,12 +76,8 @@ func TestPortfolioDrawdownRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "down 7.2%")
-	assert.Contains(t, text, "-6% level on 2026-11-18")
-	assert.Contains(t, text, "$92800.")
-	assert.NotContains(t, text, "$92800.00")
-	assert.Contains(t, text, "2026-11-01: $100000.")
-	assert.Contains(t, text, "This value change is affected by sales and withdrawals.")
+	assert.Equal(t, "Portfolio drawdown 7.2% from $100000, 26-11-01. Value: $92800.\n"+
+		"This value change is affected by sales and withdrawals.", text)
 
 	_, err = renderer.RenderPlainText(context.Background(), domain.Event{Data: []byte("[")})
 	assert.Error(t, err)
@@ -100,10 +96,8 @@ func TestPortfolioATHRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "new all-time high on 2026-11-20: $110000.00")
-	assert.Contains(t, text, "$2000.00 (1.9%) above the previous high of $108000.00 on 2026-11-17")
-	assert.Contains(t, text, "Last announced high: 2026-11-04.")
-	assert.Contains(t, text, "This value change is affected by sales and withdrawals.")
+	assert.Equal(t, "Portfolio all-time high $110000.00, 26-11-20: +$2000.00 (+1.9%) over $108000.00, 26-11-17. Last announced 26-11-04.\n"+
+		"This value change is affected by sales and withdrawals.", text)
 
 	data, err = json.Marshal(domain.PortfolioATHData{
 		Date: day, ValueUSD: "2", PreviousHighValueUSD: "1", IncreaseUSD: "1", IncreasePercent: "1",
@@ -112,7 +106,7 @@ func TestPortfolioATHRenderer(t *testing.T) {
 
 	text, err = renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "Last announced high: none.")
+	assert.NotContains(t, text, "Last announced")
 
 	_, err = renderer.RenderPlainText(context.Background(), domain.Event{Data: []byte("[")})
 	assert.Error(t, err)
@@ -132,7 +126,7 @@ func TestPortfolioMovementRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "fell 3.5% (-$3456.00) over 3d, from 2026-11-17 to 2026-11-20")
+	assert.Contains(t, text, "fell 3.5% (-$3456.00) over 3d, from 26-11-17 to 26-11-20")
 	assert.Contains(t, text, "from $100000.00 to $96000.00: market -$3456.00, trades -$544.00")
 	assert.Contains(t, text, "Largest gains: GLD +$120.00.")
 	assert.Contains(t, text, "Largest losses: QQQ -$2000.00, VOO -$1576.00.")
@@ -163,8 +157,8 @@ func TestRenderersRoundDollarsToCents(t *testing.T) {
 
 	text, err := renderers[domain.Events.PortfolioATH][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: ath})
 	require.NoError(t, err)
-	assert.Contains(t, text, "$1296.30.")
-	assert.Contains(t, text, "$1.29 (0.1%) above the previous high of $1295.00")
+	assert.Contains(t, text, "$1296.30, 26-11-20")
+	assert.Contains(t, text, "+$1.29 (+0.1%) over $1295.00")
 
 	movement, err := json.Marshal(domain.PortfolioMovementData{
 		Date: day, Direction: "up", Window: "1d", StartValueUSD: "1000.004", EndValueUSD: "1034.5", MarketUSD: "0.004",
@@ -220,17 +214,14 @@ func TestAllocationDriftRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "Allocation of us-core is above its maximum: 17.5% of the securities value against 15.0%")
-	assert.Contains(t, text, "since 2026-11-17 (as of 2026-11-20)")
-	assert.Contains(t, text, "Instruments: VOO 10.0%, VTI 7.4%.")
-	assert.Contains(t, text, "trades as well as with prices")
+	assert.Equal(t, "us-core allocation 17.5%, above its max of 15.0% since 26-11-17. Members: VOO 10.0%, VTI 7.4%. Trades also move it.", text)
 
 	data, err = json.Marshal(domain.AllocationDriftData{Group: "gold", Side: "below", Date: day, StayStart: day, AllocationPercent: "4.96", MinPercent: &minimum})
 	require.NoError(t, err)
 
 	text, err = renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "is below its minimum: 4.96% of the securities value against 5.00%",
+	assert.Equal(t, "gold allocation 4.96%, below its min of 5.00% since 26-11-20. Trades also move it.", text,
 		"a rounding that would show the bound reached keeps two decimals")
 
 	data, err = json.Marshal(domain.AllocationDriftData{Group: "gold", Side: "below", AllocationPercent: "4"})
@@ -255,9 +246,7 @@ func TestPriceVolatilityRenderer(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "QQQ fell 4.3% over 5d, from 2026-11-15 to 2026-11-20: 2.4 standard deviations against a threshold of 2.0.")
-	assert.Contains(t, text, "Its usual move over 5d is 1.8%, the standard deviation of 61 moves in the last 3mo.")
-	assert.Contains(t, text, "adjusted closes")
+	assert.Equal(t, "QQQ -4.3% over 5d, 2.4σ. Usual move +1.8%, 3mo.", text)
 
 	data, err = json.Marshal(domain.PriceVolatilityData{Instrument: "QQQ", Direction: "up", MovePercent: "x"})
 	require.NoError(t, err)
@@ -279,8 +268,8 @@ func TestPortfolioDrawdownRendererWholeDollars(t *testing.T) {
 
 	text, err := renderer.RenderPlainText(context.Background(), domain.Event{Data: data})
 	require.NoError(t, err)
-	assert.Contains(t, text, "$96500.")
-	assert.Contains(t, text, "$100000.")
+	assert.Contains(t, text, "from $100000,")
+	assert.Contains(t, text, "Value: $96500.")
 	assert.NotContains(t, text, "96499")
 	assert.NotContains(t, text, "100000.49")
 }
@@ -297,8 +286,7 @@ func TestInstrumentRenderers(t *testing.T) {
 
 	text, err := renderers[domain.Events.PriceTarget][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: target})
 	require.NoError(t, err)
-	assert.Contains(t, text, "QQQ reached its target price of $232.00 on 2026-11-20")
-	assert.Contains(t, text, "Low $230.00, high $237.00, close $234.50")
+	assert.Equal(t, "QQQ hit target $232.00, close: $234.50.", text)
 	assert.NotContains(t, text, "Note:")
 
 	target, err = json.Marshal(domain.PriceTargetData{Instrument: "QQQ", Price: "232", Date: day, Low: "230", High: "236", Close: "234", Note: "add to the position"})
@@ -316,9 +304,7 @@ func TestInstrumentRenderers(t *testing.T) {
 
 	text, err = renderers[domain.Events.InstrumentDrawdown][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: drawdown})
 	require.NoError(t, err)
-	assert.Contains(t, text, "QQQ is down 7.2% from its high, crossing the -5% level on 2026-11-18")
-	assert.Contains(t, text, "$400.13")
-	assert.Contains(t, text, "2026-10-21: $431.24")
+	assert.Equal(t, "QQQ drawdown 7.2% from $431.24, 26-10-21. Close: $400.13.", text)
 
 	high, err := json.Marshal(domain.InstrumentATHData{
 		Instrument: "QQQ", Date: day, Close: "450.999", PreviousHighDate: day.AddDate(0, 0, -3), PreviousHigh: "447.001",
@@ -328,9 +314,7 @@ func TestInstrumentRenderers(t *testing.T) {
 
 	text, err = renderers[domain.Events.InstrumentATH][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: high})
 	require.NoError(t, err)
-	assert.Contains(t, text, "QQQ reached a new all-time high on 2026-11-20: $451.00")
-	assert.Contains(t, text, "0.9% above the previous high of $447.00 on 2026-11-17")
-	assert.Contains(t, text, "Last announced high: 2026-10-31")
+	assert.Equal(t, "QQQ all-time high $451.00, 26-11-20: +0.9% over $447.00, 26-11-17. Last announced 26-10-31.", text)
 
 	for eventType := range map[string]bool{domain.Events.PriceTarget: true, domain.Events.InstrumentDrawdown: true, domain.Events.InstrumentATH: true} {
 		_, err = renderers[eventType][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: []byte("[")})

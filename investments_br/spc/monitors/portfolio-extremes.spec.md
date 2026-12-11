@@ -4,6 +4,7 @@ type: spec
 summary: Two monitors on the gross value of the assets, drawdown in configured steps below the all-time high and new all-time highs spaced by a configured number of days. Built, with the limit below.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -34,9 +35,9 @@ value, the earliest date winning a tie.
 ## Behavior
 
 Both run at the monitor time and judge the latest complete snapshot day. Portfolio drawdown records `portfolio.drawdown`
-for every level the drawdown is at or below, unless one exists for the level and crossing; portfolio all-time high records
-`portfolio.ath` for a new high not announced within the interval. Subjects, messages (amounts in BRL and the display
-currency) and configuration are as the US spec:
+for the deepest level the drawdown is at or below, unless one exists for the level and crossing; portfolio all-time high records
+`portfolio.ath` for a new high not announced within the interval. Subjects and configuration are as the US spec, and the messages are short, with dates as `yy-mm-dd` and amounts in BRL
+alone:
 
 ```yaml
 monitors:

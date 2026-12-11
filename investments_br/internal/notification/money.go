@@ -1,9 +1,7 @@
 package notification
 
 import (
-	"fmt"
 	"strings"
-	"time"
 
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
@@ -20,32 +18,6 @@ func BRL(brl decimal.Decimal) string {
 	}
 
 	return "R$ " + group(string(amount.Fixed(cents)), ".", ",")
-}
-
-// Money writes an amount of BRL and, when the event has a rate, the same amount in the foreign currency with the
-// rate and its date: `R$ 12.345,67 (US$ 2,215.42 at 5.5726 on 2026-11-27)`.
-func Money(brl decimal.Decimal, rate *domain.FXRate) string {
-	text := BRL(brl)
-	if rate == nil {
-		return text
-	}
-
-	converted, err := domain.ToCurrency(brl, rate.Rate)
-	if err != nil {
-		return text
-	}
-
-	symbol := rate.Currency + " "
-
-	switch rate.Currency {
-	case domain.CurrencyUSD:
-		symbol = "US$ "
-	case domain.CurrencyEUR:
-		symbol = "€ "
-	}
-
-	return fmt.Sprintf("%s (%s%s at %s on %s)", text, symbol, group(string(converted.Fixed(cents)), ",", "."),
-		rate.Rate, rate.Date.Format(time.DateOnly))
 }
 
 // Percent writes a percent to one decimal with its sign: `-3.4%`, `+1.0%`.

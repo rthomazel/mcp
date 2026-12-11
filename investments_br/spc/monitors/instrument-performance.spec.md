@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator when an instrument over or underperforms a benchmark by a configured number of percentage points over a window.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -48,7 +49,7 @@ The monitor runs at the monitor time and judges the latest price date of each en
   with a missing rate, which are logged at info level.
 
 The message names the instrument and benchmark, the window and its dates, both returns, the spread against the threshold,
-and the latest price in BRL and the foreign currency. The wording is the renderer's.
+and the latest price in BRL. The wording is the renderer's.
 
 ### Configuration
 

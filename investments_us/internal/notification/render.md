@@ -2,7 +2,7 @@
 
 ## Renderer
 
-Alias of Renderer in pkg/notify; see its model. A renderer may read current system state, and writes no markup, so no handler is written for one service's formatting. Renderers are registered per event type and format; defaultFormat, plain, is the only format today.
+Alias of Renderer in pkg/notify; see its model. A renderer may read current system state, and writes no markup, so no handler is written for one service's formatting. Renderers are registered per event type and format; defaultFormat, plain, is the only format today. Every date in a message is written with notify.ShortDate, yy-mm-dd, and the messages are kept short.
 
 # Types
 
@@ -74,7 +74,7 @@ Only symbols, dates and counts reach the message. The no-run wording covers a pr
 
 1. Decode the event data as PortfolioDrawdownData.
 2. Round the drawdown to one decimal place, halves away from zero, and the two securities values to the whole dollar with wholeDollars.
-3. Return a message naming the level crossed, the rounded drawdown without its sign, the date of the high with its securities value, the current securities value and the crossing date, and saying that this value change is affected by sales and withdrawals.
+3. Return a short message naming the rounded drawdown without its sign, the high with its date as notify.ShortDate (`yy-mm-dd`) and the current securities value, and saying that this value change is affected by sales and withdrawals.
 
 #### Errors
 
@@ -101,7 +101,7 @@ It never repeats the failed event's payload.
 
 1. Decode the event data as PortfolioATHData.
 2. Round the increase percent with roundedPercent.
-3. Return a message naming the date and the new value, the dollar and percent increase over the previous high with its value and date, the date of the last announced high or none, and saying that this value change is affected by sales and withdrawals.
+3. Return a short message naming the new value with its date as notify.ShortDate, the dollar and percent increase over the previous high with its value and date, and the date of the last announced high when there is one, and saying that this value change is affected by sales and withdrawals.
 
 #### Errors
 
@@ -133,7 +133,7 @@ It never repeats the failed event's payload.
 1. Decode the event data as AllocationDriftData.
 2. Take the bound that was crossed, the maximum for above and the minimum for below.
 3. Round the allocation and the bound with percentsAgainst, and each member's share with roundedPercent.
-4. Return a message naming the group, the side and the bound crossed, the allocation against the bound, the start of the stay and the date it was judged, the members with their shares, and saying that the allocation changes with trades as well as with prices.
+4. Return a short message naming the group, the allocation, the side and the bound crossed with the bound, the start of the stay as notify.ShortDate and the members with their shares when there are any, and saying that trades also move the allocation.
 
 #### Errors
 
@@ -150,8 +150,8 @@ It never repeats the failed event's payload.
 ## PriceVolatilityRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
 1. Decode the event data as PriceVolatilityData.
-2. Round the move, the variation, the threshold and the volatility with roundedPercent.
-3. Return a message naming the instrument, rose or fell with the move without its sign, the window and its dates, the variation in standard deviations against the threshold, the usual move and how many moves and what look-back it comes from, and saying that moves use adjusted closes.
+2. Round the move, the variation and the volatility with roundedPercent.
+3. Return a short message naming the instrument, the signed move, the window, the variation in standard deviations (σ), and the usual move with the look-back, for example `QQQ -4.3% over 5d, 2.4σ. Usual move +1.8%, 3mo.`
 
 #### Errors
 
@@ -164,8 +164,8 @@ It never repeats the failed event's payload.
 ## PriceTargetRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
 1. Decode the event data as PriceTargetData.
-2. Round the target, the low, the high and the close to cents with dollars.
-3. Build a message naming the instrument, the target and the date, the day's low, high and close, and saying the prices are not adjusted.
+2. Round the target and the close to cents with dollars.
+3. Build a message naming the instrument, the target and the day's close, for example `QQQ hit target $232.00, close: $234.50.`
 4. When the note is not empty, add a last line, Note: and the note.
 5. Return the message.
 
@@ -181,7 +181,7 @@ It never repeats the failed event's payload.
 
 1. Decode the event data as InstrumentDrawdownData.
 2. Round the drawdown with roundedPercent and the two closes to cents with dollars.
-3. Return a message naming the instrument, the level crossed, the rounded drawdown without its sign, the crossing date, the adjusted close on the date and the high with its date.
+3. Return a short message naming the instrument, the rounded drawdown without its sign, the high with its date as notify.ShortDate (`yy-mm-dd`) and the close, for example `SOXX drawdown 37.9% from $218.19, 26-06-22. Close: $135.55.`
 
 #### Errors
 
@@ -195,7 +195,7 @@ It never repeats the failed event's payload.
 
 1. Decode the event data as InstrumentATHData.
 2. Round the increase with roundedPercent and the two closes to cents with dollars.
-3. Return a message naming the instrument, the date and the new adjusted close, the rounded percent above the previous high with its close and date, and the date of the last announced high or none.
+3. Return a short message naming the instrument, the new adjusted close with its date as notify.ShortDate, the rounded percent above the previous high with its close and date, and the date of the last announced high when there is one.
 
 #### Errors
 

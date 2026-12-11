@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator once each time a configured group of holdings leaves its allocation band, and again after it returns inside the band and leaves it.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -41,9 +42,9 @@ A group that matches no holding has allocation zero, so a group with a minimum a
 announced, which makes a missing holding visible. A group member that matches nothing registered is logged as a warning. A
 holding that is in two groups fails the run and is logged.
 
-Allocation moves with trades and accrual as well as with prices, and the message says so. It names the group, the side, the
-allocation against the bound, the start of the stay and each member holding with its allocation and gross value in BRL and
-the foreign currency.
+Allocation moves with trades and accrual as well as with prices, and the message says so, briefly. It names the group, the allocation, the side and the
+bound, the start of the stay and each member holding with its allocation and gross value in BRL, as in `equity allocation
+17.5%, above its max of 15% since 26-11-17. Members: BOVA11 10% R$ 1.000,00. Trades and accrual also move it.`
 
 ### Configuration
 

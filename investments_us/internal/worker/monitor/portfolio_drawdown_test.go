@@ -23,7 +23,7 @@ func TestPortfolioDrawdownIsNamedAfterItsEvent(t *testing.T) {
 	assert.Equal(t, "portfolio.drawdown", monitor.Name())
 }
 
-func TestPortfolioDrawdownRecordsOneEventPerLevel(t *testing.T) {
+func TestPortfolioDrawdownRecordsTheDeepestLevel(t *testing.T) {
 	store := &fakeStore{created: true, drawdown: domain.DrawdownState{
 		Date: day(11, 20), ValueUSD: "928", DrawdownPercent: "-7.2", HighDate: day(11, 1), HighValueUSD: "1000",
 		Levels: []domain.DrawdownLevel{{Level: "-3", CrossedOn: day(11, 10)}, {Level: "-6", CrossedOn: day(11, 18)}},
@@ -32,15 +32,12 @@ func TestPortfolioDrawdownRecordsOneEventPerLevel(t *testing.T) {
 	require.NoError(t, newDrawdown(store).Run(context.Background(), Params{"increment_pct": "3"}))
 
 	assert.Equal(t, domain.Decimal("3"), store.increment)
-	require.Len(t, store.recorded, 2)
-
-	for index, subject := range []string{"-3@2026-11-10", "-6@2026-11-18"} {
-		assert.Equal(t, domain.Events.PortfolioDrawdown, store.recorded[index].Type)
-		assert.Equal(t, subject, *store.recorded[index].Subject)
-	}
+	require.Len(t, store.recorded, 1, "only the deepest of the crossed levels is announced")
+	assert.Equal(t, domain.Events.PortfolioDrawdown, store.recorded[0].Type)
+	assert.Equal(t, "-6@2026-11-18", *store.recorded[0].Subject)
 
 	var data domain.PortfolioDrawdownData
-	require.NoError(t, json.Unmarshal(store.recorded[1].Data, &data))
+	require.NoError(t, json.Unmarshal(store.recorded[0].Data, &data))
 	assert.Equal(t, domain.PortfolioDrawdownData{
 		Level: "-6", CrossedOn: day(11, 18), Date: day(11, 20), DrawdownPercent: "-7.2",
 		ValueUSD: "928", HighDate: day(11, 1), HighValueUSD: "1000",

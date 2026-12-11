@@ -4,7 +4,7 @@ type: spec
 summary: Generic event outbox with a retrying in-process worker and scheduled monitors, delivering to the operator over Telegram, starting with a monitor for a missing daily snapshot.
 author: Thom
 created: 2026-11-21
-updated: 2026-11-22
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -187,7 +187,9 @@ spc/monitors/run-monitor.spec.md. The exact tool contract is in the models.
 Notifying is generic. Each event type that notifies has one notification handler: the
 same handler, configured with a message format for the type and its channels. The
 message format turns the event's data into plain, channel-neutral text, with no
-markup, and may look at current system state to do so, for example the updates log.
+markup, and may look at current system state to do so, for example the updates log. Messages are
+kept short, since they are read on a phone: dates are written `yy-mm-dd`, and a message carries
+the figures that say what happened and leaves out the ones the operator can look up.
 The handler knows channel implementations and categories only by name and through
 the channel interface, never a particular service, so no handler is written for one service's
 formatting, and content cannot be rejected for formatting reasons.

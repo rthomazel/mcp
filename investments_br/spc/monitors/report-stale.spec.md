@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator when the reported value of a manual or credit holding has not been updated for a configured number of days.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -33,7 +34,7 @@ The monitor runs at the monitor time.
   records one report stale event. The subject is the instrument id and today's date.
 - It records nothing otherwise.
 
-The message names the instrument, the date and value of its latest report, in BRL and the foreign currency, and how many
+The message names the instrument, the date and value of its latest report, in BRL, and how many
 days ago it was, and says to update it with record_value.
 
 ### Configuration

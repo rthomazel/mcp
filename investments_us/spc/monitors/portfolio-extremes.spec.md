@@ -4,6 +4,7 @@ type: spec
 summary: Two monitors on the securities value, drawdown in configured steps below the all-time high, and new all-time highs spaced by a configured number of days.
 author: Thom
 created: 2026-11-23
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -62,11 +63,11 @@ the same time. They judge the latest date of the series.
 
 ### Portfolio drawdown
 
-- For every level the latest drawdown is at or below, it records one drawdown event, unless one
-  already exists for that level and crossing. The subject of the event is the level and its
-  crossing date.
+- For the deepest level the latest drawdown is at or below, it records one drawdown event,
+  unless one already exists for that level and crossing. The subject of the event is the level
+  and its crossing date. The shallower levels the drawdown is also at are not announced.
 - It records nothing when the drawdown is shallower than the first level, when there are no
-  snapshots, or when every level at or below has been announced for its crossing.
+  snapshots, or when the deepest level has been announced for its crossing.
 
 Because the crossing is part of the subject, each level is announced once per stay below it,
 with no state of its own:
@@ -77,14 +78,13 @@ with no state of its own:
   the level is announced again. Levels deeper than the recovered one are cleared by the same
   recovery.
 - A new all-time high clears every level.
-- If the value falls past several levels in one day, each newly crossed level is announced,
-  shallowest first, so a fall from zero to -7 with an increment of 3 records the -3 and the -6
-  events.
+- If the value falls past several levels in one day, only the deepest is announced, so a fall
+  from zero to -7 with an increment of 3 records the -6 event and not the -3.
 - Weekends and holidays have no new snapshot, so the same latest date is judged again and
   nothing is recorded. A latest price date without a completed snapshot is not judged: the
   monitor works from the series as stored, and the snapshot-incomplete monitor announces the gap.
-- When the monitor is first enabled while the value is already below one or more levels, those
-  levels are announced, one message each.
+- When the monitor is first enabled while the value is already below one or more levels, the
+  deepest is announced, one message.
 - Changing the increment keeps levels that are still multiples of it as they were, so a change
   from 3 to 2 does not repeat the -6, and announces the new levels the value is at, such as the
   -2 and -4.
@@ -92,9 +92,8 @@ with no state of its own:
   still at it. Fully handled events are deleted after a year, so a stay below a level that lasts
   longer than a year announces it once more.
 
-The message names the level crossed, the current drawdown rounded to one decimal place and its
-date, the date of the high and the crossing date, and gives the securities value at the high and
-the current securities value. Only the message is rounded; the event keeps the exact figure. The
+The message is short: the drawdown rounded to one decimal place, the high with its date and the
+current securities value. Dates are written `yy-mm-dd`. Only the message is rounded; the event keeps the exact figure. The
 wording is the renderer's.
 
 ### Portfolio all-time high
@@ -156,8 +155,9 @@ monitors:
   limit only bounds delivery attempts and does not make an announcement forgotten.
 - No state beyond the outbox: the crossing and the last high are derived from the stored series
   and events, so the monitors follow observed state, as the first monitor does.
-- One event per newly crossed level, so every level has its own subject and a later easing never
-  announces an older level out of order.
+- One event for the deepest level crossed, so every level has its own subject and a later easing
+  never announces an older level out of order, and a large fall or a new monitor does not flood
+  the channel with one message per level.
 - The series and the all-time high are the value history's.
 - Value drawdown first, with the flow-adjusted measure left for a separate feature.
 - The interval is measured from the date of the last announced high and not from when its event was
@@ -169,11 +169,11 @@ monitors:
 ## Acceptance criteria
 
 - At 7:00 AM Eastern, with an increment of 3 and a drawdown of -7.2, one drawdown event is
-  recorded for the -3 level and one for the -6 level, each once.
+  recorded, for the -6 level, once.
 - Running it again, on later days, while the value stays at or below those levels records
   nothing.
 - After the value rises above -3 and falls to -3 again, the -3 level is announced again with a
-  new crossing; the -6 level is announced only if the value reaches it again.
+  new crossing; the -6 level is announced again only if the value reaches it again.
 - A new all-time high clears every drawdown level; the next fall announces the levels again.
 - With a drawdown shallower than the increment, with no snapshots, or with no entry in the
   monitors configuration, nothing is recorded.

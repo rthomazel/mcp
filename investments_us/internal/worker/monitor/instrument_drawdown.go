@@ -34,7 +34,7 @@ func (m *InstrumentDrawdown) ValidateParams(params Params) error {
 	return err
 }
 
-// Run records, for each selected instrument, one event per level its drawdown is at or below, once for each stay.
+// Run records, for each selected instrument, one event for the deepest level its drawdown is at or below, once for each stay.
 func (m *InstrumentDrawdown) Run(ctx context.Context, params Params) error {
 	increment, selection, err := instrumentDrawdownSettings(params)
 	if err != nil {
@@ -57,7 +57,7 @@ func (m *InstrumentDrawdown) Run(ctx context.Context, params Params) error {
 	return errors.Join(failures...)
 }
 
-// judge records the levels of one instrument. An instrument that is not registered is logged and skipped.
+// judge records the deepest level of one instrument. An instrument that is not registered is logged and skipped.
 func (m *InstrumentDrawdown) judge(ctx context.Context, ticker string, increment domain.Decimal) error {
 	state, err := m.store.GetInstrumentDrawdownState(ctx, ticker, increment)
 	if errors.Is(err, domain.ErrInstrumentNotFound) {
@@ -76,20 +76,20 @@ func (m *InstrumentDrawdown) judge(ctx context.Context, ticker string, increment
 		return nil
 	}
 
-	for _, level := range state.Levels {
-		data, err := json.Marshal(domain.InstrumentDrawdownData{
-			Instrument: ticker, Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date,
-			DrawdownPercent: state.DrawdownPercent, Close: state.ValueUSD, HighDate: state.HighDate, HighClose: state.HighValueUSD,
-		})
-		if err != nil {
-			return fmt.Errorf("encoding event data: %w", err)
-		}
+	level := state.Levels[len(state.Levels)-1]
 
-		subject := ticker + "@" + drawdownSubject(level.Level, level.CrossedOn)
+	data, err := json.Marshal(domain.InstrumentDrawdownData{
+		Instrument: ticker, Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date,
+		DrawdownPercent: state.DrawdownPercent, Close: state.ValueUSD, HighDate: state.HighDate, HighClose: state.HighValueUSD,
+	})
+	if err != nil {
+		return fmt.Errorf("encoding event data: %w", err)
+	}
 
-		if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.InstrumentDrawdown, Subject: &subject, Data: data}); err != nil {
-			return fmt.Errorf("recording event: %w", err)
-		}
+	subject := ticker + "@" + drawdownSubject(level.Level, level.CrossedOn)
+
+	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.InstrumentDrawdown, Subject: &subject, Data: data}); err != nil {
+		return fmt.Errorf("recording event: %w", err)
 	}
 
 	return nil

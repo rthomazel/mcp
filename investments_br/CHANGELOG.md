@@ -1,8 +1,16 @@
 # CHANGELOG
 
-## Unreleased
+## [0.7.1](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.1) fix: announce the deepest drawdown level only, shorter messages
+
+### fix
+
+- **(monitors)** instrument drawdown and portfolio drawdown record one event for the deepest level the drawdown is at or below, and no longer one for each level. A large fall, or a monitor added to an instrument already below several levels, announced every level with the same message. The subject is unchanged, so a deeper level is announced when it is crossed.
 
 ### feat
+
+- **(notifications)** every date in a message is written `yy-mm-dd`. The price volatility, price target, allocation drift and tax band step messages are shorter: `BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`, `BOVA11 hit target R$ 125,50, close: R$ 125,00.`, `equity allocation 17.5%, above its max of 15% since 26-11-17. Members: BOVA11 10% R$ 1.000,00. Trades and accrual also move it.`, and the tax band step on two lines.
+- **(notifications)** the instrument drawdown, instrument all-time high, portfolio drawdown and portfolio all-time high messages are shorter: dates are `yy-mm-dd`, amounts are in BRL alone, without the conversion, and the wording is terse, as in `Fund closed at R$ 1,91 26-12-07, -7.0% drawdown from R$ 2,06 26-10-09. Below -4% since 26-10-26.`
+- **(notifications)** no message shows the foreign currency conversion any more: every amount is BRL alone, as `R$ 12.345,67`. The events still carry the rate.
 
 - **(tools)** each event `run_monitor` lists carries its `message`, the plain text of the notification as the delivery worker builds it, in a dry run, which still stores and sends nothing, and in a real run. An event with no text omits `message`, and a text that cannot be built omits it and carries `message_error` with the reason, without failing the run.
 

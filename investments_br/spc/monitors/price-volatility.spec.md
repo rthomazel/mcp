@@ -4,6 +4,7 @@ type: spec
 summary: Monitor that notifies the operator when an instrument's price move over a configured window of days is at least a configured number of standard deviations of its recent moves over that window.
 author: Thom
 created: 2026-12-02
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -41,8 +42,8 @@ The monitor runs at the monitor time and judges the latest price date of each se
 - It records nothing otherwise, for an instrument with fewer than 20 moves in the look-back, or with zero volatility, which
   are logged at info level.
 
-The message names the instrument, the date, the window, the move, the variation against the threshold, the volatility and
-the look-back, and the close in BRL and the foreign currency.
+The message names the instrument, the window, the move, the variation in standard deviations, the usual move with the
+look-back, and the close in BRL, as in `BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`
 
 ### Configuration
 
