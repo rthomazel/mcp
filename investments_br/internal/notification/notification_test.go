@@ -141,15 +141,13 @@ func TestInstrumentExtremeRenderers(t *testing.T) {
 		`{"instrument_id":4,"name":"BOVA11","level":"-10","crossed_on":"2026-11-25T00:00:00Z","date":"2026-12-01T00:00:00Z",` +
 			`"drawdown_percent":"-12","close":"88","high_date":"2026-06-01T00:00:00Z","high_close":"100"}`)})
 	require.NoError(t, err)
-	require.Equal(t, "BOVA11 closed at R$ 88,00 on 2026-12-01, -12.0% from its all-time high of R$ 100,00 on 2026-06-01. "+
-		"It has been at or below -10% since 2026-11-25.", text)
+	require.Equal(t, "BOVA11 closed at R$ 88,00 26-12-01, -12.0% drawdown from R$ 100,00 26-06-01. Below -10% since 26-11-25.", text)
 
 	text, err = (&InstrumentATHRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
 		`{"instrument_id":4,"name":"BOVA11","date":"2026-12-01T00:00:00Z","close":"110","previous_high_date":"2026-06-01T00:00:00Z",` +
 			`"previous_high":"100","increase_percent":"10","last_announced_date":"2026-11-10T00:00:00Z"}`)})
 	require.NoError(t, err)
-	require.Equal(t, "BOVA11 closed at a new all-time high of R$ 110,00 on 2026-12-01, +10.0% over the previous high of R$ 100,00 "+
-		"on 2026-06-01. The last high announced was on 2026-11-10.", text)
+	require.Equal(t, "BOVA11 closed at all-time high R$ 110,00 26-12-01, +10.0% over R$ 100,00 26-06-01. Last announced 26-11-10.", text)
 
 	for _, renderer := range []interface {
 		RenderPlainText(context.Context, domain.Event) (string, error)
@@ -166,15 +164,14 @@ func TestPortfolioExtremeRenderers(t *testing.T) {
 		`{"level":"-6","crossed_on":"2026-11-25T00:00:00Z","date":"2026-12-01T00:00:00Z","drawdown_percent":"-9",` +
 			`"value":"910000","high_date":"2026-06-01T00:00:00Z","high_value":"1000000"}`)})
 	require.NoError(t, err)
-	require.Equal(t, "The assets were worth R$ 910.000,00 on 2026-12-01, -9.0% from their all-time high of R$ 1.000.000,00 on 2026-06-01. "+
-		"They have been at or below -6% since 2026-11-25. The series includes deposits, redemptions and accrual, not only the market.", text)
+	require.Equal(t, "Assets worth R$ 910.000,00 26-12-01, -9.0% drawdown from R$ 1.000.000,00 26-06-01. Below -6% since 26-11-25. "+
+		"The series includes deposits, redemptions and accrual, not only the market.", text)
 
 	text, err = (&PortfolioATHRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
 		`{"date":"2026-12-01T00:00:00Z","value":"1100000","previous_high_date":"2026-06-01T00:00:00Z","previous_high":"1000000",` +
 			`"increase_percent":"10","last_announced_date":"2026-11-10T00:00:00Z"}`)})
 	require.NoError(t, err)
-	require.Equal(t, "The assets reached a new all-time high of R$ 1.100.000,00 on 2026-12-01, +10.0% over the previous high of "+
-		"R$ 1.000.000,00 on 2026-06-01. The last high announced was on 2026-11-10. "+
+	require.Equal(t, "Assets at all-time high R$ 1.100.000,00 26-12-01, +10.0% over R$ 1.000.000,00 26-06-01. Last announced 26-11-10. "+
 		"The series includes deposits, redemptions and accrual, not only the market.", text)
 
 	for _, renderer := range []interface {

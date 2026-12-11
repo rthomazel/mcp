@@ -30,13 +30,13 @@ series, or a list of instrument ids.
 
 Both run at the monitor time and judge each selected instrument on its latest price date.
 
-- Instrument drawdown records one `instrument.drawdown` event for every level the drawdown is at or below, unless one
+- Instrument drawdown records one `instrument.drawdown` event for the deepest level the drawdown is at or below, unless one
   exists for the instrument, level and crossing. The subject is the instrument id, the level and the crossing date.
 - Instrument all-time high records one `instrument.ath` event when the latest date is a new high and no such event exists
   for the instrument dated less than the interval before it. The subject is the instrument id and the date. A first price
   is not a new high.
 
-The messages name the instrument, the figures as the US spec lists them, and every close in BRL and the foreign currency.
+The messages name the instrument and the figures as the US spec lists them, in the same short style: dates as `yy-mm-dd` and every amount in BRL alone, as in `Fund closed at R$ 1,91 26-12-07, -7.0% drawdown from R$ 2,06 26-10-09. Below -4% since 26-10-26.`
 
 ### Configuration
 

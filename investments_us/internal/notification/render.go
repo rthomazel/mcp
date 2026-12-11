@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/notify"
 )
 
 // SnapshotIncompleteRenderer describes the incomplete snapshot run for the event's date.
@@ -84,7 +85,7 @@ func (r *SnapshotIncompleteRenderer) RenderPlainText(ctx context.Context, event 
 	return fmt.Sprintf("Snapshot for %s is incomplete: no run was recorded for it.", date), nil
 }
 
-// RenderPlainText names the level, the drawdown, the high, the current value and the crossing date.
+// RenderPlainText names the drawdown, the high with its date and the current value.
 func (r *PortfolioDrawdownRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.PortfolioDrawdownData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
@@ -101,11 +102,9 @@ func (r *PortfolioDrawdownRenderer) RenderPlainText(_ context.Context, event dom
 		return "", err
 	}
 
-	return fmt.Sprintf("Portfolio is down %s%% from its high, crossing the %s%% level on %s.\n"+
-		"Securities value on %s: $%s. High on %s: $%s.\n"+
+	return fmt.Sprintf("Portfolio drawdown %s%% from $%s, %s. Last $%s.\n"+
 		"This value change is affected by sales and withdrawals.",
-		strings.TrimPrefix(drawdown, "-"), data.Level, data.CrossedOn.Format(time.DateOnly),
-		data.Date.Format(time.DateOnly), amounts[0], data.HighDate.Format(time.DateOnly), amounts[1]), nil
+		strings.TrimPrefix(drawdown, "-"), amounts[1], notify.ShortDate(data.HighDate), amounts[0]), nil
 }
 
 // RenderPlainText names the date, the new value, the previous high and the last announced high.
@@ -125,16 +124,10 @@ func (r *PortfolioATHRenderer) RenderPlainText(_ context.Context, event domain.E
 		return "", err
 	}
 
-	last := "none"
-	if data.LastAnnouncedDate != nil {
-		last = data.LastAnnouncedDate.Format(time.DateOnly)
-	}
-
-	return fmt.Sprintf("Portfolio reached a new all-time high on %s: $%s.\n"+
-		"That is $%s (%s%%) above the previous high of $%s on %s. Last announced high: %s.\n"+
+	return fmt.Sprintf("Portfolio all-time high $%s, %s: +$%s (+%s%%) over $%s, %s.%s\n"+
 		"This value change is affected by sales and withdrawals.",
-		data.Date.Format(time.DateOnly), amounts[0], amounts[1], increase,
-		amounts[2], data.PreviousHighDate.Format(time.DateOnly), last), nil
+		amounts[0], notify.ShortDate(data.Date), amounts[1], increase,
+		amounts[2], notify.ShortDate(data.PreviousHighDate), notify.LastAnnounced(data.LastAnnouncedDate)), nil
 }
 
 // RenderPlainText names the window, the market movement, the values, the split between
@@ -296,7 +289,7 @@ func (r *PriceTargetRenderer) RenderPlainText(_ context.Context, event domain.Ev
 	return text, nil
 }
 
-// RenderPlainText names the instrument, the level, the drawdown, the high, the current close and the crossing date.
+// RenderPlainText names the instrument, the drawdown, the high with its date and the current close.
 func (r *InstrumentDrawdownRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.InstrumentDrawdownData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
@@ -313,10 +306,8 @@ func (r *InstrumentDrawdownRenderer) RenderPlainText(_ context.Context, event do
 		return "", err
 	}
 
-	return fmt.Sprintf("%s is down %s%% from its high, crossing the %s%% level on %s.\n"+
-		"Adjusted close on %s: $%s. High on %s: $%s.",
-		data.Instrument, strings.TrimPrefix(drawdown, "-"), data.Level, data.CrossedOn.Format(time.DateOnly),
-		data.Date.Format(time.DateOnly), amounts[0], data.HighDate.Format(time.DateOnly), amounts[1]), nil
+	return fmt.Sprintf("%s drawdown %s%% from $%s, %s. Last $%s.",
+		data.Instrument, strings.TrimPrefix(drawdown, "-"), amounts[1], notify.ShortDate(data.HighDate), amounts[0]), nil
 }
 
 // RenderPlainText names the instrument, the date, the new adjusted close, the previous high and the last announced high.
@@ -336,15 +327,9 @@ func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.
 		return "", err
 	}
 
-	last := "none"
-	if data.LastAnnouncedDate != nil {
-		last = data.LastAnnouncedDate.Format(time.DateOnly)
-	}
-
-	return fmt.Sprintf("%s reached a new all-time high on %s: $%s adjusted close.\n"+
-		"That is %s%% above the previous high of $%s on %s. Last announced high: %s.",
-		data.Instrument, data.Date.Format(time.DateOnly), amounts[0], increase,
-		amounts[1], data.PreviousHighDate.Format(time.DateOnly), last), nil
+	return fmt.Sprintf("%s all-time high $%s, %s: +%s%% over $%s, %s.%s",
+		data.Instrument, amounts[0], notify.ShortDate(data.Date), increase,
+		amounts[1], notify.ShortDate(data.PreviousHighDate), notify.LastAnnounced(data.LastAnnouncedDate)), nil
 }
 
 // percentsAgainst rounds an allocation and the bound it is compared with to one decimal, and to two when

@@ -29,7 +29,7 @@ The drawdown requires a positive `increment_pct`; the high accepts an `interval`
 ## PortfolioDrawdown.Run(ctx Context, params Params) error
 
 1. Read the drawdown state of the portfolio; with no level crossed, log at info level and go on.
-2. For each level, record a portfolio drawdown event with the state, the level and the rate of the day, and as subject the level and the crossing date, joined by an at sign.
+2. For the deepest level, the last of the state, record a portfolio drawdown event with the state, the level and the rate of the day, and as subject the level and the crossing date, joined by an at sign. The shallower levels are not announced.
 
 #### Errors
 

@@ -74,7 +74,7 @@ Only symbols, dates and counts reach the message. The no-run wording covers a pr
 
 1. Decode the event data as PortfolioDrawdownData.
 2. Round the drawdown to one decimal place, halves away from zero, and the two securities values to the whole dollar with wholeDollars.
-3. Return a message naming the level crossed, the rounded drawdown without its sign, the date of the high with its securities value, the current securities value and the crossing date, and saying that this value change is affected by sales and withdrawals.
+3. Return a short message naming the rounded drawdown without its sign, the high with its date as notify.ShortDate (`yy-mm-dd`) and the current securities value, and saying that this value change is affected by sales and withdrawals.
 
 #### Errors
 
@@ -101,7 +101,7 @@ It never repeats the failed event's payload.
 
 1. Decode the event data as PortfolioATHData.
 2. Round the increase percent with roundedPercent.
-3. Return a message naming the date and the new value, the dollar and percent increase over the previous high with its value and date, the date of the last announced high or none, and saying that this value change is affected by sales and withdrawals.
+3. Return a short message naming the new value with its date as notify.ShortDate, the dollar and percent increase over the previous high with its value and date, and the date of the last announced high when there is one, and saying that this value change is affected by sales and withdrawals.
 
 #### Errors
 
@@ -181,7 +181,7 @@ It never repeats the failed event's payload.
 
 1. Decode the event data as InstrumentDrawdownData.
 2. Round the drawdown with roundedPercent and the two closes to cents with dollars.
-3. Return a message naming the instrument, the level crossed, the rounded drawdown without its sign, the crossing date, the adjusted close on the date and the high with its date.
+3. Return a short message naming the instrument, the rounded drawdown without its sign, the high with its date as notify.ShortDate (`yy-mm-dd`) and the last adjusted close, for example `SOXX drawdown 37.9% from $218.19, 26-06-22. Last $135.55.`
 
 #### Errors
 
@@ -195,7 +195,7 @@ It never repeats the failed event's payload.
 
 1. Decode the event data as InstrumentATHData.
 2. Round the increase with roundedPercent and the two closes to cents with dollars.
-3. Return a message naming the instrument, the date and the new adjusted close, the rounded percent above the previous high with its close and date, and the date of the last announced high or none.
+3. Return a short message naming the instrument, the new adjusted close with its date as notify.ShortDate, the rounded percent above the previous high with its close and date, and the date of the last announced high when there is one.
 
 #### Errors
 

@@ -18,22 +18,21 @@ func TestPortfolioDrawdown(t *testing.T) {
 		Date: day("2026-12-01"), Close: "910000", DrawdownPercent: "-9", HighDate: day("2026-06-01"), HighClose: "1000000", Levels: levels,
 	}
 
-	t.Run("one event per level, once", func(t *testing.T) {
+	t.Run("one event for the deepest level, once", func(t *testing.T) {
 		sink := &events{}
 		m := NewPortfolioDrawdown(&monitorStore{pDrawdown: state}, sink, noFX{})
 
 		require.NoError(t, m.Run(ctx, params))
 		require.NoError(t, m.Run(ctx, params))
-		require.Len(t, sink.recorded, 2)
-		require.Equal(t, "-3@2026-11-20", *sink.recorded[0].Subject)
-		require.Equal(t, "-6@2026-11-25", *sink.recorded[1].Subject)
+		require.Len(t, sink.recorded, 1)
+		require.Equal(t, "-6@2026-11-25", *sink.recorded[0].Subject)
 
 		var data domain.PortfolioDrawdownData
-		require.NoError(t, json.Unmarshal(sink.recorded[1].Data, &data))
+		require.NoError(t, json.Unmarshal(sink.recorded[0].Data, &data))
 		require.EqualValues(t, "-6", data.Level)
 		require.EqualValues(t, "910000", data.Value)
 		require.EqualValues(t, "1000000", data.HighValue)
-		require.Equal(t, domain.Events.PortfolioDrawdown, sink.recorded[1].Type)
+		require.Equal(t, domain.Events.PortfolioDrawdown, sink.recorded[0].Type)
 	})
 
 	t.Run("nothing to say", func(t *testing.T) {

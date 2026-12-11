@@ -40,8 +40,8 @@ Return domain.Events.PortfolioDrawdown without domain.NotificationPrefix, portfo
 1. Parse the increment setting.
 2. Read the state through store.GetDrawdownState.
 3. if the state has no levels, log at info level and return nil.
-4. For each level in order, shallowest first, record a portfolio drawdown event through events.Record, with drawdownSubject as its subject and a PortfolioDrawdownData built from the state and the level as its payload.
-5. Log at info level how many levels were recorded and how many were already announced.
+4. Take the deepest level, the last of the state, and record a portfolio drawdown event through events.Record, with drawdownSubject as its subject and a PortfolioDrawdownData built from the state and that level as its payload. The shallower levels are not announced: they would only repeat the same drawdown.
+5. Log at info level the deepest level and whether it was recorded or already announced.
 6. Return nil.
 
 #### Errors
@@ -54,9 +54,9 @@ Return domain.Events.PortfolioDrawdown without domain.NotificationPrefix, portfo
 
 ---
 
-- **4.** if recording fails, return the wrapped error; the levels not yet recorded are recorded by the next run.
+- **4.** if recording fails, return the wrapped error; the level is recorded by the next run.
 
-Recording is idempotent per subject, so repeating the run, or a later run in the same stay, records nothing, and the levels of a stay that was cleared and entered again have a new crossing date and so a new subject. The state is computed by the store from stored snapshots, so the monitor holds no state beyond the outbox.
+Recording is idempotent per subject, so repeating the run, or a later run in the same stay, records nothing, and the level of a stay that was cleared and entered again have a new crossing date and so a new subject. The state is computed by the store from stored snapshots, so the monitor holds no state beyond the outbox.
 
 ## drawdownSubject(level Decimal, crossedOn Date) string
 

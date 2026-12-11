@@ -21,18 +21,17 @@ func TestInstrumentDrawdown(t *testing.T) {
 	params := Params{"increment_pct": "5", "instruments": []any{4}}
 	levels := []domain.DrawdownLevel{{Level: "-5", CrossedOn: day("2026-11-20")}, {Level: "-10", CrossedOn: day("2026-11-25")}}
 
-	t.Run("one event per level", func(t *testing.T) {
+	t.Run("one event for the deepest level", func(t *testing.T) {
 		sink := &events{}
 		m := NewInstrumentDrawdown(&monitorStore{drawdown: drawdownState(levels...)}, instruments{}, sink, noFX{})
 
 		require.NoError(t, m.Run(ctx, params))
 		require.NoError(t, m.Run(ctx, params))
-		require.Len(t, sink.recorded, 2)
-		require.Equal(t, "4@-5@2026-11-20", *sink.recorded[0].Subject)
-		require.Equal(t, "4@-10@2026-11-25", *sink.recorded[1].Subject)
+		require.Len(t, sink.recorded, 1)
+		require.Equal(t, "4@-10@2026-11-25", *sink.recorded[0].Subject)
 
 		var data domain.InstrumentDrawdownData
-		require.NoError(t, json.Unmarshal(sink.recorded[1].Data, &data))
+		require.NoError(t, json.Unmarshal(sink.recorded[0].Data, &data))
 		require.Equal(t, "BOVA11", data.Name)
 		require.EqualValues(t, "-10", data.Level)
 		require.EqualValues(t, "100", data.HighClose)

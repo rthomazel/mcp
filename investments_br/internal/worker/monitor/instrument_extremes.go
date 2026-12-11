@@ -68,7 +68,7 @@ func (m *InstrumentDrawdown) Run(ctx context.Context, params Params) error {
 	return errors.Join(failures...)
 }
 
-// judge records the levels of one instrument. An instrument that is not registered is logged and skipped.
+// judge records the deepest level of one instrument. An instrument that is not registered is logged and skipped.
 func (m *InstrumentDrawdown) judge(ctx context.Context, id int, increment decimal.Decimal) error {
 	name, ok, err := instrumentName(ctx, m.instruments, "instrument drawdown", id)
 	if err != nil || !ok {
@@ -88,20 +88,20 @@ func (m *InstrumentDrawdown) judge(ctx context.Context, id int, increment decima
 
 	rate := m.fx.Rate(ctx, state.Date)
 
-	for _, level := range state.Levels {
-		data, err := json.Marshal(domain.InstrumentDrawdownData{
-			InstrumentID: id, Name: name, Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date,
-			DrawdownPercent: state.DrawdownPercent, Close: state.Close, HighDate: state.HighDate, HighClose: state.HighClose, FX: rate,
-		})
-		if err != nil {
-			return fmt.Errorf("encoding event data: %w", err)
-		}
+	level := state.Levels[len(state.Levels)-1]
 
-		subject := strconv.Itoa(id) + "@" + string(level.Level) + "@" + level.CrossedOn.Format(time.DateOnly)
+	data, err := json.Marshal(domain.InstrumentDrawdownData{
+		InstrumentID: id, Name: name, Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date,
+		DrawdownPercent: state.DrawdownPercent, Close: state.Close, HighDate: state.HighDate, HighClose: state.HighClose, FX: rate,
+	})
+	if err != nil {
+		return fmt.Errorf("encoding event data: %w", err)
+	}
 
-		if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.InstrumentDrawdown, Subject: &subject, Data: data}); err != nil {
-			return fmt.Errorf("recording event: %w", err)
-		}
+	subject := strconv.Itoa(id) + "@" + string(level.Level) + "@" + level.CrossedOn.Format(time.DateOnly)
+
+	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.InstrumentDrawdown, Subject: &subject, Data: data}); err != nil {
+		return fmt.Errorf("recording event: %w", err)
 	}
 
 	return nil

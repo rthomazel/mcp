@@ -17,3 +17,15 @@ Turns an event into plain, channel-neutral text. Each server provides the render
 ## IsNotification(eventType string) bool
 
 Return whether eventType starts with Prefix.
+
+## ShortDateLayout = "06-01-02"
+
+The layout of ShortDate.
+
+## ShortDate(date Time) string
+
+Return the date as `yy-mm-dd`, for example 26-12-07, the compact form notification texts use.
+
+## LastAnnounced(date *Time) string
+
+Return " Last announced " and the short date and a period, led by a space, for a date; return an empty string for nil. Renderers append it to the message of an all-time high.

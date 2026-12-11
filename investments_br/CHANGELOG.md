@@ -2,7 +2,13 @@
 
 ## Unreleased
 
+### fix
+
+- **(monitors)** instrument drawdown and portfolio drawdown record one event for the deepest level the drawdown is at or below, and no longer one for each level. A large fall, or a monitor added to an instrument already below several levels, announced every level with the same message. The subject is unchanged, so a deeper level is announced when it is crossed.
+
 ### feat
+
+- **(notifications)** the instrument drawdown, instrument all-time high, portfolio drawdown and portfolio all-time high messages are shorter: dates are `yy-mm-dd`, amounts are in BRL alone, without the conversion, and the wording is terse, as in `Fund closed at R$ 1,91 26-12-07, -7.0% drawdown from R$ 2,06 26-10-09. Below -4% since 26-10-26.`
 
 - **(tools)** each event `run_monitor` lists carries its `message`, the plain text of the notification as the delivery worker builds it, in a dry run, which still stores and sends nothing, and in a real run. An event with no text omits `message`, and a text that cannot be built omits it and carries `message_error` with the reason, without failing the run.
 

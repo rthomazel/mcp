@@ -37,7 +37,7 @@ func (m *PortfolioDrawdown) ValidateParams(params Params) error {
 	return err
 }
 
-// Run records one event per level the drawdown is at or below, once for each stay.
+// Run records one event for the deepest level the drawdown is at or below, once for each stay.
 func (m *PortfolioDrawdown) Run(ctx context.Context, params Params) error {
 	increment, err := portfolioDrawdownSettings(params)
 	if err != nil {
@@ -57,20 +57,20 @@ func (m *PortfolioDrawdown) Run(ctx context.Context, params Params) error {
 
 	rate := m.fx.Rate(ctx, state.Date)
 
-	for _, level := range state.Levels {
-		data, err := json.Marshal(domain.PortfolioDrawdownData{
-			Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date, DrawdownPercent: state.DrawdownPercent,
-			Value: state.Close, HighDate: state.HighDate, HighValue: state.HighClose, FX: rate,
-		})
-		if err != nil {
-			return fmt.Errorf("encoding event data: %w", err)
-		}
+	level := state.Levels[len(state.Levels)-1]
 
-		subject := string(level.Level) + "@" + level.CrossedOn.Format(time.DateOnly)
+	data, err := json.Marshal(domain.PortfolioDrawdownData{
+		Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date, DrawdownPercent: state.DrawdownPercent,
+		Value: state.Close, HighDate: state.HighDate, HighValue: state.HighClose, FX: rate,
+	})
+	if err != nil {
+		return fmt.Errorf("encoding event data: %w", err)
+	}
 
-		if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.PortfolioDrawdown, Subject: &subject, Data: data}); err != nil {
-			return fmt.Errorf("recording event: %w", err)
-		}
+	subject := string(level.Level) + "@" + level.CrossedOn.Format(time.DateOnly)
+
+	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.PortfolioDrawdown, Subject: &subject, Data: data}); err != nil {
+		return fmt.Errorf("recording event: %w", err)
 	}
 
 	return nil

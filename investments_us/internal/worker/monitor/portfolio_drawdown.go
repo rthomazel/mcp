@@ -59,30 +59,24 @@ func (m *PortfolioDrawdown) Run(ctx context.Context, params Params) error {
 		return nil
 	}
 
-	var recorded int
+	level := state.Levels[len(state.Levels)-1]
 
-	for _, level := range state.Levels {
-		data, err := json.Marshal(domain.PortfolioDrawdownData{
-			Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date, DrawdownPercent: state.DrawdownPercent,
-			ValueUSD: state.ValueUSD, HighDate: state.HighDate, HighValueUSD: state.HighValueUSD,
-		})
-		if err != nil {
-			return fmt.Errorf("encoding event data: %w", err)
-		}
-
-		subject := drawdownSubject(level.Level, level.CrossedOn)
-
-		created, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.PortfolioDrawdown, Subject: &subject, Data: data})
-		if err != nil {
-			return fmt.Errorf("recording event: %w", err)
-		}
-
-		if created {
-			recorded++
-		}
+	data, err := json.Marshal(domain.PortfolioDrawdownData{
+		Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date, DrawdownPercent: state.DrawdownPercent,
+		ValueUSD: state.ValueUSD, HighDate: state.HighDate, HighValueUSD: state.HighValueUSD,
+	})
+	if err != nil {
+		return fmt.Errorf("encoding event data: %w", err)
 	}
 
-	slog.InfoContext(ctx, "drawdown monitor: judged levels", "levels", len(state.Levels), "recorded", recorded)
+	subject := drawdownSubject(level.Level, level.CrossedOn)
+
+	created, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.PortfolioDrawdown, Subject: &subject, Data: data})
+	if err != nil {
+		return fmt.Errorf("recording event: %w", err)
+	}
+
+	slog.InfoContext(ctx, "drawdown monitor: judged deepest level", "levels", len(state.Levels), "level", level.Level, "recorded", created)
 
 	return nil
 }

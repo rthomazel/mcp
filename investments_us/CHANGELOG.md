@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## Unreleased
+
+### fix
+
+- **(monitors)** instrument drawdown and portfolio drawdown record one event for the deepest level the drawdown is at or below, and no longer one for each level. A large fall, or a monitor added to an instrument already below several levels, announced every level with the same message. The subject is unchanged, so a deeper level is announced when it is crossed.
+
+### feat
+
+- **(notifications)** the instrument drawdown, instrument all-time high, portfolio drawdown and portfolio all-time high messages are shorter: dates are `yy-mm-dd` and the wording is terse, as in `SOXX drawdown 37.9% from $218.19, 26-06-22. Last $135.55.`
+
 ## [0.8.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.0) feat: run a monitor on demand
 
 ### feat

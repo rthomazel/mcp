@@ -66,7 +66,7 @@ Name the instrument, the move over the window with its dates, the variation agai
 
 ## InstrumentDrawdownRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, its close and its distance from the all-time high with the high's date, and the level with the date the stay at it began; every price with Money.
+Name the instrument, its close with its date, the drawdown from the all-time high with the high's date, and the level with the date the stay at it began, for example `Fund closed at R$ 1,91 26-12-07, -7.0% drawdown from R$ 2,06 26-10-09. Below -4% since 26-10-26.` Dates are `yy-mm-dd` through notify.ShortDate and prices are BRL alone, without the foreign currency.
 
 #### Errors
 
@@ -74,7 +74,7 @@ Name the instrument, its close and its distance from the all-time high with the 
 
 ## InstrumentATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the new high and its increase over the previous high with its date, and the date of the last high announced when there is one.
+Name the instrument, the new high with its date and its increase over the previous high with its date, and the date of the last high announced when there is one, through notify.LastAnnounced. Dates are `yy-mm-dd` and prices are BRL alone.
 
 #### Errors
 
@@ -82,7 +82,7 @@ Name the instrument, the new high and its increase over the previous high with i
 
 ## PortfolioDrawdownRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the value of the assets and its distance from the all-time high with the high's date, the level with the date the stay at it began, and say that the series includes deposits, redemptions and accrual and not only the market; every amount with Money.
+Name the value of the assets and its distance from the all-time high with the high's date, the level with the date the stay at it began, and say that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
 
 #### Errors
 
@@ -90,7 +90,7 @@ Name the value of the assets and its distance from the all-time high with the hi
 
 ## PortfolioATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the new high of the assets and its increase over the previous high with its date, the date of the last high announced when there is one, and say that the series includes deposits, redemptions and accrual and not only the market; every amount with Money.
+Name the new high of the assets and its increase over the previous high with its date, the date of the last high announced when there is one, and say that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
 
 #### Errors
 

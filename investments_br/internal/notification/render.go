@@ -187,16 +187,16 @@ func (r *PriceVolatilityRenderer) RenderPlainText(_ context.Context, event domai
 		data.Variation, data.Threshold, Percent(data.VolatilityPercent), data.Lookback, data.Moves, Money(data.Close, data.FX)), nil
 }
 
-// RenderPlainText names the instrument, its price against the high, the level and when the stay at it began.
+// RenderPlainText names the instrument, its close, the drawdown from the high, the level and when the stay at it began.
 func (r *InstrumentDrawdownRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.InstrumentDrawdownData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
 		return "", fmt.Errorf("decoding instrument drawdown data: %w", err)
 	}
 
-	return fmt.Sprintf("%s closed at %s on %s, %s from its all-time high of %s on %s. It has been at or below %s%% since %s.",
-		data.Name, Money(data.Close, data.FX), data.Date.Format(time.DateOnly), Percent(data.DrawdownPercent),
-		Money(data.HighClose, data.FX), data.HighDate.Format(time.DateOnly), data.Level, data.CrossedOn.Format(time.DateOnly)), nil
+	return fmt.Sprintf("%s closed at %s %s, %s drawdown from %s %s. Below %s%% since %s.",
+		data.Name, BRL(data.Close), notify.ShortDate(data.Date), Percent(data.DrawdownPercent),
+		BRL(data.HighClose), notify.ShortDate(data.HighDate), data.Level, notify.ShortDate(data.CrossedOn)), nil
 }
 
 // RenderPlainText names the instrument, the new high and the one it passed.
@@ -206,14 +206,9 @@ func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.
 		return "", fmt.Errorf("decoding instrument all-time high data: %w", err)
 	}
 
-	text := fmt.Sprintf("%s closed at a new all-time high of %s on %s, %s over the previous high of %s on %s.",
-		data.Name, Money(data.Close, data.FX), data.Date.Format(time.DateOnly), Percent(data.IncreasePercent),
-		Money(data.PreviousHigh, data.FX), data.PreviousHighDate.Format(time.DateOnly))
-	if data.LastAnnouncedDate != nil {
-		text += " The last high announced was on " + data.LastAnnouncedDate.Format(time.DateOnly) + "."
-	}
-
-	return text, nil
+	return fmt.Sprintf("%s closed at all-time high %s %s, %s over %s %s.%s",
+		data.Name, BRL(data.Close), notify.ShortDate(data.Date), Percent(data.IncreasePercent),
+		BRL(data.PreviousHigh), notify.ShortDate(data.PreviousHighDate), notify.LastAnnounced(data.LastAnnouncedDate)), nil
 }
 
 // RenderPlainText names the assets' value against the high, the level and when the stay at it began, and says that
@@ -224,10 +219,10 @@ func (r *PortfolioDrawdownRenderer) RenderPlainText(_ context.Context, event dom
 		return "", fmt.Errorf("decoding portfolio drawdown data: %w", err)
 	}
 
-	return fmt.Sprintf("The assets were worth %s on %s, %s from their all-time high of %s on %s. They have been at or below %s%% since %s. "+
+	return fmt.Sprintf("Assets worth %s %s, %s drawdown from %s %s. Below %s%% since %s. "+
 		"The series includes deposits, redemptions and accrual, not only the market.",
-		Money(data.Value, data.FX), data.Date.Format(time.DateOnly), Percent(data.DrawdownPercent),
-		Money(data.HighValue, data.FX), data.HighDate.Format(time.DateOnly), data.Level, data.CrossedOn.Format(time.DateOnly)), nil
+		BRL(data.Value), notify.ShortDate(data.Date), Percent(data.DrawdownPercent),
+		BRL(data.HighValue), notify.ShortDate(data.HighDate), data.Level, notify.ShortDate(data.CrossedOn)), nil
 }
 
 // RenderPlainText names the assets' new high and the one it passed.
@@ -237,14 +232,9 @@ func (r *PortfolioATHRenderer) RenderPlainText(_ context.Context, event domain.E
 		return "", fmt.Errorf("decoding portfolio all-time high data: %w", err)
 	}
 
-	text := fmt.Sprintf("The assets reached a new all-time high of %s on %s, %s over the previous high of %s on %s.",
-		Money(data.Value, data.FX), data.Date.Format(time.DateOnly), Percent(data.IncreasePercent),
-		Money(data.PreviousHigh, data.FX), data.PreviousHighDate.Format(time.DateOnly))
-	if data.LastAnnouncedDate != nil {
-		text += " The last high announced was on " + data.LastAnnouncedDate.Format(time.DateOnly) + "."
-	}
-
-	return text + " The series includes deposits, redemptions and accrual, not only the market.", nil
+	return fmt.Sprintf("Assets at all-time high %s %s, %s over %s %s.%s The series includes deposits, redemptions and accrual, not only the market.",
+		BRL(data.Value), notify.ShortDate(data.Date), Percent(data.IncreasePercent),
+		BRL(data.PreviousHigh), notify.ShortDate(data.PreviousHighDate), notify.LastAnnounced(data.LastAnnouncedDate)), nil
 }
 
 // RenderPlainText names the window, the movement as a percent and in BRL, the values before and after, how much of

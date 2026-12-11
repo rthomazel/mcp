@@ -60,6 +60,6 @@ Return domain.Events.InstrumentDrawdown without domain.NotificationPrefix, instr
 1. Read the state through store.GetInstrumentDrawdownState.
 2. if the ticker is not registered, log a warning and return nil.
 3. if the state has no levels, which includes an instrument with no price on the latest price date, log at info level and return nil.
-4. For each level in order, shallowest first, record an instrument drawdown event through events.Record, with the ticker, an at sign and drawdownSubject as its subject and an InstrumentDrawdownData built from the state and the level as its payload.
+4. Take the deepest level, the last of the state, and record an instrument drawdown event through events.Record, with the ticker, an at sign and drawdownSubject as its subject and an InstrumentDrawdownData built from the state and that level as its payload. The shallower levels are not announced: they would only repeat the same drawdown, which is what a new instrument would otherwise flood the channel with.
 
-Recording is idempotent per subject, so repeating the run, or a later run in the same stay, records nothing; a level of a stay that was cleared and entered again has a new crossing date and so a new subject. The monitor holds no state beyond the outbox.
+Recording is idempotent per subject, so repeating the run, or a later run in the same stay, records nothing; the level of a stay that was cleared and entered again has a new crossing date and so a new subject. The monitor holds no state beyond the outbox.

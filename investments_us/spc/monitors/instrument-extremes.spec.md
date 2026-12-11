@@ -39,19 +39,21 @@ price date of the store. An instrument with no price on that date is skipped.
 
 ### Instrument drawdown
 
-- For every level the instrument's drawdown is at or below, it records one instrument
+- For the deepest level the instrument's drawdown is at or below, it records one instrument
   drawdown event unless one exists for that instrument, level and crossing. The subject of
-  the event is the instrument, the level and the crossing date.
+  the event is the instrument, the level and the crossing date. Shallower levels are not
+  announced.
 - It records nothing for an instrument shallower than the first level or with no prices.
 
 Each level is announced once per stay below it, as for the portfolio drawdown: a recovery above
 a level clears it, a new high clears all levels, a fall past several levels in a day announces
-each, and weekends judge the same date again and record nothing new. Changing the increment
-keeps levels that are still multiples of it. Enabling the monitor while an instrument is
-already below levels announces them, one message each.
+the deepest, and weekends judge the same date again and record nothing new. Changing the
+increment keeps levels that are still multiples of it. Enabling the monitor while an instrument
+is already below levels announces the deepest, one message.
 
-The message names the instrument, the level, the drawdown and its date, the date of the
-high, the crossing date, and the adjusted close at the high and now.
+The message is short: the instrument, the drawdown, the high and its date, and the last
+adjusted close, as in `SOXX drawdown 37.9% from $218.19, 26-06-22. Last $135.55.` Dates are
+written `yy-mm-dd`. The all-time high message follows the same style.
 
 ### Instrument all-time high
 
@@ -89,8 +91,8 @@ monitors:
 
 ## Acceptance criteria
 
-- With an increment of 5, an instrument that falls from its high to -11 records its -5 and
-  -10 events once; later days at or below those levels record nothing; after a recovery above
+- With an increment of 5, an instrument that falls from its high to -11 records its -10
+  event once, without a -5 event; later days at or below those levels record nothing; after a recovery above
   -5 and a new fall to -5, the -5 level is announced again.
 - A split or a dividend does not change the drawdown.
 - With the default interval, an instrument's new highs on consecutive days record one event;
