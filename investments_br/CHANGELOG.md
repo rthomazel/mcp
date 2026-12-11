@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## Unreleased
+## [0.7.1](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.1) fix: announce the deepest drawdown level only, shorter messages
 
 ### fix
 
