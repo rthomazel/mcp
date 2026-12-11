@@ -208,7 +208,7 @@ func TestAllocationDriftRenderer(t *testing.T) {
 	text, err := (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
 	require.Equal(t, "equity allocation 17.5%, above its max of 15% since 26-11-17. "+
-		"Members: BOVA11 10% (R$ 1.000,00). Trades and accrual also move it.", text)
+		"Members: BOVA11 10% R$ 1.000,00. Trades and accrual also move it.", text)
 
 	_, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)

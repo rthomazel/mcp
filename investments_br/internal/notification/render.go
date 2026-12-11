@@ -293,7 +293,7 @@ func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domai
 	if len(data.Members) > 0 {
 		members := make([]string, len(data.Members))
 		for i, member := range data.Members {
-			members[i] = fmt.Sprintf("%s %s%% (%s)", member.Name, member.AllocationPercent, BRL(member.Value))
+			members[i] = fmt.Sprintf("%s %s%% %s", member.Name, member.AllocationPercent, BRL(member.Value))
 		}
 
 		text.WriteString(" Members: " + strings.Join(members, ", ") + ".")

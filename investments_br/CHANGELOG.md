@@ -8,7 +8,7 @@
 
 ### feat
 
-- **(notifications)** every date in a message is written `yy-mm-dd`. The price volatility, price target, allocation drift and tax band step messages are shorter: `BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`, `BOVA11 hit target R$ 125,50, close: R$ 125,00.`, `equity allocation 17.5%, above its max of 15% since 26-11-17. Members: BOVA11 10% (R$ 1.000,00). Trades and accrual also move it.`, and the tax band step on two lines.
+- **(notifications)** every date in a message is written `yy-mm-dd`. The price volatility, price target, allocation drift and tax band step messages are shorter: `BOVA11 +2.4% over 1d, 2.4σ. Usual move +1.0%, 3mo. Close: R$ 125,00.`, `BOVA11 hit target R$ 125,50, close: R$ 125,00.`, `equity allocation 17.5%, above its max of 15% since 26-11-17. Members: BOVA11 10% R$ 1.000,00. Trades and accrual also move it.`, and the tax band step on two lines.
 - **(notifications)** the instrument drawdown, instrument all-time high, portfolio drawdown and portfolio all-time high messages are shorter: dates are `yy-mm-dd`, amounts are in BRL alone, without the conversion, and the wording is terse, as in `Fund closed at R$ 1,91 26-12-07, -7.0% drawdown from R$ 2,06 26-10-09. Below -4% since 26-10-26.`
 - **(notifications)** no message shows the foreign currency conversion any more: every amount is BRL alone, as `R$ 12.345,67`. The events still carry the rate.
 
