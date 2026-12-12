@@ -22,9 +22,35 @@ func BRL(brl decimal.Decimal) string {
 
 // Percent writes a percent to one decimal with its sign: `-3.4%`, `+1.0%`.
 func Percent(percent decimal.Decimal) string {
-	amount, err := domain.NewAmount(percent)
+	return Points(percent) + "%"
+}
+
+// Plain writes a number to the given decimal places, without a sign added.
+func Plain(number decimal.Decimal, places int32) string {
+	amount, err := domain.NewAmount(number)
 	if err != nil {
-		return string(percent) + "%"
+		return string(number)
+	}
+
+	return string(amount.Fixed(places))
+}
+
+// percentsAgainst rounds an allocation and the bound it is compared with to one decimal, and to two when that would
+// show them equal, so a group outside its band never reads as exactly at the bound.
+func percentsAgainst(allocation, bound decimal.Decimal) (allocationText, boundText string) {
+	allocationText, boundText = Plain(allocation, 1), Plain(bound, 1)
+	if allocationText == boundText {
+		allocationText, boundText = Plain(allocation, 2), Plain(bound, 2)
+	}
+
+	return allocationText, boundText
+}
+
+// Points writes a number of percentage points to one decimal with its sign: `-3.3`, `+1.0`.
+func Points(points decimal.Decimal) string {
+	amount, err := domain.NewAmount(points)
+	if err != nil {
+		return string(points)
 	}
 
 	text := string(amount.Fixed(1))
@@ -32,7 +58,7 @@ func Percent(percent decimal.Decimal) string {
 		text = "+" + text
 	}
 
-	return text + "%"
+	return text
 }
 
 // group writes a fixed-point decimal with the thousands separated and the given decimal separator.

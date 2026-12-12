@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.7.3](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.3) fix: shorter instrument performance message, rounded allocation percents
+
+### fix
+
+- **(notifications)** the allocation drift message rounds the group's allocation, the bound and each member's allocation to one decimal, two when the allocation and the bound would read equal, as the US server does. They were written with every decimal the database computed.
+
+### feat
+
+- **(notifications)** the instrument performance message is shorter: the window dates and the threshold are gone, the spread is rounded to one decimal, as in `Guepardo underperformed over 30d: -2.2%. CDI +1.1%. Spread -3.3. Last: R$ 56,45. Excludes payouts.`
+
 ## [0.7.2](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.2) fix: shorter portfolio movement message, price volatility minimum move
 
 ### fix

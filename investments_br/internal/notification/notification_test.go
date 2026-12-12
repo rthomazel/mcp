@@ -207,8 +207,23 @@ func TestAllocationDriftRenderer(t *testing.T) {
 
 	text, err := (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	require.Equal(t, "equity allocation 17.5%, above its max of 15% since 26-11-17. "+
-		"Members: BOVA11 10% R$ 1.000,00. Trades and accrual also move it.", text)
+	require.Equal(t, "equity allocation 17.5%, above its max of 15.0% since 26-11-17. "+
+		"Members: BOVA11 10.0% R$ 1.000,00. Trades and accrual also move it.", text)
+
+	long := domain.Event{Data: []byte(`{"group":"equity","side":"above","date":"2026-12-01T00:00:00Z","stay_start":"2026-11-17T00:00:00Z",` +
+		`"allocation_percent":"17.5432198765","max_percent":"15","members":[{"instrument_id":4,"name":"BOVA11","allocation_percent":"10.0449123","value":"1000"}]}`)}
+
+	text, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), long)
+	require.NoError(t, err)
+	require.Equal(t, "equity allocation 17.5%, above its max of 15.0% since 26-11-17. "+
+		"Members: BOVA11 10.0% R$ 1.000,00. Trades and accrual also move it.", text)
+
+	close := domain.Event{Data: []byte(`{"group":"equity","side":"above","date":"2026-12-01T00:00:00Z","stay_start":"2026-11-17T00:00:00Z",` +
+		`"allocation_percent":"15.0412","max_percent":"15"}`)}
+
+	text, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), close)
+	require.NoError(t, err)
+	require.Contains(t, text, "equity allocation 15.04%, above its max of 15.00% since")
 
 	_, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
@@ -222,12 +237,11 @@ func TestInstrumentPerformanceRenderer(t *testing.T) {
 
 	text, err := (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("up"))
 	require.NoError(t, err)
-	require.Equal(t, "BOVA11 outperformed CDI over 30d, from 26-11-02 to 26-12-01: +5.0% against +1.0%, a spread of 4 points "+
-		"against a threshold of 2. Price return, without payouts. Price: R$ 125,00.", text)
+	require.Equal(t, "BOVA11 outperformed over 30d: +5.0%. CDI +1.0%. Spread +4.0. Last: R$ 125,00. Excludes payouts.", text)
 
 	text, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("down"))
 	require.NoError(t, err)
-	require.Contains(t, text, "BOVA11 underperformed CDI")
+	require.Contains(t, text, "BOVA11 underperformed over 30d")
 
 	_, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)
