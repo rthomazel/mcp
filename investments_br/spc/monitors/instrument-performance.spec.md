@@ -48,8 +48,8 @@ The monitor runs at the monitor time and judges the latest price date of each en
 - It records nothing otherwise, for an instrument or a benchmark with no price on or before the window's start, or a window
   with a missing rate, which are logged at info level.
 
-The message names the instrument and benchmark, the window and its dates, both returns, the spread against the threshold,
-and the latest price in BRL. The wording is the renderer's.
+The message names the instrument, the window, both returns, the spread in points and the latest price in BRL, and says the
+returns exclude payouts. It shows neither the window dates nor the threshold. The wording is the renderer's.
 
 ### Configuration
 

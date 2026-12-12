@@ -222,12 +222,11 @@ func TestInstrumentPerformanceRenderer(t *testing.T) {
 
 	text, err := (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("up"))
 	require.NoError(t, err)
-	require.Equal(t, "BOVA11 outperformed CDI over 30d, from 26-11-02 to 26-12-01: +5.0% against +1.0%, a spread of 4 points "+
-		"against a threshold of 2. Price return, without payouts. Price: R$ 125,00.", text)
+	require.Equal(t, "BOVA11 outperformed over 30d: +5.0%. CDI +1.0%. Spread +4.0. Last: R$ 125,00. Excludes payouts.", text)
 
 	text, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), event("down"))
 	require.NoError(t, err)
-	require.Contains(t, text, "BOVA11 underperformed CDI")
+	require.Contains(t, text, "BOVA11 underperformed over 30d")
 
 	_, err = (&InstrumentPerformanceRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)

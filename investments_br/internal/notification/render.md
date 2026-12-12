@@ -114,7 +114,7 @@ Name the group, the allocation, the side and the bound that was crossed, the sta
 
 ## InstrumentPerformanceRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Say the instrument outperformed or underperformed the benchmark over the window with its dates, both returns, the spread in points against the threshold, that the returns are price returns without payouts, and the latest price with BRL.
+Say the instrument outperformed or underperformed over the window with its return, then the benchmark's return, the spread in points to one decimal with its sign, the latest price in BRL, and that the returns exclude payouts, for example `Guepardo underperformed over 30d: -2.2%. CDI +1.1%. Spread -3.3. Last: R$ 56,45. Excludes payouts.` Neither the dates nor the threshold are shown.
 
 #### Errors
 

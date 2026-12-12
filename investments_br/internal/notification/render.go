@@ -302,8 +302,8 @@ func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domai
 	return text.String() + " Trades and accrual also move it.", nil
 }
 
-// RenderPlainText names the instrument and benchmark, the window with its dates, both returns, the spread against the
-// threshold, and the latest price. The returns are price returns: they leave out what the instrument paid out.
+// RenderPlainText names the instrument, the window, both returns, the spread and the latest price. The returns are price
+// returns: they leave out what the instrument paid out.
 func (r *InstrumentPerformanceRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.InstrumentPerformanceData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
@@ -315,10 +315,9 @@ func (r *InstrumentPerformanceRenderer) RenderPlainText(_ context.Context, event
 		word = "underperformed"
 	}
 
-	return fmt.Sprintf("%s %s %s over %s, from %s to %s: %s against %s, a spread of %s points against a threshold of %s. "+
-		"Price return, without payouts. Price: %s.",
-		data.Name, word, data.Benchmark, data.Window, notify.ShortDate(data.StartDate), notify.ShortDate(data.Date),
-		Percent(data.Return), Percent(data.BenchmarkReturn), data.Spread, data.Threshold, BRL(data.Close)), nil
+	return fmt.Sprintf("%s %s over %s: %s. %s %s. Spread %s. Last: %s. Excludes payouts.",
+		data.Name, word, data.Window, Percent(data.Return), data.Benchmark, Percent(data.BenchmarkReturn),
+		Points(data.Spread), BRL(data.Close)), nil
 }
 
 // RenderPlainText names the holding, its maturity date and the days left or gone, and its value.

@@ -22,9 +22,14 @@ func BRL(brl decimal.Decimal) string {
 
 // Percent writes a percent to one decimal with its sign: `-3.4%`, `+1.0%`.
 func Percent(percent decimal.Decimal) string {
-	amount, err := domain.NewAmount(percent)
+	return Points(percent) + "%"
+}
+
+// Points writes a number of percentage points to one decimal with its sign: `-3.3`, `+1.0`.
+func Points(points decimal.Decimal) string {
+	amount, err := domain.NewAmount(points)
 	if err != nil {
-		return string(percent) + "%"
+		return string(points)
 	}
 
 	text := string(amount.Fixed(1))
@@ -32,7 +37,7 @@ func Percent(percent decimal.Decimal) string {
 		text = "+" + text
 	}
 
-	return text + "%"
+	return text
 }
 
 // group writes a fixed-point decimal with the thousands separated and the given decimal separator.
