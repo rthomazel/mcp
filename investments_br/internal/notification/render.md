@@ -106,7 +106,7 @@ Return notify.Movement.Text with the label Assets, the unsigned market percent, 
 
 ## AllocationDriftRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the group, the allocation, the side and the bound that was crossed, the start of the stay, the members with their allocation and value, and say that trades and accrual also move the allocation.
+Name the group, the allocation, the side and the bound that was crossed, with percents to one decimal (two when the allocation and the bound would read equal), the start of the stay, the members with their allocation and value, and say that trades and accrual also move the allocation.
 
 #### Errors
 

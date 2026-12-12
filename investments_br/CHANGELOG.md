@@ -1,6 +1,10 @@
 # CHANGELOG
 
-## [0.7.3](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.3) fix: shorter instrument performance message
+## [0.7.3](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.3) fix: shorter instrument performance message, rounded allocation percents
+
+### fix
+
+- **(notifications)** the allocation drift message rounds the group's allocation, the bound and each member's allocation to one decimal, two when the allocation and the bound would read equal, as the US server does. They were written with every decimal the database computed.
 
 ### feat
 

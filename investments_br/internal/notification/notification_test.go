@@ -207,8 +207,23 @@ func TestAllocationDriftRenderer(t *testing.T) {
 
 	text, err := (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), event)
 	require.NoError(t, err)
-	require.Equal(t, "equity allocation 17.5%, above its max of 15% since 26-11-17. "+
-		"Members: BOVA11 10% R$ 1.000,00. Trades and accrual also move it.", text)
+	require.Equal(t, "equity allocation 17.5%, above its max of 15.0% since 26-11-17. "+
+		"Members: BOVA11 10.0% R$ 1.000,00. Trades and accrual also move it.", text)
+
+	long := domain.Event{Data: []byte(`{"group":"equity","side":"above","date":"2026-12-01T00:00:00Z","stay_start":"2026-11-17T00:00:00Z",` +
+		`"allocation_percent":"17.5432198765","max_percent":"15","members":[{"instrument_id":4,"name":"BOVA11","allocation_percent":"10.0449123","value":"1000"}]}`)}
+
+	text, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), long)
+	require.NoError(t, err)
+	require.Equal(t, "equity allocation 17.5%, above its max of 15.0% since 26-11-17. "+
+		"Members: BOVA11 10.0% R$ 1.000,00. Trades and accrual also move it.", text)
+
+	close := domain.Event{Data: []byte(`{"group":"equity","side":"above","date":"2026-12-01T00:00:00Z","stay_start":"2026-11-17T00:00:00Z",` +
+		`"allocation_percent":"15.0412","max_percent":"15"}`)}
+
+	text, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), close)
+	require.NoError(t, err)
+	require.Contains(t, text, "equity allocation 15.04%, above its max of 15.00% since")
 
 	_, err = (&AllocationDriftRenderer{}).RenderPlainText(context.Background(), domain.Event{Data: []byte(`x`)})
 	require.Error(t, err)

@@ -280,20 +280,22 @@ func (r *AllocationDriftRenderer) RenderPlainText(_ context.Context, event domai
 		bound, word = data.MaxPercent, "max"
 	}
 
-	var text strings.Builder
-
-	fmt.Fprintf(&text, "%s allocation %s%%, %s its %s of ", data.Group, data.AllocationPercent, data.Side, word)
+	allocation, limit := Plain(data.AllocationPercent, 1), ""
 
 	if bound != nil {
-		fmt.Fprintf(&text, "%s%%", *bound)
+		allocation, limit = percentsAgainst(data.AllocationPercent, *bound)
 	}
+
+	var text strings.Builder
+
+	fmt.Fprintf(&text, "%s allocation %s%%, %s its %s of %s%%", data.Group, allocation, data.Side, word, limit)
 
 	fmt.Fprintf(&text, " since %s.", notify.ShortDate(data.StayStart))
 
 	if len(data.Members) > 0 {
 		members := make([]string, len(data.Members))
 		for i, member := range data.Members {
-			members[i] = fmt.Sprintf("%s %s%% %s", member.Name, member.AllocationPercent, BRL(member.Value))
+			members[i] = fmt.Sprintf("%s %s%% %s", member.Name, Plain(member.AllocationPercent, 1), BRL(member.Value))
 		}
 
 		text.WriteString(" Members: " + strings.Join(members, ", ") + ".")
