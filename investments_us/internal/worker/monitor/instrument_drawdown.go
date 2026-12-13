@@ -96,7 +96,7 @@ func (m *InstrumentDrawdown) judge(ctx context.Context, ticker string, increment
 }
 
 func instrumentDrawdownSettings(params Params) (domain.Decimal, Selection, error) {
-	if err := params.Unknown(incrementKey, instrumentsKey); err != nil {
+	if err := params.Unknown(incrementKey, heldInstrumentsKey, instrumentsKey); err != nil {
 		return "", Selection{}, err
 	}
 

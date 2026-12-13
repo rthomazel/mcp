@@ -57,8 +57,9 @@ depth is invalid.
 
 **Instrument.** A monitor names an instrument by its ticker. The file loader cannot see the
 database, so whether a ticker is registered is judged when the monitor runs, as a logged
-warning, and never makes the file invalid. Monitors that watch several instruments may also
-accept the word held, meaning every instrument with an active position.
+warning, and never makes the file invalid. Monitors that watch several instruments list their tickers
+and may also have a held_instruments setting, a true or false value that adds every instrument with an
+active position to the watched set.
 
 **File loader.** The shared code that reads a versioned YAML file, validates it,
 remembers the last valid result and serves it when an edit breaks the file. The monitors
@@ -136,10 +137,12 @@ monitors:
         note: sell a third, see the March plan   # optional: why, sent with the notification
   instrument.drawdown:
     increment_pct: "5"
-    instruments: [QQQ, VOO]      # a list of tickers, or: held
+    held_instruments: true       # optional, false by default
+    instruments: [QQQ, VOO]      # optional with held_instruments, a list of tickers
   instrument.ath:
     interval: 15d                # optional, 15 days by default
-    instruments: held
+    held_instruments: true
+    instruments: [QQQ, SPY]
 ```
 
 ### Which monitors run

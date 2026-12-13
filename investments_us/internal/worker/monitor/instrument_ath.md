@@ -19,7 +19,7 @@ Return domain.Events.InstrumentATH without domain.NotificationPrefix, instrument
 
 ## InstrumentATH.ValidateParams(params Params) error
 
-1. Reject any setting other than intervalKey and instrumentsKey with Params.Unknown.
+1. Reject any setting other than intervalKey, heldInstrumentsKey and instrumentsKey with Params.Unknown.
 2. Read the interval with Params.DurationOr and athDefaultInterval.
 3. Read the instruments with selectionFrom.
 4. Return nil.
@@ -34,7 +34,7 @@ Return domain.Events.InstrumentATH without domain.NotificationPrefix, instrument
 
 ---
 
-- **3.** return an error naming the instruments setting when it is missing or invalid.
+- **3.** return an error naming the setting when held_instruments is not true or false, when instruments is invalid, or when it is missing and held_instruments is not true.
 
 ## InstrumentATH.Run(ctx Context, params Params) error
 

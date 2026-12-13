@@ -1,6 +1,6 @@
 # Types
 
-## Monitor, Params, Config, Entry, Selection
+## Monitor, Params, Config, Entry
 
 Aliases of the types in pkg/monitors, shared with the other servers; see its model. direction is the alias of monitors.Direction.
 

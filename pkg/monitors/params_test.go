@@ -95,18 +95,37 @@ func TestParamsInstruments(t *testing.T) {
 	got, ok, err := params.Instruments("list")
 	require.NoError(t, err)
 	assert.True(t, ok)
-	assert.Equal(t, Selection{Tickers: []string{"QQQ", "GLD"}}, got)
+	assert.Equal(t, []string{"QQQ", "GLD"}, got)
 
-	got, _, err = params.Instruments("held")
-	require.NoError(t, err)
-	assert.Equal(t, Selection{Held: true}, got)
-
-	for _, key := range []string{"single", "empty", "dup", "number", "blank"} {
+	for _, key := range []string{"held", "single", "empty", "dup", "number", "blank"} {
 		_, _, err = params.Instruments(key)
 		assert.Error(t, err, key)
 	}
 
 	_, ok, err = params.Instruments("missing")
+	require.NoError(t, err)
+	assert.False(t, ok)
+}
+
+func TestParamsBoolean(t *testing.T) {
+	params := decodeParams(t, "yes: true\nno: false\ntext: \"true\"\nnumber: 1")
+
+	got, ok, err := params.Boolean("yes")
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.True(t, got)
+
+	got, ok, err = params.Boolean("no")
+	require.NoError(t, err)
+	assert.True(t, ok)
+	assert.False(t, got)
+
+	for _, key := range []string{"text", "number"} {
+		_, _, err = params.Boolean(key)
+		assert.Error(t, err, key)
+	}
+
+	_, ok, err = params.Boolean("missing")
 	require.NoError(t, err)
 	assert.False(t, ok)
 }

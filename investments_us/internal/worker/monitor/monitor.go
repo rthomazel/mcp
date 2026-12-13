@@ -16,7 +16,6 @@ type (
 	Params    = monitors.Params
 	Config    = monitors.Config
 	Entry     = monitors.Entry
-	Selection = monitors.Selection
 	direction = monitors.Direction
 )
 

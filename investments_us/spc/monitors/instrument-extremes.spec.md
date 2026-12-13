@@ -4,7 +4,7 @@ type: spec
 summary: Two monitors on instrument prices, drawdown from the all-time high in configured steps and new all-time highs spaced by a configured number of days.
 author: Thom
 created: 2026-11-23
-updated: 2026-12-11
+updated: 2026-12-13
 agents: claude
 ---
 
@@ -30,8 +30,9 @@ drawdown and portfolio all-time high monitors, applied to an instrument's series
 securities value. A level is announced per instrument, and a crossing and an interval are
 tracked per instrument.
 
-**Selection.** The instruments a monitor watches: a list of tickers, or the word held for
-every instrument with an active position on the latest completed snapshot date.
+**Selection.** The instruments a monitor watches: the listed tickers and, when held_instruments is
+true, every instrument with an active position on the latest completed snapshot date. An instrument
+that is both listed and held is watched once.
 
 ## Behavior
 
@@ -76,17 +77,22 @@ notification.instrument.drawdown and notification.instrument.ath.
 monitors:
   instrument.drawdown:
     increment_pct: "5"
-    instruments: [QQQ, VOO]      # a list of tickers, or: held
+    held_instruments: true       # optional, false by default
+    instruments: [QQQ, SPY]      # optional with held_instruments, a list of tickers
   instrument.ath:
     interval: 15d                # optional, 15 days by default
-    instruments: held
+    held_instruments: true
+    instruments: [QQQ, SPY]
 ```
 
 - `increment_pct` is required for instrument.drawdown, a positive decimal written as quoted
   text.
 - `interval` is a duration as the duration spec defines it, written with a unit, so a bare number
   is invalid.
-- `instruments` is required: the word held, or a non-empty list of tickers without repeats.
+- `held_instruments` is a true or false value, false by default.
+- `instruments` is a non-empty list of tickers without repeats. It is required unless
+  held_instruments is true, so a monitor always watches something. The word held is not a ticker
+  list and makes the file invalid.
 - Any other setting is invalid, whether or not the entry is disabled. A ticker that is not
   registered is logged as a warning on each run.
 
@@ -99,15 +105,20 @@ monitors:
 - With the default interval, an instrument's new highs on consecutive days record one event;
   a new high fifteen or more days after the announced one records another; instruments are
   spaced independently.
-- With the selection held, an instrument bought later is watched from its next run, and one
-  sold is not.
+- With held_instruments true, an instrument bought later is watched from its next run, and one
+  sold is not. An instrument both listed and held records one event, not two.
+- With held_instruments true and no list, only the holdings are watched; with it false and no list,
+  the monitors file is invalid.
 - A missing or non-positive increment, an empty list, a repeated ticker, an interval that is not a valid duration
-  or an unknown key makes the monitors file invalid.
+  or an unknown key makes the monitors file invalid, as does a held_instruments that is not true or false
+  and the former `instruments: held`.
 - With no enabled entry, nothing is recorded.
 
 ## Decisions
 
 - One spec for two monitors that differ only in what they announce.
+- Holdings are a separate true or false setting rather than a magic word in the list, so the list stays
+  plain tickers and the market ETFs can be listed beside the holdings.
 - The same level and interval semantics as the portfolio monitors, so the operator learns the
   behavior once.
 

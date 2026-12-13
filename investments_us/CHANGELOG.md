@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.8.3](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.3) fix: held instruments are a setting, not a word
+
+### fix
+
+- **(monitors)** the instrument drawdown and instrument all-time high monitors take `held_instruments: true` to watch every held instrument, false by default, beside an `instruments` list of tickers. Both can be given, an instrument that is listed and held is watched once, and `instruments` is optional when `held_instruments` is true. This lets a market ETF such as SPY be watched with the holdings. Breaking: the former `instruments: held` is no longer accepted and makes the monitors file invalid; write `held_instruments: true` instead. The `instruments` list of the allocation drift groups is unchanged.
+
 ## [0.8.2](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.2) fix: shorter portfolio movement message, price volatility minimum move
 
 ### fix

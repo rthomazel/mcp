@@ -106,7 +106,7 @@ func (m *InstrumentATH) judge(ctx context.Context, ticker string, interval durat
 }
 
 func instrumentATHSettings(params Params) (duration.Duration, Selection, error) {
-	if err := params.Unknown(intervalKey, instrumentsKey); err != nil {
+	if err := params.Unknown(intervalKey, heldInstrumentsKey, instrumentsKey); err != nil {
 		return duration.Duration{}, Selection{}, err
 	}
 

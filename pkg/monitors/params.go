@@ -19,13 +19,6 @@ const heldWord = "held"
 // needs and name the setting in every error.
 type Params map[string]any
 
-// Selection is the instruments a monitor watches: every held instrument, or
-// the listed tickers.
-type Selection struct {
-	Held    bool
-	Tickers []string
-}
-
 // IDSelection is the instruments a monitor of a server that names them by id watches: every held
 // instrument, or the listed ids.
 type IDSelection struct {
@@ -126,38 +119,45 @@ func (p Params) Mappings(key string) ([]Params, bool, error) {
 	return mappings, true, nil
 }
 
-// Instruments reads the word held or a non-empty list of distinct tickers,
-// normalised to upper case. A single ticker is a list of one.
-func (p Params) Instruments(key string) (Selection, bool, error) {
-	if word, isText := p[key].(string); isText {
-		if strings.ToLower(strings.TrimSpace(word)) == heldWord {
-			return Selection{Held: true}, true, nil
-		}
-
-		return Selection{}, true, fmt.Errorf("setting %q must be %q or a list of tickers, got %q", key, heldWord, word)
-	}
-
+// Instruments reads a non-empty list of distinct tickers, normalised to upper
+// case. A single ticker is a list of one.
+func (p Params) Instruments(key string) ([]string, bool, error) {
 	items, ok, err := p.list(key)
 	if err != nil || !ok {
-		return Selection{}, ok, err
+		return nil, ok, err
 	}
 
-	var selection Selection
+	var tickers []string
 
 	for _, item := range items {
 		ticker, isText := item.(string)
 		if ticker = strings.ToUpper(strings.TrimSpace(ticker)); !isText || ticker == "" {
-			return Selection{}, true, fmt.Errorf("setting %q must list tickers as text", key)
+			return nil, true, fmt.Errorf("setting %q must list tickers as text", key)
 		}
 
-		if slices.Contains(selection.Tickers, ticker) {
-			return Selection{}, true, fmt.Errorf("setting %q lists %q more than once", key, ticker)
+		if slices.Contains(tickers, ticker) {
+			return nil, true, fmt.Errorf("setting %q lists %q more than once", key, ticker)
 		}
 
-		selection.Tickers = append(selection.Tickers, ticker)
+		tickers = append(tickers, ticker)
 	}
 
-	return selection, true, nil
+	return tickers, true, nil
+}
+
+// Boolean reads a setting that must be true or false.
+func (p Params) Boolean(key string) (value, ok bool, err error) {
+	raw, ok := p[key]
+	if !ok {
+		return false, false, nil
+	}
+
+	value, isBool := raw.(bool)
+	if !isBool {
+		return false, true, fmt.Errorf("setting %q must be true or false, got %v", key, raw)
+	}
+
+	return value, true, nil
 }
 
 // InstrumentIDs reads the word held or a non-empty list of distinct instrument ids, positive whole

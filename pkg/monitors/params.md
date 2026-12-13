@@ -8,11 +8,6 @@ heldWord = "held", the selection word for every instrument with an active positi
 
 The settings of one monitor from its entry, as decoded from YAML: text, numbers, booleans, lists and mappings. The monitor alone knows their meaning; the accessors check a shape and name the setting in every error. A missing setting is reported as ok false and never as an error, so each monitor decides what is required.
 
-## Selection
-
-1. Held bool, every instrument with an active position
-2. Tickers []string, upper case, in the order written
-
 ## IDSelection
 
 1. Held bool, every instrument with an active position
@@ -52,26 +47,25 @@ Return the setting as Params.Duration reads it, or the fallback text parsed with
 
 Return the setting as a non-empty list of mappings, each as Params so nested keys are checked with the same accessors. Another shape or an empty list is an error naming the setting and, for an item, its position.
 
-## Params.Instruments(key string) (Selection, bool, error)
+## Params.Instruments(key string) ([]string, bool, error)
 
-1. if the setting is text, accept it only when it is the word held, ignoring case, and return Held.
-2. Otherwise read a non-empty list of text items.
-3. Trim and upper-case each ticker.
-4. Return the tickers.
+1. Read a non-empty list of text items.
+2. Trim and upper-case each ticker.
+3. Return the tickers.
 
 #### Errors
 
-- **1.** any other text is an error naming the setting.
+- **1.** a scalar, including the word held, a mapping, an empty list or a non-text item is an error.
 
 ---
 
-- **2.** a scalar that is not held, a mapping, an empty list or a non-text item is an error.
-
----
-
-- **3.** an empty ticker, or one listed twice, is an error.
+- **2.** an empty ticker, or one listed twice, is an error.
 
 A single instrument is written as a list of one.
+
+## Params.Boolean(key string) (value bool, ok bool, err error)
+
+Return the setting when it is true or false; text and numbers are errors naming the setting. A missing setting is ok false.
 
 ## Params.list(key string) ([]any, bool, error)
 
