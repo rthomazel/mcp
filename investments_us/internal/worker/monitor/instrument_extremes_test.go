@@ -77,8 +77,10 @@ func TestInstrumentDrawdownHeldSelectionFollowsTheHoldings(t *testing.T) {
 }
 
 func TestInstrumentDrawdownSkipsUnregisteredAndReportsFailures(t *testing.T) {
-	store := &fakeStore{created: true, instrumentDrawdown: map[string]domain.DrawdownState{"QQQ": qqqDrawdown()},
-		instrumentErrs: map[string]error{"NOPE": domain.ErrInstrumentNotFound, "VOO": errors.New("boom")}}
+	store := &fakeStore{
+		created: true, instrumentDrawdown: map[string]domain.DrawdownState{"QQQ": qqqDrawdown()},
+		instrumentErrs: map[string]error{"NOPE": domain.ErrInstrumentNotFound, "VOO": errors.New("boom")},
+	}
 	monitor := NewInstrumentDrawdown(store, store)
 
 	err := monitor.Run(context.Background(), yamlParams(t, "increment_pct: \"5\"\ninstruments: [NOPE, VOO, QQQ]\n"))
