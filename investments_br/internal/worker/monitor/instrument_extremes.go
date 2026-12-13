@@ -45,7 +45,7 @@ func (m *InstrumentDrawdown) ValidateParams(params Params) error {
 	return err
 }
 
-// Run records, for each selected instrument, one event per level its drawdown is at or below, once for each stay.
+// Run records, for each selected instrument, one event for the deepest level its drawdown is at or below, once for each stay.
 func (m *InstrumentDrawdown) Run(ctx context.Context, params Params) error {
 	increment, selection, err := instrumentDrawdownSettings(params)
 	if err != nil {

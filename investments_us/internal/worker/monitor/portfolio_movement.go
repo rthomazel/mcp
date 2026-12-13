@@ -12,10 +12,7 @@ import (
 	"github.com/rthomazel/mcp/pkg/duration"
 )
 
-const (
-	variationKey = "variation_pct"
-	windowKey    = "window"
-)
+const variationKey = "variation_pct"
 
 // PortfolioMovement watches the securities value moving over a window because
 // of prices alone.
@@ -147,11 +144,11 @@ func movementSettingsFrom(params Params) (movementSettings, error) {
 		return settings, err
 	}
 
-	if settings.window, err = params.DurationOr(windowKey, movementDefaultSpan); err != nil {
+	if settings.window, err = params.DurationOr(windowKey, defaultSpan); err != nil {
 		return settings, err
 	}
 
-	settings.interval, err = params.DurationOr(intervalKey, movementDefaultSpan)
+	settings.interval, err = params.DurationOr(intervalKey, defaultSpan)
 
 	return settings, err
 }
