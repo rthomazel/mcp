@@ -17,6 +17,8 @@ type EventTypes struct {
 	PriceTarget        string
 	InstrumentDrawdown string
 	InstrumentATH      string
+	PortfolioRecovery  string
+	InstrumentRecovery string
 }
 
 // Events holds the event type names, dot-separated lowercase words.
@@ -31,6 +33,8 @@ var Events = EventTypes{
 	PriceTarget:        "notification.price.target",
 	InstrumentDrawdown: "notification.instrument.drawdown",
 	InstrumentATH:      "notification.instrument.ath",
+	PortfolioRecovery:  "notification.portfolio.recovery",
+	InstrumentRecovery: "notification.instrument.recovery",
 }
 
 // NotificationPrefix starts the type of every event that produces a notification.
@@ -139,6 +143,36 @@ type InstrumentDrawdownData struct {
 	Close           Decimal `json:"close"`
 	HighDate        Date    `json:"high_date"`
 	HighClose       Decimal `json:"high_close"`
+}
+
+// PortfolioRecoveryData is the payload of Events.PortfolioRecovery. The subject of
+// the event is the level and the recovery date, joined by an at sign.
+type PortfolioRecoveryData struct {
+	Level           Decimal `json:"level"`
+	RecoveredOn     Date    `json:"recovered_on"`
+	Date            Date    `json:"date"`
+	DrawdownPercent Decimal `json:"drawdown_percent"`
+	ValueUSD        Decimal `json:"value_usd"`
+	HighDate        Date    `json:"high_date"`
+	HighValueUSD    Decimal `json:"high_value_usd"`
+	LowDate         Date    `json:"low_date"`
+	LowPercent      Decimal `json:"low_percent"`
+}
+
+// InstrumentRecoveryData is the payload of Events.InstrumentRecovery. The
+// subject of the event is the ticker, the level and the recovery date, joined
+// by at signs. Closes are adjusted.
+type InstrumentRecoveryData struct {
+	Instrument      string  `json:"instrument"`
+	Level           Decimal `json:"level"`
+	RecoveredOn     Date    `json:"recovered_on"`
+	Date            Date    `json:"date"`
+	DrawdownPercent Decimal `json:"drawdown_percent"`
+	Close           Decimal `json:"close"`
+	HighDate        Date    `json:"high_date"`
+	HighClose       Decimal `json:"high_close"`
+	LowDate         Date    `json:"low_date"`
+	LowPercent      Decimal `json:"low_percent"`
 }
 
 // InstrumentATHData is the payload of Events.InstrumentATH. The subject of the

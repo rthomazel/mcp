@@ -33,6 +33,7 @@ type monitorStore struct {
 	high       *domain.HighState
 	pDrawdown  domain.DrawdownState
 	pHigh      *domain.HighState
+	recovery   domain.RecoveryState
 	held       []int
 	movement   *domain.MarketMovement
 	drift      *domain.AllocationDrift
@@ -159,4 +160,12 @@ func TestPriceTarget(t *testing.T) {
 			require.Error(t, m.ValidateParams(bad), name)
 		}
 	})
+}
+
+func (s *monitorStore) GetInstrumentRecoveryState(context.Context, int, decimal.Decimal) (domain.RecoveryState, error) {
+	return s.recovery, nil
+}
+
+func (s *monitorStore) GetPortfolioRecoveryState(context.Context, decimal.Decimal) (domain.RecoveryState, error) {
+	return s.recovery, nil
 }

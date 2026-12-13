@@ -59,12 +59,14 @@ func run() error {
 	monitors := []monitor.Monitor{
 		monitor.NewSnapshotIncomplete(stores.Store, events),
 		monitor.NewPortfolioDrawdown(stores.Monitors, events),
+		monitor.NewPortfolioRecovery(stores.Monitors, events),
 		monitor.NewPortfolioATH(stores.Monitors, events),
 		monitor.NewPortfolioMovement(stores.Monitors, events),
 		monitor.NewAllocationDrift(stores.Monitors, events),
 		monitor.NewPriceVolatility(stores.Monitors, events),
 		monitor.NewPriceTarget(stores.Monitors, events),
 		monitor.NewInstrumentDrawdown(stores.Monitors, events),
+		monitor.NewInstrumentRecovery(stores.Monitors, events),
 		monitor.NewInstrumentATH(stores.Monitors, events),
 	}
 	monitorsConfig := monitor.NewConfigLoader(cfg.MonitorsConfigFile, monitors)

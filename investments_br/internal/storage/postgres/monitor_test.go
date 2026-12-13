@@ -452,3 +452,32 @@ func TestPortfolioExtremes(t *testing.T) {
 	require.True(t, high.NewHigh)
 	require.EqualValues(t, "10", high.IncreasePercent)
 }
+
+func TestInstrumentRecovery(t *testing.T) {
+	ctx := context.Background()
+	store := newTestStore(t)
+	asset := etf(t, store)
+
+	state, err := store.GetInstrumentRecoveryState(ctx, asset.ID, "3")
+	require.NoError(t, err)
+	require.Empty(t, state.Level, "no price stored")
+
+	// 100 on the high, a low of 89 on the 4th (-11%), then 93 on the 5th (-7%): recovered above -9 since the 5th.
+	prices := []domain.Price{}
+
+	for date, close := range map[string]string{"2026-11-02": "100", "2026-11-03": "95", "2026-11-04": "89", "2026-11-05": "93"} {
+		prices = append(prices, domain.Price{InstrumentID: asset.ID, Date: day(date), Price: decimal.Decimal(close)})
+	}
+
+	_, err = store.UpsertPrices(ctx, prices)
+	require.NoError(t, err)
+
+	state, err = store.GetInstrumentRecoveryState(ctx, asset.ID, "3")
+	require.NoError(t, err)
+	require.EqualValues(t, "-9", state.Level)
+	require.True(t, state.RecoveredOn.Equal(day("2026-11-05")))
+	require.True(t, state.LowDate.Equal(day("2026-11-04")))
+
+	_, err = store.GetInstrumentRecoveryState(ctx, asset.ID, "0")
+	require.ErrorIs(t, err, domain.ErrInvalidInput)
+}

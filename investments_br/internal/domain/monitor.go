@@ -38,6 +38,7 @@ type (
 	DrawdownState = extremes.DrawdownState
 	Extreme       = extremes.Point
 	HighState     = extremes.HighState
+	RecoveryState = extremes.RecoveryState
 )
 
 // MaxContributors is the most gainers and the most losers a movement reports.
@@ -141,6 +142,13 @@ type MonitorStore interface {
 	// GetPortfolioHighState returns the assets' gross value on the latest complete snapshot day against the highest
 	// earlier one, or nil when there is no such day. The state's Close and Extreme.Close are values in BRL.
 	GetPortfolioHighState(ctx context.Context) (*HighState, error)
+	// GetInstrumentRecoveryState returns the recovery of the instrument's latest price from the low of its decline from
+	// the all-time high: the shallowest level the decline reached and the price is back above, and since when.
+	// Returns ErrInvalidInput for an increment that is not positive.
+	GetInstrumentRecoveryState(ctx context.Context, instrumentID int, increment decimal.Decimal) (RecoveryState, error)
+	// GetPortfolioRecoveryState is GetInstrumentRecoveryState over the assets' gross value on the latest complete
+	// snapshot day. Empty (zero date) when there is no such day.
+	GetPortfolioRecoveryState(ctx context.Context, increment decimal.Decimal) (RecoveryState, error)
 	// ListHeldInstrumentIDs returns the marked instruments with a price series that are held on the latest snapshot date.
 	ListHeldInstrumentIDs(ctx context.Context) ([]int, error)
 }
@@ -225,6 +233,36 @@ type PortfolioATHData struct {
 	IncreasePercent   decimal.Decimal `json:"increase_percent"`
 	LastAnnouncedDate *decimal.Date   `json:"last_announced_date,omitempty"`
 	FX                *FXRate         `json:"fx,omitempty"`
+}
+
+// InstrumentRecoveryData is the payload of Events.InstrumentRecovery. Prices are unadjusted.
+type InstrumentRecoveryData struct {
+	InstrumentID    int             `json:"instrument_id"`
+	Name            string          `json:"name"`
+	Level           decimal.Decimal `json:"level"`
+	RecoveredOn     decimal.Date    `json:"recovered_on"`
+	Date            decimal.Date    `json:"date"`
+	DrawdownPercent decimal.Decimal `json:"drawdown_percent"`
+	Close           decimal.Decimal `json:"close"`
+	HighDate        decimal.Date    `json:"high_date"`
+	HighClose       decimal.Decimal `json:"high_close"`
+	LowDate         decimal.Date    `json:"low_date"`
+	LowPercent      decimal.Decimal `json:"low_percent"`
+	FX              *FXRate         `json:"fx,omitempty"`
+}
+
+// PortfolioRecoveryData is the payload of Events.PortfolioRecovery. Values are the gross value of the assets in BRL.
+type PortfolioRecoveryData struct {
+	Level           decimal.Decimal `json:"level"`
+	RecoveredOn     decimal.Date    `json:"recovered_on"`
+	Date            decimal.Date    `json:"date"`
+	DrawdownPercent decimal.Decimal `json:"drawdown_percent"`
+	Value           decimal.Decimal `json:"value"`
+	HighDate        decimal.Date    `json:"high_date"`
+	HighValue       decimal.Decimal `json:"high_value"`
+	LowDate         decimal.Date    `json:"low_date"`
+	LowPercent      decimal.Decimal `json:"low_percent"`
+	FX              *FXRate         `json:"fx,omitempty"`
 }
 
 // TaxBandStepData is the payload of Events.TaxBandStep. Both taxes are the estimate on the lot's gain held constant.

@@ -61,6 +61,7 @@ type (
 	DrawdownLevel = extremes.Level
 	DrawdownState = extremes.DrawdownState
 	HighState     = extremes.HighState
+	RecoveryState = extremes.RecoveryState
 )
 
 // Contributor is an instrument and its market movement over a window.

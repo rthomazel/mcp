@@ -48,6 +48,8 @@ type fakeStore struct {
 
 	instrumentDrawdown map[string]domain.DrawdownState
 	instrumentHigh     map[string]*domain.HighState
+	instrumentRecovery map[string]domain.RecoveryState
+	recovery           domain.RecoveryState
 	instrumentErrs     map[string]error // by ticker, for every instrument read
 	priceTargets       map[string]*domain.PriceTarget
 	targetQueries      []string

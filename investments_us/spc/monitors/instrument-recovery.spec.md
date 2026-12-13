@@ -24,7 +24,7 @@ rules, so 2026-12-13-monitor-portfolio-recovery describes both.
 **Series, selection.** As 2026-11-23-monitor-instrument-extremes defines them: an instrument's daily adjusted closes over
 every stored price, and a list of tickers or the word held.
 
-**Reference high, decline, low, reached level, recovered level, recovery date.** As the portfolio recovery spec defines them,
+**All-time high, decline, low, reached level, recovered level, recovery date.** As the portfolio recovery spec defines them,
 over an instrument's series. A level is announced per instrument.
 
 ## Behavior
@@ -40,7 +40,7 @@ The rules for a rise through several levels in a day, a fall back, a new high, w
 increment and removing an event are those of the portfolio recovery monitor.
 
 The message follows the instrument drawdown message: the instrument, its last adjusted close with its date, the distance
-from the reference high with the high and its date, the level and the date the price has been above it, and the low with its
+from the all-time high with the high and its date, the level and the date the price has been above it, and the low with its
 date, as in
 `SOXX closed at $190.00 26-12-07, -4.9% from $200.00 26-06-22. Above -6% since 26-12-05, after a low of -11.2% on 26-11-20.`
 

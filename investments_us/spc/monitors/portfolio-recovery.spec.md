@@ -26,12 +26,11 @@ because an operator may want one without the other and may want a different incr
 
 **Series, drawdown, increment, level.** As 2026-11-23-monitor-portfolio-extremes defines them, over the stocks value.
 
-**Reference high.** The highest value among the dates before the latest, the earliest date winning a tie. The latest value
-is judged against it. When the latest value is above it, the latest date is a new high and its drawdown is zero. Judging
-against the earlier values, and not against a high the latest date has just set, is what lets the day of a new high still
-announce the last level of the recovery that ended in it.
+**All-time high.** As the drawdown monitor judges it: the highest value through the latest date, the earliest date winning
+a tie. When the latest value is a new high its drawdown is zero and nothing is recovered; the all-time high monitor
+announces the high.
 
-**Decline.** The dates from the reference high to the latest. A new high starts a new decline, which has no levels yet.
+**Decline.** The dates from the all-time high to the latest. A new high starts a new decline, which has no levels yet.
 
 **Low.** The lowest value of the decline, the earliest date winning a tie, and its drawdown as the depth.
 
@@ -67,10 +66,8 @@ subject:
   increment of 3 records the -3 level and not the -9 or -6. Rising one level a day records each in turn.
 - If the value falls back to a level it had recovered, the level is no longer recovered and nothing is announced for it;
   the drawdown monitor announces the new crossing. The next rise above it has a new recovery date and is announced again.
-- A new high is judged against the previous high, so the day it is set announces the shallowest level once, if that level
-  had not been announced on an earlier day of the recovery. The next day starts a new decline with no levels reached,
-  and nothing is announced until the value falls to the first level and rises above it. The new high itself is the
-  all-time high monitor's to announce.
+- A new high announces nothing here, and starts a new decline with no levels reached: nothing is announced until the value
+  falls to the first level and rises above it. The new high is the all-time high monitor's to announce.
 - Weekends and holidays have no new snapshot, so the same date is judged again and nothing is recorded.
 - When the monitor is first enabled while the value is part way up from a low, the shallowest recovered level is announced,
   one message.
@@ -80,7 +77,7 @@ subject:
   events are deleted after a year, so a recovery that lasts longer than a year announces its level once more.
 
 The message is short and has the wording of the drawdown messages, through pkg/notify: the securities value with its date,
-the distance from the reference high with its sign and the high with its date, the level and the date the value has been
+the distance from the all-time high with its sign and the high with its date, the level and the date the value has been
 above it, and the low with its date, as in
 `Securities worth $96000 26-12-07, -4.0% from $100000 26-11-01. Above -6% since 26-12-05, after a low of -11.2% on 26-11-20.`
 On the day of a new high the distance is above zero. Dates are written `yy-mm-dd`. Only the message is rounded.
@@ -108,7 +105,7 @@ monitors:
 ## Non-goals
 
 - Announcing the return to the all-time high: that is a new high, and the all-time high monitor announces it, subject to its
-  interval. A recovery that ends in a new high within the interval of the last announced one still announces its last level here.
+  interval. A recovery that ends in a new high announces its last level only when the value was back above it on an earlier day.
 - Announcing a smaller peak during a long decline that has not recovered a level, or a rolling-window high.
 - Announcing every recovered level, or levels the decline never reached.
 - A buffer before a level is considered recovered; a value moving across a level repeatedly announces each recovery.
@@ -119,11 +116,13 @@ monitors:
 - Open: a separate monitor, with its own increment, and not a setting of the drawdown monitor. The alternative is one entry
   that announces both directions.
 - Open: only the shallowest recovered level is announced, the mirror of announcing only the deepest level on the way down.
-- Open: the return to the high is not announced here.
-- Only levels the decline reached can be recovered, and the decline is bounded by the reference high, so enabling the monitor
+- The return to the high is not announced here.
+- Only levels the decline reached can be recovered, and the decline is bounded by the all-time high, so enabling the monitor
   never announces a recovery that ended before the latest decline began.
-- The reference high is the highest earlier value, so the last level of a recovery that ends in a new high is not lost on
-  the day of the high.
+- A new high is the all-time high monitor's, so the decline is bounded by the all-time high the drawdown monitor uses and
+  the recovery never judges against a different high.
+- The monitors for drawdown, recovery and all-time high are three views of one state of the series, read together, so they cannot
+  disagree about where the value stands.
 - Once per level and recovery date, decided by the recovery date in the subject, with no state beyond the outbox.
 - Same levels, series and low as the drawdown monitor, so the two never disagree about where the value stands.
 
@@ -134,7 +133,7 @@ monitors:
 - A rise on the next day to a drawdown of -2 records the -3 level; a rise from -10 to -1 in one day records only the -3 level.
 - A fall back to -7 records no recovery event; a later rise to -5 records the -6 level again with a new recovery date.
 - At the low, or in a decline that reached no level, nothing is recorded.
-- On a day that sets a new high after the -3 level had not been announced, the -3 level is announced once; the next day records nothing.
+- On a day that sets a new high nothing is recorded, and the next day records nothing until a level is reached and recovered again.
 - With the monitor enabled for the first time at a drawdown of -5 after a low of -11, one event is recorded, for the -6 level.
 - With fewer than two dates, or no entry in the monitors configuration, nothing is recorded.
 - The recovery the monitor reads agrees with the drawdown monitor: the levels it calls recovered are levels the drawdown

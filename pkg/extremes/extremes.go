@@ -47,6 +47,100 @@ type HighState struct {
 	IncreasePercent decimal.Decimal // over the previous high; empty without one
 }
 
+// State is everything the monitors judge about a series' latest value, read at once so that they agree.
+type State struct {
+	Date            decimal.Date
+	Value           decimal.Decimal
+	DrawdownPercent decimal.Decimal // from the all-time high, zero or negative
+	HighDate        decimal.Date    // the all-time high through Date, the earliest date winning a tie
+	HighValue       decimal.Decimal
+	LowDate         decimal.Date // the lowest value from HighDate through Date, the earliest date winning a tie
+	LowValue        decimal.Decimal
+	LowPercent      decimal.Decimal // of HighValue, zero or negative
+	Previous        *Point          // highest value before Date, earliest date wins a tie; nil for the first value
+	NewHigh         bool            // Value is strictly above every earlier one
+	Increase        decimal.Decimal // over Previous; empty without one
+	IncreasePercent decimal.Decimal // over Previous; empty without one
+	Levels          []Level         // every level Value is at or below, shallowest first, capped at MaxLevels
+	RecoveredLevel  decimal.Decimal // the shallowest level the low reached and Value is back above; empty when none
+	RecoveredOn     decimal.Date    // the day after the latest date at or below RecoveredLevel
+}
+
+// RecoveryState is the recovery of a series' latest value from the low of its decline from the all-time high.
+type RecoveryState struct {
+	Date            decimal.Date
+	Value           decimal.Decimal
+	DrawdownPercent decimal.Decimal // from the all-time high, zero or negative
+	HighDate        decimal.Date
+	HighValue       decimal.Decimal
+	LowDate         decimal.Date
+	LowValue        decimal.Decimal
+	LowPercent      decimal.Decimal
+	Level           decimal.Decimal // the shallowest recovered level, empty when none
+	RecoveredOn     decimal.Date
+}
+
+// Drawdown is the drawdown view of the state.
+func (s State) Drawdown() DrawdownState {
+	return DrawdownState{
+		Date: s.Date, Value: s.Value, DrawdownPercent: s.DrawdownPercent,
+		HighDate: s.HighDate, HighValue: s.HighValue, Levels: s.Levels,
+	}
+}
+
+// High is the high view of the state, nil for an empty series.
+func (s State) High() *HighState {
+	if s.Date.IsZero() {
+		return nil
+	}
+
+	return &HighState{
+		Date: s.Date, Value: s.Value, Previous: s.Previous, NewHigh: s.NewHigh,
+		Increase: s.Increase, IncreasePercent: s.IncreasePercent,
+	}
+}
+
+// Recovery is the recovery view of the state.
+func (s State) Recovery() RecoveryState {
+	return RecoveryState{
+		Date: s.Date, Value: s.Value, DrawdownPercent: s.DrawdownPercent,
+		HighDate: s.HighDate, HighValue: s.HighValue, LowDate: s.LowDate, LowValue: s.LowValue,
+		LowPercent: s.LowPercent, Level: s.RecoveredLevel, RecoveredOn: s.RecoveredOn,
+	}
+}
+
+// Subject is the level, an at sign and the recovery date, empty when nothing is recovered. A level is announced once
+// for each recovery of it because a new recovery has a new date.
+func (s RecoveryState) Subject() string {
+	if s.Level == "" {
+		return ""
+	}
+
+	return string(s.Level) + "@" + s.RecoveredOn.Format(time.DateOnly)
+}
+
+// RecordRecovery records one event for the shallowest recovered level, with the subject prefix, which is empty or ends
+// in an at sign, before the level's subject and the payload built from the state as its data. It reports false and
+// records nothing when no level is recovered; recording is idempotent per subject.
+func RecordRecovery(ctx context.Context, events outbox.Store, eventType, subjectPrefix string, state RecoveryState, payload func(RecoveryState) any) (bool, error) {
+	if state.Level == "" {
+		return false, nil
+	}
+
+	data, err := json.Marshal(payload(state))
+	if err != nil {
+		return false, fmt.Errorf("encoding event data: %w", err)
+	}
+
+	subject := subjectPrefix + state.Subject()
+
+	if _, err := events.Record(ctx, outbox.Draft{Type: eventType, Subject: &subject, Data: data}); err != nil {
+		return false, fmt.Errorf("recording event: %w", err)
+	}
+
+	return true, nil
+}
+
 // Deepest is the deepest level the drawdown is at or below, false when it is at none.
 func (s DrawdownState) Deepest() (Level, bool) {
 	if len(s.Levels) == 0 {

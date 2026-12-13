@@ -109,11 +109,8 @@ FROM latest, high, baseline, range_high, range_low, worst`
 	// portfolioSeriesSQL is the stocks value on each snapshot date, the series of the drawdown and high queries.
 	portfolioSeriesSQL = `WITH ` + stocksSeriesSQL + `, daily_value AS (SELECT date, securities AS value FROM daily)`
 
-	// drawdownStateSQL takes $1, the increment, and $2, the most levels.
-	drawdownStateSQL = portfolioSeriesSQL + extremes.DrawdownBody
-
-	// highStateSQL compares the latest securities value with the highest earlier one, the earliest date winning a tie.
-	highStateSQL = portfolioSeriesSQL + extremes.HighBody
+	// stateSQL reads the extremes state of the securities value; it takes $1, the increment, and $2, the most levels.
+	stateSQL = portfolioSeriesSQL + extremes.Body
 
 	// marketMovesCTE gives the daily market movement of each instrument held on two consecutive snapshot
 	// dates, the shares of the earlier date times the price change, for the dates after $1, the window start.
@@ -317,13 +314,19 @@ func (s *Store) seriesSummary(ctx context.Context, column string, from, to domai
 // GetDrawdownState returns the drawdown of the latest securities value from
 // the all-time high and the levels it is at or below. Changes in value, not returns.
 func (s *Monitors) GetDrawdownState(ctx context.Context, increment domain.Decimal) (domain.DrawdownState, error) {
-	return extremes.ReadDrawdown(ctx, s.db, "the securities value", increment, drawdownStateSQL)
+	return extremes.ReadDrawdown(ctx, s.db, "the securities value", increment, stateSQL)
 }
 
 // GetHighState returns the latest securities value against the highest earlier
 // value. A change in value, not a return.
 func (s *Monitors) GetHighState(ctx context.Context) (*domain.HighState, error) {
-	return extremes.ReadHigh(ctx, s.db, "the securities value", highStateSQL)
+	return extremes.ReadHigh(ctx, s.db, "the securities value", stateSQL)
+}
+
+// GetRecoveryState returns the recovery of the latest securities value from the low of its decline from the
+// all-time high. A change in value, not a return.
+func (s *Monitors) GetRecoveryState(ctx context.Context, increment domain.Decimal) (domain.RecoveryState, error) {
+	return extremes.ReadRecovery(ctx, s.db, "the securities value", increment, stateSQL)
 }
 
 // GetMarketMovement returns the market movement over window ending at the

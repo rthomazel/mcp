@@ -202,3 +202,33 @@ func TestListHeldTickersReadsTheLatestSnapshotDate(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, []string{"QQQ", "VOO"}, tickers)
 }
+
+func TestInstrumentRecoveryStateFollowsAdjustedCloses(t *testing.T) {
+	store := newTestStore(t)
+	qqq := registerETF(t, store, "QQQ")
+	ctx := context.Background()
+
+	// High 100, low 89 on the 3rd (-11%), then 93 (-7%): reached -3, -6 and -9, recovered above -9 since the 4th.
+	seedAdjustedSeries(t, store, qqq.ID, date(2026, 1, 1), "100", "95", "89", "93")
+
+	state, err := store.Monitors.GetInstrumentRecoveryState(ctx, "QQQ", "3")
+	require.NoError(t, err)
+	assert.Equal(t, domain.Decimal("-9"), state.Level)
+	assert.Equal(t, date(2026, 1, 4), state.RecoveredOn)
+	assert.Equal(t, date(2026, 1, 3), state.LowDate)
+	assert.Equal(t, domain.Decimal("89"), state.LowValue)
+	assert.Equal(t, date(2026, 1, 1), state.HighDate)
+
+	// A new high starts a new decline: nothing is recovered.
+	seedAdjustedSeries(t, store, qqq.ID, date(2026, 1, 5), "101")
+
+	state, err = store.Monitors.GetInstrumentRecoveryState(ctx, "QQQ", "3")
+	require.NoError(t, err)
+	assert.Empty(t, state.Level)
+
+	_, err = store.Monitors.GetInstrumentRecoveryState(ctx, "QQQ", "0")
+	assert.ErrorIs(t, err, domain.ErrInvalidInput)
+
+	_, err = store.Monitors.GetInstrumentRecoveryState(ctx, "NOPE", "3")
+	assert.ErrorIs(t, err, domain.ErrInstrumentNotFound)
+}

@@ -116,12 +116,9 @@ func decimalPtr(value sql.NullString) *decimal.Decimal {
 }
 
 const (
-	// instrumentDrawdownSQL takes $1 the increment, $2 the most levels and $3 the instrument id. The series is every
+	// instrumentStateSQL takes $1 the increment, $2 the most levels and $3 the instrument id. The series is every
 	// stored price, so the high is the all-time one.
-	instrumentDrawdownSQL = `WITH daily_value AS (SELECT date, price AS value FROM prices WHERE instrument_id = $3)` + extremes.DrawdownBody
-
-	// instrumentHighSQL takes $1 the instrument id.
-	instrumentHighSQL = `WITH daily_value AS (SELECT date, price AS value FROM prices WHERE instrument_id = $1)` + extremes.HighBody
+	instrumentStateSQL = `WITH daily_value AS (SELECT date, price AS value FROM prices WHERE instrument_id = $3)` + extremes.Body
 
 	// portfolioDailyCTE is the series of the portfolio monitors: the gross value of the assets, every holding but the
 	// liabilities, on each snapshot day. A day on which an asset has no gross value is absent, since its total would be
@@ -134,11 +131,8 @@ const (
     HAVING bool_and(s.gross_value IS NOT NULL)
 )`
 
-	// portfolioDrawdownSQL takes $1 the increment and $2 the most levels.
-	portfolioDrawdownSQL = portfolioDailyCTE + extremes.DrawdownBody
-
-	// portfolioHighSQL takes no argument.
-	portfolioHighSQL = portfolioDailyCTE + extremes.HighBody
+	// portfolioStateSQL takes $1 the increment and $2 the most levels.
+	portfolioStateSQL = portfolioDailyCTE + extremes.Body
 
 	// heldInstrumentsSQL lists the marked instruments with a price series held on the latest snapshot date.
 	heldInstrumentsSQL = `SELECT DISTINCT s.instrument_id FROM snapshots s
@@ -150,23 +144,34 @@ ORDER BY s.instrument_id`
 
 // GetInstrumentDrawdownState returns the drawdown of the instrument's latest price from its all-time high.
 func (s *Store) GetInstrumentDrawdownState(ctx context.Context, instrumentID int, increment decimal.Decimal) (domain.DrawdownState, error) {
-	return extremes.ReadDrawdown(ctx, s.db, "instrument "+strconv.Itoa(instrumentID), increment, instrumentDrawdownSQL, instrumentID)
+	return extremes.ReadDrawdown(ctx, s.db, "instrument "+strconv.Itoa(instrumentID), increment, instrumentStateSQL, instrumentID)
 }
 
 // GetPortfolioDrawdownState returns the drawdown of the assets' gross value on the latest complete snapshot day.
 func (s *Store) GetPortfolioDrawdownState(ctx context.Context, increment decimal.Decimal) (domain.DrawdownState, error) {
-	return extremes.ReadDrawdown(ctx, s.db, "the portfolio", increment, portfolioDrawdownSQL)
+	return extremes.ReadDrawdown(ctx, s.db, "the portfolio", increment, portfolioStateSQL)
 }
 
 // GetInstrumentHighState returns the instrument's latest price against its highest earlier one.
 func (s *Store) GetInstrumentHighState(ctx context.Context, instrumentID int) (*domain.HighState, error) {
-	return extremes.ReadHigh(ctx, s.db, "instrument "+strconv.Itoa(instrumentID), instrumentHighSQL, instrumentID)
+	return extremes.ReadHigh(ctx, s.db, "instrument "+strconv.Itoa(instrumentID), instrumentStateSQL, instrumentID)
 }
 
 // GetPortfolioHighState returns the assets' gross value on the latest complete snapshot day against the highest
 // earlier one.
 func (s *Store) GetPortfolioHighState(ctx context.Context) (*domain.HighState, error) {
-	return extremes.ReadHigh(ctx, s.db, "the portfolio", portfolioHighSQL)
+	return extremes.ReadHigh(ctx, s.db, "the portfolio", portfolioStateSQL)
+}
+
+// GetInstrumentRecoveryState returns the recovery of the instrument's latest price from the low of its decline.
+func (s *Store) GetInstrumentRecoveryState(ctx context.Context, instrumentID int, increment decimal.Decimal) (domain.RecoveryState, error) {
+	return extremes.ReadRecovery(ctx, s.db, "instrument "+strconv.Itoa(instrumentID), increment, instrumentStateSQL, instrumentID)
+}
+
+// GetPortfolioRecoveryState returns the recovery of the assets' gross value on the latest complete snapshot day from
+// the low of its decline.
+func (s *Store) GetPortfolioRecoveryState(ctx context.Context, increment decimal.Decimal) (domain.RecoveryState, error) {
+	return extremes.ReadRecovery(ctx, s.db, "the portfolio", increment, portfolioStateSQL)
 }
 
 // ListHeldInstrumentIDs returns the marked instruments with prices that are held on the latest snapshot date.

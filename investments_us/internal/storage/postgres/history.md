@@ -9,11 +9,10 @@ historyPointsSQL = from dailySeriesSQL within the range, group dates into window
 seriesSummarySQL = over one value column of dailySeriesSQL, null values excluded: the latest row in the range; the maximum over all rows on or before the range end with the earliest date winning a tie; latest minus that maximum, absolute and as a percent; the baseline, the last row on or before the range start, else the first row in the range; change from the baseline, absolute and as a percent; the highest and lowest rows in the range; and the largest peak-to-trough fall within the range, the deepest percent below a running maximum with the earliest trough winning a tie, with its peak and trough dates and whether a later row reaches the peak again. All arithmetic in SQL, always over daily rows whatever the window.
 netContributionsSQL = sum the amounts of DEPOSIT and WITHDRAWAL cash_transactions whose effective date is after the equity baseline date through the latest equity date, zero when there are none.
 portfolioSeriesSQL = stocksSeriesSQL followed by the relation daily_value(date, value), the stocks value of each date, which the drawdown and high queries of pkg/extremes read.
-highStateSQL = portfolioSeriesSQL followed by extremes.HighBody: the latest stocks value against the highest earlier one.
 marketMovesCTE = the movement of each instrument that is not crypto held on two consecutive snapshot dates, the earlier date's quantity times the change in close price, for the dates after $1, the window start. Consecutive means consecutive among the dates that have snapshot rows; instruments missing on either date contribute nothing.
 marketMovementSQL = over stocksSeriesSQL and marketMovesCTE, take the base, the stocks value from stocksSeriesSQL on the last snapshot date on or before $1, and the latest, the stocks value on the newest snapshot date; return their dates and values, the market total as the sum of movements, trades as the latest minus the base minus the market total, the market total as a percent of the base, and whether it is at or above $2 or at or below minus $2, by cross multiplication and false when the base is zero. No row when there is no base date.
 marketContributorsSQL = from marketMovesCTE, sum the movements by instrument symbol, largest first, symbol breaking ties.
-drawdownStateSQL = portfolioSeriesSQL followed by extremes.DrawdownBody, with $1 the increment and $2 the most levels: the drawdown of the latest stocks value from its all-time high and the levels it is at or below.
+stateSQL = portfolioSeriesSQL followed by extremes.Body, with $1 the increment and $2 the most levels: the state of the latest stocks value, its drawdown and levels, its high and its recovery.
 
 # Functions
 
@@ -67,7 +66,7 @@ Decimals are rendered with trim_scale, so a division does not leave trailing zer
 
 ## Monitors.GetHighState(ctx Context) (*domain.HighState, error)
 
-1. Read the state with extremes.ReadHigh over highStateSQL.
+1. Read the state with extremes.ReadHigh over stateSQL.
 2. if there is no row, return nil.
 3. Return the state, with Previous and the increases only when there is a previous row.
 
@@ -107,7 +106,7 @@ Dates are snapshot dates, so a weekend has none and a window starting on one use
 ## Monitors.GetDrawdownState(ctx Context, increment domain.Decimal) (domain.DrawdownState, error)
 
 1. if increment is not positive, return domain.ErrInvalidInput.
-2. Read the state with extremes.ReadDrawdown over drawdownStateSQL.
+2. Read the state with extremes.ReadDrawdown over stateSQL.
 3. if the series is empty, return an empty state.
 4. Return the state, its levels ordered shallowest first.
 
@@ -139,3 +138,14 @@ It reads stocksSeriesSQL, the stocks version of the value history series, so an 
 - **4.1.** if the query fails, return the wrapped error.
 
 historyPointsSQL selects the stocks columns for every point; they are cleared here because they would repeat the totals while the range holds no crypto.
+
+## Monitors.GetRecoveryState(ctx Context, increment domain.Decimal) (domain.RecoveryState, error)
+
+1. Read the state with extremes.ReadRecovery over stateSQL and the increment, which refuses an increment that is not positive.
+2. Return it.
+
+#### Errors
+
+- **1.** return domain.ErrInvalidInput naming the increment, or the wrapped error.
+
+The same series and state as GetDrawdownState, so the levels agree. A change in value, not a return.

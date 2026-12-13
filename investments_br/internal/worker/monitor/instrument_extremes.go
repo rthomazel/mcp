@@ -211,3 +211,77 @@ func selectionFrom(params Params) (IDSelection, error) {
 
 	return selection, nil
 }
+
+// InstrumentRecovery watches instrument prices rising back above levels of their drawdowns.
+type InstrumentRecovery struct {
+	store       domain.MonitorStore
+	instruments domain.InstrumentStore
+	events      domain.EventStore
+	fx          FX
+}
+
+// NewInstrumentRecovery builds the monitor.
+func NewInstrumentRecovery(store domain.MonitorStore, instruments domain.InstrumentStore, events domain.EventStore, fx FX) *InstrumentRecovery {
+	return &InstrumentRecovery{store: store, instruments: instruments, events: events, fx: fx}
+}
+
+// Name is the event type the monitor records without its notification prefix.
+func (m *InstrumentRecovery) Name() string {
+	return strings.TrimPrefix(domain.Events.InstrumentRecovery, domain.NotificationPrefix)
+}
+
+// ValidateParams requires a positive increment and the instruments, and rejects any other setting.
+func (m *InstrumentRecovery) ValidateParams(params Params) error {
+	_, _, err := instrumentDrawdownSettings(params)
+
+	return err
+}
+
+// Run records, for each selected instrument, one event for the shallowest level it has recovered above.
+func (m *InstrumentRecovery) Run(ctx context.Context, params Params) error {
+	increment, selection, err := instrumentDrawdownSettings(params)
+	if err != nil {
+		return err
+	}
+
+	ids, err := idsOf(ctx, m.store, selection)
+	if err != nil {
+		return err
+	}
+
+	var failures []error
+
+	for _, id := range ids {
+		if err := m.judge(ctx, id, increment); err != nil {
+			failures = append(failures, fmt.Errorf("instrument %d: %w", id, err))
+		}
+	}
+
+	return errors.Join(failures...)
+}
+
+// judge records the recovered level of one instrument. An instrument that is not registered is logged and skipped.
+func (m *InstrumentRecovery) judge(ctx context.Context, id int, increment decimal.Decimal) error {
+	name, ok, err := instrumentName(ctx, m.instruments, "instrument recovery", id)
+	if err != nil || !ok {
+		return err
+	}
+
+	state, err := m.store.GetInstrumentRecoveryState(ctx, id, increment)
+	if err != nil {
+		return fmt.Errorf("reading recovery state: %w", err)
+	}
+
+	recorded, err := extremes.RecordRecovery(ctx, m.events, domain.Events.InstrumentRecovery, strconv.Itoa(id)+"@", state, func(s extremes.RecoveryState) any {
+		return domain.InstrumentRecoveryData{
+			InstrumentID: id, Name: name, Level: s.Level, RecoveredOn: s.RecoveredOn, Date: s.Date,
+			DrawdownPercent: s.DrawdownPercent, Close: s.Value, HighDate: s.HighDate, HighClose: s.HighValue,
+			LowDate: s.LowDate, LowPercent: s.LowPercent, FX: m.fx.Rate(ctx, s.Date),
+		}
+	})
+	if err == nil && !recorded {
+		slog.InfoContext(ctx, "instrument recovery monitor: no level recovered", "instrument", id)
+	}
+
+	return err
+}

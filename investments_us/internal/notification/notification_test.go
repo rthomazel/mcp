@@ -316,6 +316,31 @@ func TestInstrumentRenderers(t *testing.T) {
 	require.NoError(t, err)
 	assert.Equal(t, "QQQ closed at all-time high $451.00 26-11-20, +0.9% over $447.00 26-11-17. Last announced 26-10-31.", text)
 
+	recovery, err := json.Marshal(domain.InstrumentRecoveryData{
+		Instrument: "QQQ", Level: "-6", RecoveredOn: day.AddDate(0, 0, -2), Date: day, DrawdownPercent: "-4.9499",
+		Close: "190.001", HighDate: day.AddDate(0, 0, -30), HighClose: "200", LowDate: day.AddDate(0, 0, -10), LowPercent: "-11.2",
+	})
+	require.NoError(t, err)
+
+	text, err = renderers[domain.Events.InstrumentRecovery][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: recovery})
+	require.NoError(t, err)
+	assert.Equal(t, "QQQ closed at $190.00 26-11-20, -4.9% from $200.00 26-10-21. Above -6% since 26-11-18, after a low of -11.2% on 26-11-10.", text)
+
+	portfolio, err := json.Marshal(domain.PortfolioRecoveryData{
+		Level: "-6", RecoveredOn: day.AddDate(0, 0, -2), Date: day, DrawdownPercent: "-4", ValueUSD: "96000",
+		HighDate: day.AddDate(0, 0, -30), HighValueUSD: "100000", LowDate: day.AddDate(0, 0, -10), LowPercent: "-11.2",
+	})
+	require.NoError(t, err)
+
+	text, err = renderers[domain.Events.PortfolioRecovery][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: portfolio})
+	require.NoError(t, err)
+	assert.Equal(t, "Securities worth $96000 26-11-20, -4.0% from $100000 26-10-21. Above -6% since 26-11-18, after a low of -11.2% on 26-11-10.\n"+valueChangeNote, text)
+
+	for eventType := range map[string]bool{domain.Events.InstrumentRecovery: true, domain.Events.PortfolioRecovery: true} {
+		_, err = renderers[eventType][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: []byte("[")})
+		assert.Error(t, err, eventType)
+	}
+
 	for eventType := range map[string]bool{domain.Events.PriceTarget: true, domain.Events.InstrumentDrawdown: true, domain.Events.InstrumentATH: true} {
 		_, err = renderers[eventType][defaultFormat].RenderPlainText(context.Background(), domain.Event{Data: []byte("[")})
 		assert.Error(t, err, eventType)

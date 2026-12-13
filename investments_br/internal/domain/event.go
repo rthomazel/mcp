@@ -27,6 +27,8 @@ type EventTypes struct {
 	HoldingMaturity    string
 	HoldingCouponDue   string
 	ReportStale        string
+	InstrumentRecovery string
+	PortfolioRecovery  string
 }
 
 // Events holds the event type names.
@@ -47,6 +49,8 @@ var Events = EventTypes{
 	HoldingMaturity:    "notification.holding.maturity",
 	HoldingCouponDue:   "notification.holding.coupon_due",
 	ReportStale:        "notification.report.stale",
+	InstrumentRecovery: "notification.instrument.recovery",
+	PortfolioRecovery:  "notification.portfolio.recovery",
 }
 
 // NotificationPrefix starts the type of every event that produces a notification.
