@@ -6,6 +6,10 @@
 
 - **(monitors)** the instrument drawdown, instrument all-time high and instrument recovery monitors take `held_instruments: true` to watch every held instrument, false by default, beside an `instruments` list of tickers. Both can be given, an instrument that is listed and held is watched once, and `instruments` is optional when `held_instruments` is true. This lets a market ETF such as SPY be watched with the holdings. Breaking: the former `instruments: held` is no longer accepted and makes the monitors file invalid; write `held_instruments: true` instead. The `instruments` list of the allocation drift groups is unchanged.
 
+### refactor
+
+- **(monitors)** the selection, its resolution to tickers and the `held_instruments` setting are in `pkg/monitors`, shared with `investments_br`.
+
 ## [0.9.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.9.0) feat: recovery monitors, shared extremes monitors with the Brazil server
 
 ### feat

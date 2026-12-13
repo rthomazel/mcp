@@ -12,19 +12,10 @@ import (
 	"github.com/rthomazel/mcp/pkg/duration"
 )
 
-const heldWord = "held"
-
 // Params are the settings of one monitor as decoded from YAML: text, numbers,
 // booleans, lists and nested mappings. The accessors check the shape a monitor
 // needs and name the setting in every error.
 type Params map[string]any
-
-// IDSelection is the instruments a monitor of a server that names them by id watches: every held
-// instrument, or the listed ids.
-type IDSelection struct {
-	Held bool
-	IDs  []int
-}
 
 // Unknown returns an error naming the first setting, in name order, that is
 // not allowed.
@@ -160,38 +151,30 @@ func (p Params) Boolean(key string) (value, ok bool, err error) {
 	return value, true, nil
 }
 
-// InstrumentIDs reads the word held or a non-empty list of distinct instrument ids, positive whole
-// numbers in the order written. A single id is a list of one.
-func (p Params) InstrumentIDs(key string) (IDSelection, bool, error) {
-	if word, isText := p[key].(string); isText {
-		if strings.ToLower(strings.TrimSpace(word)) == heldWord {
-			return IDSelection{Held: true}, true, nil
-		}
-
-		return IDSelection{}, true, fmt.Errorf("setting %q must be %q or a list of instrument ids, got %q", key, heldWord, word)
-	}
-
+// InstrumentIDs reads a non-empty list of distinct instrument ids, positive whole numbers in the order written. A
+// single id is a list of one.
+func (p Params) InstrumentIDs(key string) ([]int, bool, error) {
 	items, ok, err := p.list(key)
 	if err != nil || !ok {
-		return IDSelection{}, ok, err
+		return nil, ok, err
 	}
 
-	var selection IDSelection
+	var ids []int
 
 	for _, item := range items {
 		id, err := wholeNumber(item)
 		if err != nil || id < 1 {
-			return IDSelection{}, true, fmt.Errorf("setting %q must list instrument ids as positive whole numbers", key)
+			return nil, true, fmt.Errorf("setting %q must list instrument ids as positive whole numbers", key)
 		}
 
-		if slices.Contains(selection.IDs, id) {
-			return IDSelection{}, true, fmt.Errorf("setting %q lists %d more than once", key, id)
+		if slices.Contains(ids, id) {
+			return nil, true, fmt.Errorf("setting %q lists %d more than once", key, id)
 		}
 
-		selection.IDs = append(selection.IDs, id)
+		ids = append(ids, id)
 	}
 
-	return selection, true, nil
+	return ids, true, nil
 }
 
 // Words reads a setting that must be a non-empty list of distinct words as text, trimmed and in upper case.

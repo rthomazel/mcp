@@ -29,7 +29,8 @@ are as the US spec, with amounts in the instrument's currency. Configuration:
 monitors:
   instrument.recovery:
     increment_pct: "5"
-    instruments: held        # held, or a list of instrument ids
+    held_instruments: true   # optional, false by default
+    instruments: [4, 7]      # optional with held_instruments, a list of instrument ids
 ```
 
 ## Refs

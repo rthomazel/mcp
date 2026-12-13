@@ -27,7 +27,7 @@ The event type without its prefix: tax.band_step.
 
 ## TaxBandStep.ValidateParams(params Params) error
 
-Accept `days`, a whole number from 1, `min_saving`, a decimal that is not negative, and `instruments`, held by default or a non-empty list of distinct ids. Any other key is refused.
+Accept `days`, a whole number from 1, `min_saving`, a decimal that is not negative, and `held_instruments` and `instruments`, a non-empty list of distinct ids; the held ones by default. Any other key is refused.
 
 ## TaxBandStep.Run(ctx Context, params Params) error
 

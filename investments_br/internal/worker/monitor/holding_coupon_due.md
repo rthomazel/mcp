@@ -23,7 +23,7 @@ The event type without its prefix: holding.coupon_due.
 
 ## HoldingCouponDue.ValidateParams(params Params) error
 
-Accept `grace` (default 3d), `lookback` (default 30d, not shorter than the grace), `tolerance` (default 5d) and `instruments` (default the held ones); refuse any other key.
+Accept `grace` (default 3d), `lookback` (default 30d, not shorter than the grace), `tolerance` (default 5d) and `held_instruments` and `instruments` (default the held ones); refuse any other key.
 
 ## HoldingCouponDue.Run(ctx Context, params Params) error
 

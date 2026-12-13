@@ -113,14 +113,14 @@ func TestTaxBandStep(t *testing.T) {
 		both := []domain.Valuation{valuation(1, lot(7, 176, "1000")), valuation(3, lot(6, 176, "1000"))}
 		require.Empty(t, run(Params{"instruments": []any{3}}, both...).recorded)
 		require.Len(t, run(Params{"instruments": []any{1}}, both...).recorded, 1)
-		require.Len(t, run(Params{"instruments": "held"}, both...).recorded, 1)
+		require.Len(t, run(Params{"held_instruments": true}, both...).recorded, 1)
 	})
 
 	t.Run("settings", func(t *testing.T) {
 		m := NewTaxBandStep(nil, nil, nil, nil, nil, nil)
 		require.Equal(t, "tax.band_step", m.Name())
 		require.NoError(t, m.ValidateParams(Params{}))
-		require.NoError(t, m.ValidateParams(Params{"days": 7, "min_saving": "20", "instruments": "held"}))
+		require.NoError(t, m.ValidateParams(Params{"days": 7, "min_saving": "20", "held_instruments": true}))
 
 		for name, bad := range map[string]Params{
 			"zero days":       {"days": 0},
@@ -129,6 +129,8 @@ func TestTaxBandStep(t *testing.T) {
 			"text saving":     {"min_saving": "lots"},
 			"unknown key":     {"window": "7d"},
 			"bad instruments": {"instruments": []any{}},
+			"former word":     {"instruments": "held"},
+			"held off":        {"held_instruments": false},
 		} {
 			require.Error(t, m.ValidateParams(bad), name)
 		}

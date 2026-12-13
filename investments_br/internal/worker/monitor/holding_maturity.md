@@ -22,7 +22,7 @@ The event type without its prefix: holding.maturity.
 
 ## HoldingMaturity.ValidateParams(params Params) error
 
-Accept `days`, a non-empty list of distinct whole numbers from zero (default 30, 7 and 0), and `instruments` (default the held ones); refuse any other key.
+Accept `days`, a non-empty list of distinct whole numbers from zero (default 30, 7 and 0), and `held_instruments` and `instruments` (default the held ones); refuse any other key.
 
 ## HoldingMaturity.Run(ctx Context, params Params) error
 

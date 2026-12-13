@@ -23,7 +23,7 @@ The event type without its prefix: report.stale.
 
 ## ReportStale.ValidateParams(params Params) error
 
-Accept `days`, a positive whole number (default 10), `interval` (default 7d) and `instruments` (default the held ones); refuse any other key.
+Accept `days`, a positive whole number (default 10), `interval` (default 7d) and `held_instruments` and `instruments` (default the held ones); refuse any other key.
 
 ## ReportStale.Run(ctx Context, params Params) error
 

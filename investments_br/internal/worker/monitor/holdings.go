@@ -3,7 +3,6 @@ package monitor
 import (
 	"context"
 	"fmt"
-	"slices"
 
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
@@ -12,13 +11,9 @@ import (
 // daysBetween is the whole days from one date to a later one, negative when it is earlier.
 func daysBetween(from, to decimal.Date) int { return int(to.Sub(from).Hours() / 24) }
 
-// selectionOr reads the optional instruments setting, held by default.
-func selectionOr(params Params) (IDSelection, error) {
-	if _, present := params[instrumentsKey]; !present {
-		return IDSelection{Held: true}, nil
-	}
-
-	return selectionFrom(params)
+// selectionOr reads the optional instruments settings, held by default.
+func selectionOr(params Params) (Selection, error) {
+	return params.IDSelection(instrumentsKey, true)
 }
 
 // minHeldValue is the gross value in BRL under which a holding is dust, such as a cent left on a redeemed investment, and
@@ -43,11 +38,6 @@ func holds(valuation domain.Valuation) (bool, error) {
 	}
 
 	return gross.Minus(minimum).Sign() >= 0, nil
-}
-
-// selected is whether an instrument is in the selection; held selects every one.
-func selected(selection IDSelection, id int) bool {
-	return selection.Held || slices.Contains(selection.IDs, id)
 }
 
 // terms of the registered instruments by id, only those that have them.

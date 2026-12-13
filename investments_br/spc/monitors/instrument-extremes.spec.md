@@ -24,8 +24,8 @@ the operator accepts this, as in the price volatility monitor.
 
 **Drawdown, increment, level, crossing, new high, interval.** As the US spec defines them over an instrument's series.
 
-**Selection.** `instruments`: `held` for every marked instrument with a holding on the latest snapshot date and a price
-series, or a list of instrument ids.
+**Selection.** `held_instruments` for every marked instrument with a holding on the latest snapshot date and a price
+series, and `instruments`, a list of instrument ids, as the notifications spec defines them. One of the two is required.
 
 ## Behavior
 
@@ -48,7 +48,7 @@ monitors:
     instruments: [4, 7]
   instrument.ath:
     interval: 15d
-    instruments: held
+    held_instruments: true
 ```
 
 Settings and validation as the US spec, with ids for tickers.

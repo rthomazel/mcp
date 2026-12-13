@@ -76,7 +76,7 @@ func TestAllocationDrift(t *testing.T) {
 			"no name":           group(map[string]any{"instruments": []any{4}, "max_pct": "1"}),
 			"no members":        group(map[string]any{"name": "a", "max_pct": "1"}),
 			"unknown class":     group(map[string]any{"name": "a", "classes": []any{"STOCKS"}, "max_pct": "1"}),
-			"held":              group(map[string]any{"name": "a", "instruments": "held", "max_pct": "1"}),
+			"former held word":  group(map[string]any{"name": "a", "instruments": "held", "max_pct": "1"}),
 			"text id":           group(map[string]any{"name": "a", "instruments": []any{"BOVA11"}, "max_pct": "1"}),
 			"no band":           group(map[string]any{"name": "a", "instruments": []any{4}}),
 			"band reversed":     group(map[string]any{"name": "a", "instruments": []any{4}, "min_pct": "5", "max_pct": "1"}),

@@ -30,10 +30,13 @@ define them. The `events` table is already in the initial schema of this server,
 US server's 09:00 Eastern runs, once the rates (08:00), prices (19:00 the evening before) and snapshots (20:00 the
 evening before) are settled. A monitor judges the state it finds and does not know when the other jobs ran.
 
-**Instrument selection.** A monitor that watches instruments takes `instruments`: the word `held`, or a non-empty list
-of instrument ids without repeats. `held` means the instruments with a holding on the latest snapshot date that the
-monitor can judge (a monitor of prices means marked instruments, since only they have prices). An id that is not
-registered, or that the monitor cannot judge, is logged as a warning on each run. Ids are the ones the tools take.
+**Instrument selection.** A monitor that watches instruments takes `instruments`, a non-empty list of instrument ids
+without repeats, and `held_instruments`, true or false and false by default, which adds the instruments with a holding on
+the latest snapshot date that the monitor can judge (a monitor of prices means marked instruments, since only they have
+prices). Both may be given, and an instrument that is listed and held is watched once. A monitor whose entry says held by
+default watches the holdings when it has neither setting; one that has no such default needs at least one of them. The word
+`held` is not a list and makes the file invalid. An id that is not registered, or that the monitor cannot judge, is logged
+as a warning on each run. Ids are the ones the tools take. The US server takes the same two settings with tickers.
 
 **Foreign currency.** The currency the tools also show amounts in, beside BRL: `USD` (the default), `EUR`, or none. It is
 for display only, never for a calculation, a threshold or a stored figure, which stay in BRL. Messages do not show it: the
@@ -72,7 +75,7 @@ is enabled. The file is read on every run. Every monitor is scheduled daily at t
 timeout, and a failing monitor stops neither its schedule nor the others.
 
 The file has the same format as the US server's (a version and a map of monitors with their settings), with these
-differences: `instruments` is the selection above, and a setting that names an instrument takes its id.
+differences: `instruments` and `held_instruments` are the selection above, and a setting that names an instrument takes its id.
 
 ### Status and removal
 

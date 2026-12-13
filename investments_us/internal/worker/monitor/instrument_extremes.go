@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"slices"
 	"strings"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
@@ -43,7 +42,7 @@ func (m *InstrumentDrawdown) Run(ctx context.Context, params Params) error {
 		return err
 	}
 
-	tickers, err := tickersOf(ctx, m.store, selection)
+	tickers, err := selection.Resolve(ctx, m.store.ListHeldTickers)
 	if err != nil {
 		return err
 	}
@@ -91,7 +90,7 @@ func instrumentDrawdownSettings(params Params) (domain.Decimal, Selection, error
 		return "", Selection{}, err
 	}
 
-	selection, err := selectionFrom(params)
+	selection, err := params.TickerSelection(instrumentsKey, false)
 
 	return increment, selection, err
 }
@@ -126,7 +125,7 @@ func (m *InstrumentATH) Run(ctx context.Context, params Params) error {
 		return err
 	}
 
-	tickers, err := tickersOf(ctx, m.store, selection)
+	tickers, err := selection.Resolve(ctx, m.store.ListHeldTickers)
 	if err != nil {
 		return err
 	}
@@ -175,56 +174,9 @@ func instrumentATHSettings(params Params) (duration.Duration, Selection, error) 
 		return interval, Selection{}, err
 	}
 
-	selection, err := selectionFrom(params)
+	selection, err := params.TickerSelection(instrumentsKey, false)
 
 	return interval, selection, err
-}
-
-// Selection is the instruments a monitor watches: the listed tickers and, when Held, every held instrument.
-type Selection struct {
-	Held    bool
-	Tickers []string
-}
-
-// tickersOf resolves a selection to tickers: the listed ones, then the symbols held on the latest snapshot date that are not listed.
-func tickersOf(ctx context.Context, store domain.MonitorStore, selection Selection) ([]string, error) {
-	tickers := slices.Clone(selection.Tickers)
-
-	if !selection.Held {
-		return tickers, nil
-	}
-
-	held, err := store.ListHeldTickers(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("listing held tickers: %w", err)
-	}
-
-	for _, ticker := range held {
-		if !slices.Contains(tickers, ticker) {
-			tickers = append(tickers, ticker)
-		}
-	}
-
-	return tickers, nil
-}
-
-// selectionFrom reads the held_instruments and instruments settings, at least one of which must select something.
-func selectionFrom(params Params) (Selection, error) {
-	held, _, err := params.Boolean(heldInstrumentsKey)
-	if err != nil {
-		return Selection{}, err
-	}
-
-	tickers, ok, err := params.Instruments(instrumentsKey)
-	if err != nil {
-		return Selection{}, err
-	}
-
-	if !held && !ok {
-		return Selection{}, fmt.Errorf("setting %q is required unless %q is true", instrumentsKey, heldInstrumentsKey)
-	}
-
-	return Selection{Held: held, Tickers: tickers}, nil
 }
 
 // InstrumentRecovery watches instrument adjusted closes rising back above levels of their drawdowns.
@@ -257,7 +209,7 @@ func (m *InstrumentRecovery) Run(ctx context.Context, params Params) error {
 		return err
 	}
 
-	tickers, err := tickersOf(ctx, m.store, selection)
+	tickers, err := selection.Resolve(ctx, m.store.ListHeldTickers)
 	if err != nil {
 		return err
 	}

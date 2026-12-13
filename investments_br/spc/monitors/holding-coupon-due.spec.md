@@ -53,11 +53,12 @@ monitors:
     grace: 3d                    # optional, 3 days by default
     lookback: 30d                # optional, 30 days by default
     tolerance: 5d                # optional, 5 days by default
-    instruments: held            # optional, held by default, or a list of ids
+    held_instruments: true       # optional, held by default when neither setting is given
+    instruments: [4, 7]          # optional, a list of ids
 ```
 
 - `grace`, `lookback` and `tolerance` are durations written with a unit; the look-back may not be shorter than the grace.
-- `instruments` is the selection of the notifications spec.
+- `held_instruments` and `instruments` are the selection of the notifications spec; with neither, the held ones.
 - Any other key is invalid, whether or not the entry is disabled.
 
 ## Acceptance criteria

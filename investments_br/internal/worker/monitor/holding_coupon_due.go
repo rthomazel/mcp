@@ -31,7 +31,7 @@ type HoldingCouponDue struct {
 
 type couponSettings struct {
 	grace, lookback, tolerance duration.Duration
-	selection                  IDSelection
+	selection                  Selection
 }
 
 // NewHoldingCouponDue builds the monitor.
@@ -73,7 +73,7 @@ func (m *HoldingCouponDue) Run(ctx context.Context, params Params) error {
 	var failures []error
 
 	for _, instrument := range registered {
-		if !selected(settings.selection, instrument.ID) || instrument.Terms == nil {
+		if !settings.selection.Has(instrument.ID) || instrument.Terms == nil {
 			continue
 		}
 
@@ -169,7 +169,7 @@ func mustAmount(text decimal.Decimal) domain.Amount {
 func couponSettingsFrom(params Params) (couponSettings, error) {
 	var settings couponSettings
 
-	if err := params.Unknown(graceKey, lookbackKey, toleranceKey, instrumentsKey); err != nil {
+	if err := params.Unknown(graceKey, lookbackKey, toleranceKey, heldInstrumentsKey, instrumentsKey); err != nil {
 		return settings, err
 	}
 

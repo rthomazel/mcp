@@ -133,20 +133,16 @@ func TestParamsBoolean(t *testing.T) {
 func TestParamsInstrumentIDs(t *testing.T) {
 	params := decodeParams(t, "word: HELD\nlist: [3, 5]\none: 7\ntext: [\"3\"]\nzero: [0]\nfraction: [1.5]\ntwice: [2, 2]\nother: all\nempty: []")
 
-	selection, ok, err := params.InstrumentIDs("word")
+	ids, ok, err := params.InstrumentIDs("list")
 	require.NoError(t, err)
 	assert.True(t, ok)
-	assert.Equal(t, IDSelection{Held: true}, selection)
-
-	selection, _, err = params.InstrumentIDs("list")
-	require.NoError(t, err)
-	assert.Equal(t, IDSelection{IDs: []int{3, 5}}, selection)
+	assert.Equal(t, []int{3, 5}, ids)
 
 	_, ok, err = params.InstrumentIDs("missing")
 	require.NoError(t, err)
 	assert.False(t, ok)
 
-	for _, key := range []string{"one", "text", "zero", "fraction", "twice", "other", "empty"} {
+	for _, key := range []string{"word", "one", "text", "zero", "fraction", "twice", "other", "empty"} {
 		_, _, err := params.InstrumentIDs(key)
 		require.Error(t, err, key)
 		assert.Contains(t, err.Error(), `"`+key+`"`)

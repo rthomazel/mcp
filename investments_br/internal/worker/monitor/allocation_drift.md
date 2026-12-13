@@ -24,7 +24,7 @@ The event type without its prefix: allocation.drift.
 
 ## AllocationDrift.ValidateParams(params Params) error
 
-Require `groups`, a non-empty list of groups with a unique name, at least one of classes (known classes), tax categories and instrument ids (never `held`), and a minimum, a maximum or both from 0 to 100 with the minimum not above the maximum. An instrument id may be in one group only. Any other key is refused.
+Require `groups`, a non-empty list of groups with a unique name, at least one of classes (known classes), tax categories and instrument ids (the word `held` is refused), and a minimum, a maximum or both from 0 to 100 with the minimum not above the maximum. An instrument id may be in one group only. Any other key is refused.
 
 ## AllocationDrift.Run(ctx Context, params Params) error
 

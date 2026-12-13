@@ -88,18 +88,6 @@ func TestInstrumentDrawdownHeldAndListedWatchesEachOnce(t *testing.T) {
 	assert.Len(t, store.recorded, 2, "QQQ is held and listed, VOO only listed")
 }
 
-func TestTickersOfListedThenHeld(t *testing.T) {
-	store := &fakeStore{held: []string{"QQQ", "AMD"}}
-
-	got, err := tickersOf(context.Background(), store, Selection{Held: true, Tickers: []string{"SPY", "QQQ"}})
-	require.NoError(t, err)
-	assert.Equal(t, []string{"SPY", "QQQ", "AMD"}, got)
-
-	got, err = tickersOf(context.Background(), store, Selection{Tickers: []string{"SPY"}})
-	require.NoError(t, err)
-	assert.Equal(t, []string{"SPY"}, got, "holdings are not read when held_instruments is off")
-}
-
 func TestInstrumentDrawdownSkipsUnregisteredAndReportsFailures(t *testing.T) {
 	store := &fakeStore{
 		created: true, instrumentDrawdown: map[string]domain.DrawdownState{"QQQ": qqqDrawdown()},

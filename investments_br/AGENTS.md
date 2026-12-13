@@ -17,6 +17,7 @@ Layout:
 - `internal/config` reads configuration from the environment, set in the `.env` of the service directory. `cmd/investments_br` wires it together.
 - `internal/handlers` is the MCP tool layer (spec `spc/tools/spec.md`): tools name instruments by id, results are views with snake_case keys, exact decimal strings and null for absent values, and totals are sums from `domain.SumValuations` that are withheld when a holding lacks the figure.
 - Handlers, workers and later layers depend on the domain store interfaces and take only the stores they use.
+- Keep investments_us and investments_br in sync: the monitors that both servers have share setting names, semantics and messages, and differ only where the data differs (instrument ids here, tickers in the US server). A change to a shared monitor or its settings is made in both servers and in `pkg` in the same change, with both specs, models and changelogs updated; put the code both servers need in `pkg` rather than copying it. An instrument selection is `instruments` plus `held_instruments`, read by `pkg/monitors`.
 
 The database holds no functions: the growth of accrual holdings is `domain.Curve.Growth`, fed by queries in `internal/storage/postgres/accrual.go`. Tests compare the valuation with figures computed independently.
 

@@ -16,14 +16,16 @@ type (
 	Params    = monitors.Params
 	Config    = monitors.Config
 	Entry     = monitors.Entry
+	Selection = monitors.Selection[string]
 	direction = monitors.Direction
 )
 
 const (
-	directionKey  = monitors.DirectionKey
-	directionUp   = monitors.DirectionUp
-	directionDown = monitors.DirectionDown
-	directionBoth = monitors.DirectionBoth
+	directionKey       = monitors.DirectionKey
+	heldInstrumentsKey = monitors.HeldKey
+	directionUp        = monitors.DirectionUp
+	directionDown      = monitors.DirectionDown
+	directionBoth      = monitors.DirectionBoth
 )
 
 // Task is the monitor as a task for the scheduler, run daily at the given time

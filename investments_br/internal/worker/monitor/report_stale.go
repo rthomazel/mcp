@@ -28,7 +28,7 @@ type ReportStale struct {
 type staleSettings struct {
 	days      int
 	interval  duration.Duration
-	selection IDSelection
+	selection Selection
 }
 
 // NewReportStale builds the monitor.
@@ -75,7 +75,7 @@ func (m *ReportStale) Run(ctx context.Context, params Params) error {
 
 	for _, valuation := range valuations {
 		instrument := registered[valuation.InstrumentID]
-		if !selected(settings.selection, instrument.ID) || valuation.Method != domain.MethodManual || valuation.Class == domain.ClassLiability {
+		if !settings.selection.Has(instrument.ID) || valuation.Method != domain.MethodManual || valuation.Class == domain.ClassLiability {
 			continue
 		}
 
@@ -165,7 +165,7 @@ func (m *ReportStale) firstLot(ctx context.Context, id int) (*decimal.Date, erro
 func staleSettingsFrom(params Params) (staleSettings, error) {
 	settings := staleSettings{days: 10}
 
-	if err := params.Unknown(daysKey, intervalKey, instrumentsKey); err != nil {
+	if err := params.Unknown(daysKey, intervalKey, heldInstrumentsKey, instrumentsKey); err != nil {
 		return settings, err
 	}
 

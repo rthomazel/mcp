@@ -46,7 +46,7 @@ func (m *InstrumentDrawdown) Run(ctx context.Context, params Params) error {
 		return err
 	}
 
-	ids, err := idsOf(ctx, m.store, selection)
+	ids, err := selection.Resolve(ctx, m.store.ListHeldInstrumentIDs)
 	if err != nil {
 		return err
 	}
@@ -88,13 +88,13 @@ func (m *InstrumentDrawdown) judge(ctx context.Context, id int, increment decima
 	return err
 }
 
-func instrumentDrawdownSettings(params Params) (decimal.Decimal, IDSelection, error) {
-	increment, err := extremes.DrawdownSettings(params, instrumentsKey)
+func instrumentDrawdownSettings(params Params) (decimal.Decimal, Selection, error) {
+	increment, err := extremes.DrawdownSettings(params, heldInstrumentsKey, instrumentsKey)
 	if err != nil {
-		return "", IDSelection{}, err
+		return "", Selection{}, err
 	}
 
-	selection, err := selectionFrom(params)
+	selection, err := params.IDSelection(instrumentsKey, false)
 
 	return increment, selection, err
 }
@@ -131,7 +131,7 @@ func (m *InstrumentATH) Run(ctx context.Context, params Params) error {
 		return err
 	}
 
-	ids, err := idsOf(ctx, m.store, selection)
+	ids, err := selection.Resolve(ctx, m.store.ListHeldInstrumentIDs)
 	if err != nil {
 		return err
 	}
@@ -173,43 +173,15 @@ func (m *InstrumentATH) judge(ctx context.Context, id int, interval duration.Dur
 	return err
 }
 
-func instrumentATHSettings(params Params) (duration.Duration, IDSelection, error) {
-	interval, err := extremes.HighSettings(params, instrumentsKey)
+func instrumentATHSettings(params Params) (duration.Duration, Selection, error) {
+	interval, err := extremes.HighSettings(params, heldInstrumentsKey, instrumentsKey)
 	if err != nil {
-		return interval, IDSelection{}, err
+		return interval, Selection{}, err
 	}
 
-	selection, err := selectionFrom(params)
+	selection, err := params.IDSelection(instrumentsKey, false)
 
 	return interval, selection, err
-}
-
-// idsOf resolves a selection to instrument ids: the listed ones, or those held on the latest snapshot date.
-func idsOf(ctx context.Context, store domain.MonitorStore, selection IDSelection) ([]int, error) {
-	if !selection.Held {
-		return selection.IDs, nil
-	}
-
-	ids, err := store.ListHeldInstrumentIDs(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("listing held instruments: %w", err)
-	}
-
-	return ids, nil
-}
-
-// selectionFrom reads the required instruments setting: held, or a list of ids.
-func selectionFrom(params Params) (IDSelection, error) {
-	selection, ok, err := params.InstrumentIDs(instrumentsKey)
-	if err != nil {
-		return selection, err
-	}
-
-	if !ok {
-		return selection, fmt.Errorf("setting %q is required", instrumentsKey)
-	}
-
-	return selection, nil
 }
 
 // InstrumentRecovery watches instrument prices rising back above levels of their drawdowns.
@@ -244,7 +216,7 @@ func (m *InstrumentRecovery) Run(ctx context.Context, params Params) error {
 		return err
 	}
 
-	ids, err := idsOf(ctx, m.store, selection)
+	ids, err := selection.Resolve(ctx, m.store.ListHeldInstrumentIDs)
 	if err != nil {
 		return err
 	}

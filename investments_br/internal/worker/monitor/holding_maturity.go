@@ -68,7 +68,7 @@ func (m *HoldingMaturity) Run(ctx context.Context, params Params) error {
 
 	for _, valuation := range valuations {
 		instrument := registered[valuation.InstrumentID]
-		if !selected(selection, valuation.InstrumentID) || instrument.Terms == nil || instrument.Terms.MaturityDate.IsZero() {
+		if !selection.Has(valuation.InstrumentID) || instrument.Terms == nil || instrument.Terms.MaturityDate.IsZero() {
 			continue
 		}
 
@@ -106,14 +106,14 @@ func (m *HoldingMaturity) Run(ctx context.Context, params Params) error {
 	return errors.Join(failures...)
 }
 
-func maturitySettings(params Params) ([]int, IDSelection, error) {
-	if err := params.Unknown(daysKey, instrumentsKey); err != nil {
-		return nil, IDSelection{}, err
+func maturitySettings(params Params) ([]int, Selection, error) {
+	if err := params.Unknown(daysKey, heldInstrumentsKey, instrumentsKey); err != nil {
+		return nil, Selection{}, err
 	}
 
 	steps, err := stepsFrom(params)
 	if err != nil {
-		return nil, IDSelection{}, err
+		return nil, Selection{}, err
 	}
 
 	selection, err := selectionOr(params)
