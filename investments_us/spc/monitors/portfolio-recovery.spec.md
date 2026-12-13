@@ -15,8 +15,9 @@ Draft for review. The decisions marked open below are recommendations, not agree
 
 ## Description
 
-The portfolio drawdown monitor announces each level the securities value falls to on the way down. This monitor
-announces the same levels on the way back up: when the value, after falling to a level, rises above it again. A
+The portfolio drawdown monitor announces the deepest level the securities value has fallen to, once for each stay at or
+below it; when several levels are crossed at once only the deepest is announced. This monitor announces the same levels on
+the way back up: when the value, after falling to a level, rises above it again. A
 long decline that is slowly recovered then produces a message for each step of the recovery, instead of silence until a
 new all-time high. It is a separate monitor with its own entry, built on the same levels as the drawdown monitor,
 because an operator may want one without the other and may want a different increment for each.
@@ -108,7 +109,7 @@ monitors:
 
 - Announcing the return to the all-time high: that is a new high, and the all-time high monitor announces it, subject to its
   interval. A recovery that ends in a new high within the interval of the last announced one still announces its last level here.
-- Announcing a smaller peak during a long decline; see 2026-11-23-idea-recovery-peaks.
+- Announcing a smaller peak during a long decline that has not recovered a level, or a rolling-window high.
 - Announcing every recovered level, or levels the decline never reached.
 - A buffer before a level is considered recovered; a value moving across a level repeatedly announces each recovery.
 - A window other than the all-time high, a flow-adjusted measure, account equity.
@@ -145,5 +146,4 @@ monitors:
 
 - Related: 2026-11-23-monitor-portfolio-extremes, the drawdown and all-time high monitors whose levels this reuses.
 - Related: 2026-11-23-monitor-instrument-extremes and 2026-12-13-monitor-instrument-recovery, the same for instrument prices.
-- Related: 2026-11-23-idea-recovery-peaks, the separate idea of announcing smaller peaks.
 - Related: 2026-11-22-monitors-configuration, the file that turns it on and sets its settings.
