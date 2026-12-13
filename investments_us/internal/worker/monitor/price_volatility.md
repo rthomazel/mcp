@@ -1,6 +1,6 @@
 # Constants
 
-instrumentsKey = "instruments", instrumentKey = "instrument", stdDevKey = "variation_std_dev", lookbackKey = "lookback", with windowKey, intervalKey and directionKey shared with the other monitors.
+instrumentKey = "instrument", stdDevKey = "variation_std_dev", with instrumentsKey, lookbackKey, windowKey, intervalKey and defaultSpan in keys.go and directionKey shared with the other monitors.
 defaultLookback = "3mo", the look-back unless the window is longer.
 volatilityDefaultInterval = "1d".
 minVolatilityMoves = 20, the fewest baseline moves a variation is judged from.
