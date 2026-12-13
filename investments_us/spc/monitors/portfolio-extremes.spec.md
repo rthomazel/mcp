@@ -145,7 +145,7 @@ monitors:
 
 - A drawdown that excludes deposits, withdrawals, purchases and sales.
 - A window other than the all-time high, such as the drawdown within the last year.
-- Announcing recoveries.
+- Announcing recoveries; see 2026-12-13-monitor-portfolio-recovery.
 - Several increments, or levels that are not evenly spaced.
 - A buffer before a level is considered cleared; a value moving across a level repeatedly
   announces it each time it re-enters.

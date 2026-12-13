@@ -54,6 +54,33 @@ func (h NewHigh) Text() string {
 	return withNote(text, h.Note)
 }
 
+// Recovery is the content of a message announcing a recovery, written as Drawdown is. The message carries no date for
+// the value, which is the day it is received.
+type Recovery struct {
+	Lead       string // what recovered and to where, for example `QQQ recovered to` or `Assets recovered to`
+	Value      string // the latest value
+	Below      string // the distance below the high, unsigned, for example `4.0%`; ignored at the high
+	AtHigh     bool   // the value is back at the high
+	High       string // the all-time high
+	HighDate   time.Time
+	LowPercent string // the low since the high as a percent of it, for example `-11.2%`
+	LowDate    time.Time
+	Note       string // closing line, omitted when empty
+}
+
+// Text writes the recovery on a line, then the note on its own.
+func (r Recovery) Text() string {
+	distance := r.Below + " below high"
+	if r.AtHigh {
+		distance = "at high"
+	}
+
+	text := fmt.Sprintf("%s %s, %s %s %s. %s low on %s.",
+		r.Lead, r.Value, distance, r.High, ShortDate(r.HighDate), r.LowPercent, ShortDate(r.LowDate))
+
+	return withNote(text, r.Note)
+}
+
 func withNote(text, note string) string {
 	if note == "" {
 		return text

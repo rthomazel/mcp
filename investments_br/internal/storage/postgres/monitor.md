@@ -114,3 +114,7 @@ The instrument's last price on or before the date, with its date.
 ## Store.loadCurve(ctx Context, index string, percent Decimal, from Date, to Date) (Curve, error)
 
 Read the business days from the first date to the last and the rates of the index they need; shared by the valuation of accrual holdings.
+
+## Store.GetInstrumentRecoveryState(ctx Context, instrumentID int, increment Decimal) (RecoveryState, error) and Store.GetPortfolioRecoveryState(ctx Context, increment Decimal) (RecoveryState, error)
+
+Read the recovery view with extremes.ReadRecovery over the same series as the drawdown state of the instrument and of the portfolio, so the levels agree. ErrInvalidInput for an increment that is not positive, else the wrapped database error. Zero state without a price or a complete snapshot day.

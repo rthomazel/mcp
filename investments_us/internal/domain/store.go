@@ -73,6 +73,15 @@ type MonitorStore interface {
 	// GetInstrumentHighState is GetHighState over the ticker's adjusted closes,
 	// nil without prices. Errors as GetInstrumentDrawdownState does.
 	GetInstrumentHighState(ctx context.Context, ticker string) (*HighState, error)
+	// GetRecoveryState returns the recovery of the latest securities value from
+	// the low of its decline from the all-time high: the shallowest drawdown
+	// level the decline reached and the value is back above, and since when.
+	// Returns ErrInvalidInput for an increment that is not positive, and an
+	// empty state without snapshots.
+	GetRecoveryState(ctx context.Context, increment Decimal) (RecoveryState, error)
+	// GetInstrumentRecoveryState is GetRecoveryState over the ticker's adjusted
+	// closes. Errors as GetInstrumentDrawdownState does.
+	GetInstrumentRecoveryState(ctx context.Context, ticker string, increment Decimal) (RecoveryState, error)
 	// GetPriceTarget returns the ticker's unadjusted price range on the latest
 	// price date and whether price lies within it. Nil when the ticker has no
 	// price on that date. Returns ErrInstrumentNotFound for an unregistered

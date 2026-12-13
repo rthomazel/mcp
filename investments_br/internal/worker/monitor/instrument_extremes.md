@@ -59,3 +59,7 @@ The listed ids, or for `held` the ids the store lists.
 ## selectionFrom(params Params) (IDSelection, error)
 
 Read the required `instruments` setting.
+
+## InstrumentRecovery
+
+Fields store and events, as InstrumentDrawdown. NewInstrumentRecovery(store, events) builds it; Name is instrument.recovery; ValidateParams requires `increment_pct` and `instruments`. Run judges each selected instrument through store.GetInstrumentRecoveryState and records with extremes.RecordRecovery and the instrument id and an at sign as prefix, joining the failures as InstrumentDrawdown.Run does.

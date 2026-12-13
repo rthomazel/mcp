@@ -46,3 +46,7 @@ The drawdown requires a positive `increment_pct`; the high accepts an `interval`
 
 - **1.** return the wrapped store error.
 - **2, 3.** return the wrapped error of reading, encoding or recording.
+
+## PortfolioRecovery
+
+Fields store and events, as PortfolioDrawdown. NewPortfolioRecovery(store, events) builds it; Name is portfolio.recovery and ValidateParams requires a positive `increment_pct`. Run reads store.GetPortfolioRecoveryState and records with extremes.RecordRecovery, an empty prefix, the state as payload; nothing recovered is logged at info level. Errors as PortfolioDrawdown.Run.

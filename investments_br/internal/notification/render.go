@@ -35,6 +35,12 @@ type InstrumentDrawdownRenderer struct{}
 // InstrumentATHRenderer describes an instrument that closed at a new all-time high.
 type InstrumentATHRenderer struct{}
 
+// InstrumentRecoveryRenderer describes an instrument that rose back above a level of its drawdown.
+type InstrumentRecoveryRenderer struct{}
+
+// PortfolioRecoveryRenderer describes the assets rising back above a level of their drawdown.
+type PortfolioRecoveryRenderer struct{}
+
 // PortfolioDrawdownRenderer describes the assets falling to a level below their all-time high.
 type PortfolioDrawdownRenderer struct{}
 
@@ -78,6 +84,8 @@ func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer
 		domain.Events.PortfolioMovement:  {DefaultFormat: &PortfolioMovementRenderer{}},
 		domain.Events.PortfolioDrawdown:  {DefaultFormat: &PortfolioDrawdownRenderer{}},
 		domain.Events.PortfolioATH:       {DefaultFormat: &PortfolioATHRenderer{}},
+		domain.Events.InstrumentRecovery: {DefaultFormat: &InstrumentRecoveryRenderer{}},
+		domain.Events.PortfolioRecovery:  {DefaultFormat: &PortfolioRecoveryRenderer{}},
 		domain.Events.AllocationDrift:    {DefaultFormat: &AllocationDriftRenderer{}},
 		domain.Events.InstrumentPerf:     {DefaultFormat: &InstrumentPerformanceRenderer{}},
 		domain.Events.HoldingMaturity:    {DefaultFormat: &HoldingMaturityRenderer{}},
@@ -415,4 +423,33 @@ func stepAway(days int) string {
 	}
 
 	return fmt.Sprintf("in %d days", days)
+}
+
+// RenderPlainText names the instrument and its close it recovered to, the distance below the high and the low before it.
+func (r *InstrumentRecoveryRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.InstrumentRecoveryData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding instrument recovery data: %w", err)
+	}
+
+	return notify.Recovery{
+		Lead: data.Name + " recovered to", Value: BRL(data.Close), Below: strings.TrimPrefix(Percent(data.DrawdownPercent), "-"),
+		AtHigh: data.DrawdownPercent.Sign() == 0, High: BRL(data.HighClose), HighDate: data.HighDate,
+		LowPercent: Percent(data.LowPercent), LowDate: data.LowDate,
+	}.Text(), nil
+}
+
+// RenderPlainText names the assets' value it recovered to, the distance below the high and the low before it, and says
+// that deposits and redemptions move the series like the market.
+func (r *PortfolioRecoveryRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PortfolioRecoveryData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding portfolio recovery data: %w", err)
+	}
+
+	return notify.Recovery{
+		Lead: "Assets recovered to", Value: BRL(data.Value), Below: strings.TrimPrefix(Percent(data.DrawdownPercent), "-"),
+		AtHigh: data.DrawdownPercent.Sign() == 0, High: BRL(data.HighValue), HighDate: data.HighDate,
+		LowPercent: Percent(data.LowPercent), LowDate: data.LowDate, Note: seriesNote,
+	}.Text(), nil
 }

@@ -114,3 +114,51 @@ func (m *PortfolioATH) Run(ctx context.Context, params Params) error {
 
 	return err
 }
+
+// PortfolioRecovery watches the securities value rising back above levels of its drawdown.
+type PortfolioRecovery struct {
+	store  domain.MonitorStore
+	events domain.EventStore
+}
+
+// NewPortfolioRecovery builds the monitor.
+func NewPortfolioRecovery(store domain.MonitorStore, events domain.EventStore) *PortfolioRecovery {
+	return &PortfolioRecovery{store: store, events: events}
+}
+
+// Name is the event type the monitor records without its notification prefix.
+func (m *PortfolioRecovery) Name() string {
+	return strings.TrimPrefix(domain.Events.PortfolioRecovery, domain.NotificationPrefix)
+}
+
+// ValidateParams requires a positive increment and rejects any other setting.
+func (m *PortfolioRecovery) ValidateParams(params Params) error {
+	_, err := extremes.DrawdownSettings(params)
+
+	return err
+}
+
+// Run records one event for the shallowest level the value has recovered above, once for each recovery of it.
+func (m *PortfolioRecovery) Run(ctx context.Context, params Params) error {
+	increment, err := extremes.DrawdownSettings(params)
+	if err != nil {
+		return err
+	}
+
+	state, err := m.store.GetRecoveryState(ctx, increment)
+	if err != nil {
+		return fmt.Errorf("reading recovery state: %w", err)
+	}
+
+	recorded, err := extremes.RecordRecovery(ctx, m.events, domain.Events.PortfolioRecovery, "", state, func(s extremes.RecoveryState) any {
+		return domain.PortfolioRecoveryData{
+			Level: s.Level, RecoveredOn: s.RecoveredOn, Date: s.Date, DrawdownPercent: s.DrawdownPercent,
+			ValueUSD: s.Value, HighDate: s.HighDate, HighValueUSD: s.HighValue, LowDate: s.LowDate, LowPercent: s.LowPercent,
+		}
+	})
+	if err == nil && !recorded {
+		slog.InfoContext(ctx, "portfolio recovery monitor: no level recovered")
+	}
+
+	return err
+}

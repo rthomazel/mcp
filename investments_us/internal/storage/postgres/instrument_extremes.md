@@ -1,7 +1,6 @@
 # Constants
 
-instrumentDrawdownSQL = for $3, an instrument id: a series daily_value(date, value) of the instrument's adjusted closes over every stored price, empty unless the instrument has a price on the latest session date, sessionDateSQL, followed by extremes.DrawdownBody with $1 the increment and $2 the most levels.
-instrumentHighSQL = for $1, an instrument id: the same series followed by extremes.HighBody.
+instrumentStateSQL = for $3, an instrument id: a series daily_value(date, value) of the instrument's adjusted closes over every stored price, empty unless the instrument has a price on the latest session date, sessionDateSQL, followed by extremes.Body with $1 the increment and $2 the most levels.
 heldTickersSQL = the distinct symbols of the instruments with a snapshot on the latest snapshot date, ordered.
 priceTargetSQL = for $1 an instrument id and $2 a price: the instrument's row on the latest session date, sessionDateSQL, with its date, low, high and close, and whether low is at or below $2 and $2 at or below high, compared as numbers so nothing is rounded. No row without a price on that date. A crypto instrument has a price on every session date, so it is always judged.
 
@@ -10,7 +9,7 @@ priceTargetSQL = for $1 an instrument id and $2 a price: the instrument's row on
 ## Monitors.GetInstrumentDrawdownState(ctx Context, ticker string, increment domain.Decimal) (domain.DrawdownState, error)
 
 1. Resolve the ticker with resolveTicker.
-2. Read the state with extremes.ReadDrawdown over instrumentDrawdownSQL, the increment and the id, which refuses an increment that is not positive.
+2. Read the state with extremes.ReadDrawdown over instrumentStateSQL, the increment and the id, which refuses an increment that is not positive.
 3. Return it.
 
 #### Errors
@@ -26,7 +25,7 @@ The series is adjusted closes, so a split or a dividend is never a fall, and it 
 ## Monitors.GetInstrumentHighState(ctx Context, ticker string) (*domain.HighState, error)
 
 1. Resolve the ticker with resolveTicker.
-2. Read the state with extremes.ReadHigh over instrumentHighSQL and the id.
+2. Read the state with extremes.ReadHigh over instrumentStateSQL and the id.
 3. Return it.
 
 #### Errors
@@ -67,3 +66,19 @@ The series is adjusted closes, so a split or a dividend is never a fall, and it 
 - **3.** if the query fails, return the wrapped error.
 
 Reads are independent selects on one handle, no transaction.
+
+## Monitors.GetInstrumentRecoveryState(ctx Context, ticker string, increment domain.Decimal) (domain.RecoveryState, error)
+
+1. Resolve the ticker with resolveTicker.
+2. Read the state with extremes.ReadRecovery over instrumentStateSQL, the increment and the id.
+3. Return it.
+
+#### Errors
+
+- **1.** return the error of resolveTicker.
+
+---
+
+- **2.** return domain.ErrInvalidInput naming the increment, or the wrapped error.
+
+The same series and the same state as GetInstrumentDrawdownState, so the levels agree.

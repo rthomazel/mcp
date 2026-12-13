@@ -179,3 +179,43 @@ func TestHighSettings(t *testing.T) {
 	_, err = HighSettings(monitors.Params{"instruments": "held"}, "instruments")
 	assert.NoError(t, err)
 }
+
+func TestRecoverySubjectIsTheLevelAndItsRecoveryDate(t *testing.T) {
+	assert.Equal(t, "-6@2026-12-05", RecoveryState{Level: "-6", RecoveredOn: day(12, 5)}.Subject())
+	assert.Empty(t, RecoveryState{}.Subject())
+}
+
+func TestRecordRecovery(t *testing.T) {
+	payload := func(s RecoveryState) any { return map[string]string{"level": string(s.Level)} }
+
+	t.Run("records the recovered level under the prefix", func(t *testing.T) {
+		events := &fakeEvents{}
+
+		recorded, err := RecordRecovery(context.Background(), events, "notification.x.recovery", "QQQ@",
+			RecoveryState{Level: "-6", RecoveredOn: day(12, 5)}, payload)
+
+		require.NoError(t, err)
+		assert.True(t, recorded)
+		require.Len(t, events.drafts, 1)
+		assert.Equal(t, "QQQ@-6@2026-12-05", *events.drafts[0].Subject)
+		assert.JSONEq(t, `{"level":"-6"}`, string(events.drafts[0].Data))
+	})
+
+	t.Run("records nothing without a recovered level", func(t *testing.T) {
+		events := &fakeEvents{}
+
+		recorded, err := RecordRecovery(context.Background(), events, "t", "", RecoveryState{}, payload)
+
+		require.NoError(t, err)
+		assert.False(t, recorded)
+		assert.Empty(t, events.drafts)
+	})
+
+	t.Run("returns the record error", func(t *testing.T) {
+		events := &fakeEvents{recordErr: errors.New("db down")}
+
+		_, err := RecordRecovery(context.Background(), events, "t", "", RecoveryState{Level: "-3"}, payload)
+
+		assert.ErrorContains(t, err, "recording event")
+	})
+}

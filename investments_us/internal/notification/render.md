@@ -18,6 +18,14 @@ No fields.
 
 No fields.
 
+## PortfolioRecoveryRenderer
+
+No fields.
+
+## InstrumentRecoveryRenderer
+
+No fields.
+
 ## PortfolioMovementRenderer
 
 No fields.
@@ -50,7 +58,7 @@ No fields.
 
 ## NewRenderers(updates domain.UpdateStore) map[string]map[string]Renderer
 
-Return the renderer for domain.Events.SnapshotIncomplete, domain.Events.PortfolioDrawdown, domain.Events.PortfolioATH, domain.Events.PortfolioMovement, domain.Events.AllocationDrift, domain.Events.PriceVolatility and domain.Events.NotificationFailed under defaultFormat.
+Return the renderer for domain.Events.SnapshotIncomplete, domain.Events.PortfolioDrawdown, domain.Events.PortfolioRecovery, domain.Events.InstrumentRecovery, domain.Events.PortfolioATH, domain.Events.PortfolioMovement, domain.Events.AllocationDrift, domain.Events.PriceVolatility and domain.Events.NotificationFailed under defaultFormat.
 
 ## SnapshotIncompleteRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
@@ -240,3 +248,13 @@ Round the amount to cents, then write it with its sign before the dollar sign: +
 Join each symbol and its signed dollars with commas.
 
 Every percent is rounded to one decimal and every dollar amount to cents in the renderer, except the portfolio drawdown message, whose figures are large and are rounded to the dollar, never earlier: events keep the exact figures from the database, and a message never shows more digits than a reader can use. A renderer for a new event type uses roundedPercent and roundedDollars for each number it prints.
+
+## PortfolioRecoveryRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
+
+1. Decode the event data as PortfolioRecoveryData.
+2. Return notify.Recovery text: the securities value it recovered to, the distance below the high without its sign, or at high when the drawdown is zero, the high with its date, and the low with its date, for example `Securities recovered to $96000, 4.0% below high $100000 26-10-21. -11.2% low on 26-11-10.`, then on its own line that this value change is affected by sales and withdrawals.
+
+## InstrumentRecoveryRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
+
+1. Decode the event data as InstrumentRecoveryData.
+2. Return notify.Recovery text as for the portfolio, with the instrument and its close, for example `SOXX recovered to $190.00, 4.9% below high $200.00 26-06-22. -11.2% low on 26-11-20.`

@@ -14,6 +14,13 @@ The monitor for instrument adjusted closes falling to a multiple of the incremen
 
 The monitor for instrument adjusted closes reaching new all-time highs. The instrument counterpart of PortfolioATH: an instrument's first price is not a new high, and instruments are spaced by the interval independently.
 
+## InstrumentRecovery
+
+1. store domain.MonitorStore, for the recovery state of an instrument and the held tickers
+2. events domain.EventStore, where the events are recorded
+
+The instrument counterpart of PortfolioRecovery over adjusted closes. Specified in spc/monitors/instrument-recovery.spec.md.
+
 # Functions
 
 ## NewInstrumentDrawdown(store, events) \*InstrumentDrawdown and NewInstrumentATH(store, events) \*InstrumentATH
@@ -80,3 +87,7 @@ The held selection is read at each run, so an instrument bought later is watched
 ---
 
 - **2.** return an error naming the setting.
+
+## NewInstrumentRecovery(store, events) *InstrumentRecovery
+
+Build the monitor. Name is instrument.recovery; ValidateParams and Run are as InstrumentDrawdown, reading the state through store.GetInstrumentRecoveryState and recording with extremes.RecordRecovery, with the ticker and an at sign as the subject prefix.

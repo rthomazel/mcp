@@ -123,3 +123,53 @@ func (m *PortfolioATH) Run(ctx context.Context, params Params) error {
 func portfolioATHSettings(params Params) (duration.Duration, error) {
 	return extremes.HighSettings(params)
 }
+
+// PortfolioRecovery watches the gross value of the assets rising back above levels of its drawdown.
+type PortfolioRecovery struct {
+	store  domain.MonitorStore
+	events domain.EventStore
+	fx     FX
+}
+
+// NewPortfolioRecovery builds the monitor.
+func NewPortfolioRecovery(store domain.MonitorStore, events domain.EventStore, fx FX) *PortfolioRecovery {
+	return &PortfolioRecovery{store: store, events: events, fx: fx}
+}
+
+// Name is the event type the monitor records without its notification prefix.
+func (m *PortfolioRecovery) Name() string {
+	return strings.TrimPrefix(domain.Events.PortfolioRecovery, domain.NotificationPrefix)
+}
+
+// ValidateParams requires a positive increment and rejects any other setting.
+func (m *PortfolioRecovery) ValidateParams(params Params) error {
+	_, err := portfolioDrawdownSettings(params)
+
+	return err
+}
+
+// Run records one event for the shallowest level the value has recovered above, once for each recovery of it.
+func (m *PortfolioRecovery) Run(ctx context.Context, params Params) error {
+	increment, err := portfolioDrawdownSettings(params)
+	if err != nil {
+		return err
+	}
+
+	state, err := m.store.GetPortfolioRecoveryState(ctx, increment)
+	if err != nil {
+		return fmt.Errorf("reading recovery state: %w", err)
+	}
+
+	recorded, err := extremes.RecordRecovery(ctx, m.events, domain.Events.PortfolioRecovery, "", state, func(s extremes.RecoveryState) any {
+		return domain.PortfolioRecoveryData{
+			Level: s.Level, RecoveredOn: s.RecoveredOn, Date: s.Date, DrawdownPercent: s.DrawdownPercent,
+			Value: s.Value, HighDate: s.HighDate, HighValue: s.HighValue, LowDate: s.LowDate, LowPercent: s.LowPercent,
+			FX: m.fx.Rate(ctx, s.Date),
+		}
+	})
+	if err == nil && !recorded {
+		slog.InfoContext(ctx, "portfolio recovery monitor: no level recovered")
+	}
+
+	return err
+}

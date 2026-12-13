@@ -1,15 +1,16 @@
 # CHANGELOG
 
-## [0.8.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.8.0) refactor: shared extremes monitors, gain in BRL on the portfolio all-time high message
+## [0.8.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.8.0) feat: recovery monitors, shared extremes monitors with the US server, gain in BRL on the portfolio all-time high message
+
+### feat
+
+- **(monitors)** the `portfolio.recovery` and `instrument.recovery` monitors announce the shallowest drawdown level the value has climbed back above, once for each recovery of it, as `Fund recovered to R$ 1,98, 3.9% below high R$ 2,06 26-10-09. -7.0% low on 26-10-26.` Settings are those of the drawdown monitors. A new high announces nothing, it is the all-time high monitor's.
+- **(notifications)** the portfolio all-time high message gives the gain over the previous high in BRL beside the percent: `Assets at all-time high R$ 1.100.000,00 26-12-01, +R$ 100.000,00 (+10.0%) over R$ 1.000.000,00 26-06-01.` The event carries it as `increase`; events recorded earlier have none and read as before.
+- **(notifications)** the drawdown and all-time high messages are written by `pkg/notify`, shared with the US server. The note of the portfolio messages is on its own line instead of after the text.
 
 ### refactor
 
 - **(monitors)** the drawdown and all-time high state, its SQL, settings and event recording are in the new `pkg/extremes`, shared with `investments_us`, which now has the same file layout. No change to events, subjects or settings, except the field below.
-
-### feat
-
-- **(notifications)** the portfolio all-time high message gives the gain over the previous high in BRL beside the percent: `Assets at all-time high R$ 1.100.000,00 26-12-01, +R$ 100.000,00 (+10.0%) over R$ 1.000.000,00 26-06-01.` The event carries it as `increase`; events recorded earlier have none and read as before.
-- **(notifications)** the drawdown and all-time high messages are written by `pkg/notify`, shared with the US server. The note of the portfolio messages is on its own line instead of after the text.
 
 ## [0.7.3](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.3) fix: shorter instrument performance message, rounded allocation percents
 

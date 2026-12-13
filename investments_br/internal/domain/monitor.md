@@ -142,3 +142,19 @@ Return the instrument's return over the window on its latest price date against 
 - Return ErrMissingRates when an index lacks a figure the window needs.
 - Return ErrInstrumentNotFound for a benchmark instrument that is not registered.
 - Return ErrInvalidInput for a threshold that is not positive.
+
+## RecoveryState
+
+Alias of RecoveryState in pkg/extremes. For an instrument the values are unadjusted prices; for the portfolio, the gross value of the assets.
+
+## PortfolioRecoveryData and InstrumentRecoveryData
+
+Payloads of PortfolioRecovery and InstrumentRecovery: the fields of the US PortfolioRecoveryData, with the instrument id and currency for the instrument. Subjects are the level and recovery date joined by an at sign, and for an instrument the id and an at sign first. The amounts are in the currency of the series.
+
+## MonitorStore.GetPortfolioRecoveryState(ctx Context, increment Decimal) (RecoveryState, error)
+
+GetPortfolioDrawdownState's series read with extremes.ReadRecovery. A zero state without two complete snapshot days. ErrInvalidInput for an increment that is not positive.
+
+## MonitorStore.GetInstrumentRecoveryState(ctx Context, instrumentID int, increment Decimal) (RecoveryState, error)
+
+GetInstrumentDrawdownState's series read with extremes.ReadRecovery. Same errors.
