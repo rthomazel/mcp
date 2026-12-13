@@ -10,6 +10,24 @@ on:
       - '.github/workflows/investments_br-pr.yml'
 
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.files.outputs.go }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Go sources, modules, and the SQL and YAML files the packages embed or read in tests, or this workflow.
+        run: |
+          files=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --paginate --jq '.[].filename')
+          if grep -qE '^(investments_br|pkg)/.*(\.go|\.sql|\.ya?ml|go\.mod|go\.sum)$|^\.github/workflows/investments_br-pr\.yml$' <<<"$files"; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     name: build
     runs-on: ubuntu-latest
@@ -24,6 +42,8 @@ jobs:
 
   test:
     name: test
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
