@@ -14,6 +14,13 @@ Watches the stocks value, securities without crypto, falling to multiples of an 
 
 Watches the stocks value reaching a new all-time high, at most once in each interval.
 
+## PortfolioRecovery
+
+1. store domain.MonitorStore, for the recovery state
+2. events domain.EventStore, where the events are recorded
+
+Watches the stocks value rising back above levels of an earlier drawdown. Specified in spc/monitors/portfolio-recovery.spec.md.
+
 # Functions
 
 ## NewPortfolioDrawdown(store, events) \*PortfolioDrawdown and NewPortfolioATH(store, events) \*PortfolioATH
@@ -53,3 +60,21 @@ Recording is idempotent per subject, so repeating the run, or a later run in the
 
 - **1, 2.** return the wrapped error.
 - **3.** return the error of RecordHigh.
+
+## NewPortfolioRecovery(store, events) *PortfolioRecovery
+
+Build the monitor. Name is portfolio.recovery and ValidateParams requires a positive `increment_pct` with extremes.DrawdownSettings, refusing any other key.
+
+## PortfolioRecovery.Run(ctx Context, params Params) error
+
+1. Read the increment as ValidateParams does.
+2. Read the state through store.GetRecoveryState.
+3. Record a portfolio recovery event with extremes.RecordRecovery, with the state as its payload and the level and recovery date as subject.
+4. With nothing recovered, log at info level.
+
+#### Errors
+
+- **1, 2.** return the wrapped error.
+- **3.** return the wrapped error; the level is recorded by the next run.
+
+Idempotent per subject, no state beyond the outbox, as PortfolioDrawdown.

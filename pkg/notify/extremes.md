@@ -8,6 +8,10 @@ The content of a message announcing a level of drawdown: Lead (what is measured 
 
 The content of a message announcing a new all-time high: Lead (such as `QQQ closed at all-time high`), Value, Date, Gain (the increase in the currency, signed, optional), Percent (signed), Previous, PreviousDate, Last (date of the last announced high, nil when none) and Note. Written by the server as Drawdown is.
 
+## Recovery
+
+The content of a message announcing a recovered level: Lead (as for Drawdown), Value, Date, Percent (signed distance from the high, positive on a new high), High, HighDate, Level (the negative percent recovered), Since (the recovery date), LowPercent (signed), LowDate and Note. Written by the server as Drawdown is.
+
 # Functions
 
 ## Drawdown.Text() string
@@ -18,4 +22,9 @@ The content of a message announcing a new all-time high: Lead (such as `QQQ clos
 ## NewHigh.Text() string
 
 1. "{Lead} {Value} {Date}, {increase} over {Previous} {PreviousDate}." followed by LastAnnounced(Last); the increase is Percent, or "{Gain} ({Percent})" when there is a Gain.
+2. Note on its own line when it is not empty.
+
+## Recovery.Text() string
+
+1. "{Lead} {Value} {Date}, {Percent} from {High} {HighDate}. Above {Level}% since {Since}, after a low of {LowPercent} on {LowDate}." with ShortDate for dates.
 2. Note on its own line when it is not empty.

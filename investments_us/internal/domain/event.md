@@ -16,6 +16,8 @@ Event, DraftEvent, EventOutcome, EventPolicy, EventHandler, EventHandlers, Event
 8. Events.PriceTarget = "notification.price.target"
 9. Events.InstrumentDrawdown = "notification.instrument.drawdown"
 10. Events.InstrumentATH = "notification.instrument.ath"
+11. Events.PortfolioRecovery = "notification.portfolio.recovery"
+12. Events.InstrumentRecovery = "notification.instrument.recovery"
 
 Event types are dot-separated words, named here and nowhere else.
 
@@ -139,3 +141,24 @@ Payload of Events.InstrumentATH. The subject of the event is the ticker and Date
 
 Report whether eventType starts with NotificationPrefix.
 
+
+## PortfolioRecoveryData
+
+1. Level Decimal, the negative percent level recovered
+2. RecoveredOn Date, the day after the most recent date at or below the level
+3. Date Date, the latest series date when it was recorded
+4. DistancePercent Decimal, the distance from the reference high on Date, positive on a new high
+5. Value Decimal, the securities value on Date
+6. HighDate Date, the date of the reference high
+7. HighValue Decimal, the securities value on HighDate
+8. LowDate Date, the date of the lowest value since the high
+9. LowPercent Decimal, the low as a percent of the high, negative
+
+Payload of Events.PortfolioRecovery. The subject of the event is the level, an at sign and the recovery date, for example -6@2026-12-05, formatted as for PortfolioDrawdownData.
+
+## InstrumentRecoveryData
+
+1. Ticker string
+2. the fields of PortfolioRecoveryData, with Value the adjusted close
+
+Payload of Events.InstrumentRecovery. The subject of the event is the ticker, Level and RecoveredOn joined by at signs, for example QQQ@-5@2026-12-05.

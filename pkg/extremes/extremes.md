@@ -37,6 +37,20 @@ No levels means the drawdown is shallower than the first, or the series is empty
 
 A value equal to the previous high is not a new high.
 
+## RecoveryState
+
+1. Date Date, the latest date of the series
+2. Value Decimal, the value on Date
+3. DistancePercent Decimal, the latest value as a percent of the reference high minus one hundred; positive on a new high
+4. HighDate Date, the reference high: the highest value on a date before Date, the earliest date winning a tie
+5. HighValue Decimal, the value on HighDate
+6. LowDate Date, the lowest value from HighDate through Date, the earliest date winning a tie
+7. LowValue Decimal, the value on LowDate
+8. LowPercent Decimal, LowValue as a percent of HighValue minus one hundred, zero or negative
+9. Recovered *Level, the shallowest recovered level, nil when none; its CrossedOn is the recovery date
+
+Zero value when there are fewer than two dates. A level is reached when LowPercent is at or below it and recovered when DistancePercent is above it; Recovered is the shallowest reached level with the latest value above it, so none at the low and none when the decline reached no level. Level.CrossedOn here means the recovery date: the day after the most recent date at or below the level. Same levels and cross-multiplied comparison as DrawdownState, so the two never disagree.
+
 ## HighOutcome
 
 What RecordHigh came to: NoNewHigh, WithinInterval or Announced.
@@ -67,6 +81,27 @@ Return the level, an at sign and the crossing date as YYYY-MM-DD. A level is ann
 - **3.** return the wrapped error.
 
 Only the deepest level is announced: the shallower ones would repeat the same drawdown, which a new monitor would otherwise flood the channel with. Recording is idempotent per subject, so a run in the same stay records nothing. The prefix is empty or ends in an at sign, for example the instrument and an at sign.
+
+## RecoveryState.Subject() string
+
+Return the level, an at sign and the recovery date as YYYY-MM-DD, empty when nothing is recovered. A level is announced once for each recovery of it because a new recovery has a new date.
+
+## RecordRecovery(ctx Context, events outbox.Store, eventType string, subjectPrefix string, state RecoveryState, payload func(RecoveryState) any) (bool, error)
+
+1. if state.Recovered is nil, return false.
+2. Encode payload(state) as the event data.
+3. Record an event of the type through events.Record, with the prefix and the state's subject as its subject.
+4. Return true.
+
+#### Errors
+
+- **2.** return the wrapped encoding error.
+
+---
+
+- **3.** return the wrapped error.
+
+Only the shallowest recovered level is announced, the mirror of RecordDeepest, and recording is idempotent per subject. The prefix is as for RecordDeepest.
 
 ## RecordHigh(ctx Context, events outbox.Store, eventType string, subjectPrefix string, state *HighState, interval Duration, payload func(last *Date) any) (HighOutcome, error)
 

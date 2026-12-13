@@ -18,6 +18,14 @@ No fields.
 
 No fields.
 
+## PortfolioRecoveryRenderer
+
+No fields.
+
+## InstrumentRecoveryRenderer
+
+No fields.
+
 ## PortfolioMovementRenderer
 
 No fields.
@@ -50,7 +58,7 @@ No fields.
 
 ## NewRenderers(updates domain.UpdateStore) map[string]map[string]Renderer
 
-Return the renderer for domain.Events.SnapshotIncomplete, domain.Events.PortfolioDrawdown, domain.Events.PortfolioATH, domain.Events.PortfolioMovement, domain.Events.AllocationDrift, domain.Events.PriceVolatility and domain.Events.NotificationFailed under defaultFormat.
+Return the renderer for domain.Events.SnapshotIncomplete, domain.Events.PortfolioDrawdown, domain.Events.PortfolioRecovery, domain.Events.InstrumentRecovery, domain.Events.PortfolioATH, domain.Events.PortfolioMovement, domain.Events.AllocationDrift, domain.Events.PriceVolatility and domain.Events.NotificationFailed under defaultFormat.
 
 ## SnapshotIncompleteRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
@@ -240,3 +248,13 @@ Round the amount to cents, then write it with its sign before the dollar sign: +
 Join each symbol and its signed dollars with commas.
 
 Every percent is rounded to one decimal and every dollar amount to cents in the renderer, except the portfolio drawdown message, whose figures are large and are rounded to the dollar, never earlier: events keep the exact figures from the database, and a message never shows more digits than a reader can use. A renderer for a new event type uses roundedPercent and roundedDollars for each number it prints.
+
+## PortfolioRecoveryRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
+
+1. Decode the event data as PortfolioRecoveryData.
+2. Return notify.Recovery text with the securities value, as for the drawdown renderer, then on its own line that this value change is affected by sales and withdrawals.
+
+## InstrumentRecoveryRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
+
+1. Decode the event data as InstrumentRecoveryData.
+2. Return notify.Recovery text with the instrument and its close, as for the instrument drawdown renderer, for example `SOXX closed at $190.00 26-12-07, -4.9% from $200.00 26-06-22. Above -6% since 26-12-05, after a low of -11.2% on 26-11-20.`

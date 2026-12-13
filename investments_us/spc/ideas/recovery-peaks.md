@@ -51,4 +51,5 @@ The rolling-window high is the simplest and is the recommended starting point.
 ## Refs
 
 - Related: 2026-11-23-monitor-portfolio-extremes, the all-time high monitors this extends.
+- Related: 2026-12-13-monitor-portfolio-recovery, which announces the drawdown levels crossed again on a recovery, not the smaller peaks.
 - Related: 2026-11-23-monitor-instrument-extremes, the same for instrument prices.
