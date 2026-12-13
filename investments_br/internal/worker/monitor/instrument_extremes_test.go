@@ -12,7 +12,7 @@ import (
 
 func drawdownState(levels ...domain.DrawdownLevel) domain.DrawdownState {
 	return domain.DrawdownState{
-		Date: day("2026-12-01"), Close: "88", DrawdownPercent: "-12", HighDate: day("2026-06-01"), HighClose: "100", Levels: levels,
+		Date: day("2026-12-01"), Value: "88", DrawdownPercent: "-12", HighDate: day("2026-06-01"), HighValue: "100", Levels: levels,
 	}
 }
 
@@ -78,8 +78,8 @@ func TestInstrumentATH(t *testing.T) {
 	ctx := context.Background()
 	params := Params{"interval": "15d", "instruments": []any{4}}
 	high := &domain.HighState{
-		Date: day("2026-12-01"), Close: "110", NewHigh: true,
-		Previous: &domain.Extreme{Date: day("2026-06-01"), Close: "100"}, IncreasePercent: "10",
+		Date: day("2026-12-01"), Value: "110", NewHigh: true,
+		Previous: &domain.Extreme{Date: day("2026-06-01"), Value: "100"}, IncreasePercent: "10",
 	}
 
 	t.Run("a new high is announced once", func(t *testing.T) {

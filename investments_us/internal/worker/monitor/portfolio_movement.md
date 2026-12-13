@@ -1,7 +1,6 @@
 # Constants
 
-variationKey = "variation_pct", windowKey = "window", the settings beside directionKey and intervalKey.
-movementDefaultSpan = "1d", the default window and interval.
+variationKey = "variation_pct", the setting beside windowKey, directionKey and intervalKey, which are in keys.go with defaultSpan = "1d", the default window and interval.
 
 # Types
 
@@ -76,7 +75,7 @@ Return up when the movement is at least the threshold upward and the direction w
 1. Reject any setting other than variation, direction, window and interval with Params.Unknown.
 2. Read the variation with Params.Decimal; it is required and must be positive.
 3. Read the direction with directionFrom.
-4. Read the window and the interval with Params.DurationOr and movementDefaultSpan.
+4. Read the window and the interval with Params.DurationOr and defaultSpan.
 
 #### Errors
 

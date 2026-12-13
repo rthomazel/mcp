@@ -192,12 +192,12 @@ func TestPortfolioMonitorsJudgeStocksOnly(t *testing.T) {
 	high, err := store.Monitors.GetHighState(ctx)
 	require.NoError(t, err)
 	require.NotNil(t, high)
-	assert.Equal(t, "120", string(high.ValueUSD))
+	assert.Equal(t, "120", string(high.Value))
 	assert.True(t, high.NewHigh, "the stocks rise although crypto collapses")
 
 	state, err := store.Monitors.GetDrawdownState(ctx, "5")
 	require.NoError(t, err)
-	assert.Equal(t, "120", string(state.ValueUSD))
+	assert.Equal(t, "120", string(state.Value))
 	assert.Equal(t, "0", string(state.DrawdownPercent))
 
 	movement, err := store.Monitors.GetMarketMovement(ctx, window(t, "1d"), "1")

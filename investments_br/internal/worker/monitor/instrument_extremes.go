@@ -2,22 +2,16 @@ package monitor
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
 	"github.com/rthomazel/mcp/pkg/duration"
-)
-
-const (
-	incrementKey       = "increment_pct"
-	athDefaultInterval = "15d"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 // InstrumentDrawdown watches instrument prices falling to multiples of an increment below their all-time highs.
@@ -45,7 +39,7 @@ func (m *InstrumentDrawdown) ValidateParams(params Params) error {
 	return err
 }
 
-// Run records, for each selected instrument, one event per level its drawdown is at or below, once for each stay.
+// Run records, for each selected instrument, one event for the deepest level its drawdown is at or below, once for each stay.
 func (m *InstrumentDrawdown) Run(ctx context.Context, params Params) error {
 	increment, selection, err := instrumentDrawdownSettings(params)
 	if err != nil {
@@ -80,49 +74,24 @@ func (m *InstrumentDrawdown) judge(ctx context.Context, id int, increment decima
 		return fmt.Errorf("reading drawdown state: %w", err)
 	}
 
-	if len(state.Levels) == 0 {
-		slog.InfoContext(ctx, "instrument drawdown monitor: no level crossed", "instrument", id)
-
-		return nil
-	}
-
-	rate := m.fx.Rate(ctx, state.Date)
-
-	level := state.Levels[len(state.Levels)-1]
-
-	data, err := json.Marshal(domain.InstrumentDrawdownData{
-		InstrumentID: id, Name: name, Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date,
-		DrawdownPercent: state.DrawdownPercent, Close: state.Close, HighDate: state.HighDate, HighClose: state.HighClose, FX: rate,
+	recorded, err := extremes.RecordDeepest(ctx, m.events, domain.Events.InstrumentDrawdown, strconv.Itoa(id)+"@", state, func(level extremes.Level) any {
+		return domain.InstrumentDrawdownData{
+			InstrumentID: id, Name: name, Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date,
+			DrawdownPercent: state.DrawdownPercent, Close: state.Value, HighDate: state.HighDate, HighClose: state.HighValue,
+			FX: m.fx.Rate(ctx, state.Date),
+		}
 	})
-	if err != nil {
-		return fmt.Errorf("encoding event data: %w", err)
+	if err == nil && !recorded {
+		slog.InfoContext(ctx, "instrument drawdown monitor: no level crossed", "instrument", id)
 	}
 
-	subject := strconv.Itoa(id) + "@" + string(level.Level) + "@" + level.CrossedOn.Format(time.DateOnly)
-
-	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.InstrumentDrawdown, Subject: &subject, Data: data}); err != nil {
-		return fmt.Errorf("recording event: %w", err)
-	}
-
-	return nil
+	return err
 }
 
 func instrumentDrawdownSettings(params Params) (decimal.Decimal, IDSelection, error) {
-	if err := params.Unknown(incrementKey, instrumentsKey); err != nil {
-		return "", IDSelection{}, err
-	}
-
-	increment, ok, err := params.Decimal(incrementKey)
+	increment, err := extremes.DrawdownSettings(params, instrumentsKey)
 	if err != nil {
 		return "", IDSelection{}, err
-	}
-
-	if !ok {
-		return "", IDSelection{}, fmt.Errorf("setting %q is required", incrementKey)
-	}
-
-	if increment.Sign() <= 0 {
-		return "", IDSelection{}, fmt.Errorf("setting %q must be greater than zero, got %q", incrementKey, increment)
 	}
 
 	selection, err := selectionFrom(params)
@@ -190,45 +159,22 @@ func (m *InstrumentATH) judge(ctx context.Context, id int, interval duration.Dur
 		return fmt.Errorf("reading high state: %w", err)
 	}
 
-	if state == nil || !state.NewHigh {
-		return nil
-	}
-
-	last, err := lastEventDate(ctx, m.events, domain.Events.InstrumentATH, strconv.Itoa(id)+"@")
-	if err != nil {
-		return err
-	}
-
-	if withinInterval(last, interval, state.Date) {
-		slog.InfoContext(ctx, "instrument all-time high monitor: new high within the interval", "instrument", id)
-
-		return nil
-	}
-
-	data, err := json.Marshal(domain.InstrumentATHData{
-		InstrumentID: id, Name: name, Date: state.Date, Close: state.Close,
-		PreviousHighDate: state.Previous.Date, PreviousHigh: state.Previous.Close,
-		IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last, FX: m.fx.Rate(ctx, state.Date),
+	outcome, err := extremes.RecordHigh(ctx, m.events, domain.Events.InstrumentATH, strconv.Itoa(id)+"@", state, interval, func(last *decimal.Date) any {
+		return domain.InstrumentATHData{
+			InstrumentID: id, Name: name, Date: state.Date, Close: state.Value,
+			PreviousHighDate: state.Previous.Date, PreviousHigh: state.Previous.Value,
+			IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last, FX: m.fx.Rate(ctx, state.Date),
+		}
 	})
-	if err != nil {
-		return fmt.Errorf("encoding event data: %w", err)
+	if outcome == extremes.WithinInterval {
+		slog.InfoContext(ctx, "instrument all-time high monitor: new high within the interval", "instrument", id)
 	}
 
-	subject := strconv.Itoa(id) + "@" + state.Date.Format(time.DateOnly)
-
-	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.InstrumentATH, Subject: &subject, Data: data}); err != nil {
-		return fmt.Errorf("recording event: %w", err)
-	}
-
-	return nil
+	return err
 }
 
 func instrumentATHSettings(params Params) (duration.Duration, IDSelection, error) {
-	if err := params.Unknown(intervalKey, instrumentsKey); err != nil {
-		return duration.Duration{}, IDSelection{}, err
-	}
-
-	interval, err := params.DurationOr(intervalKey, athDefaultInterval)
+	interval, err := extremes.HighSettings(params, instrumentsKey)
 	if err != nil {
 		return interval, IDSelection{}, err
 	}

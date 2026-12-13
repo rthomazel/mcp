@@ -15,7 +15,7 @@ func TestPortfolioDrawdown(t *testing.T) {
 	params := Params{"increment_pct": "3"}
 	levels := []domain.DrawdownLevel{{Level: "-3", CrossedOn: day("2026-11-20")}, {Level: "-6", CrossedOn: day("2026-11-25")}}
 	state := domain.DrawdownState{
-		Date: day("2026-12-01"), Close: "910000", DrawdownPercent: "-9", HighDate: day("2026-06-01"), HighClose: "1000000", Levels: levels,
+		Date: day("2026-12-01"), Value: "910000", DrawdownPercent: "-9", HighDate: day("2026-06-01"), HighValue: "1000000", Levels: levels,
 	}
 
 	t.Run("one event for the deepest level, once", func(t *testing.T) {
@@ -64,8 +64,8 @@ func TestPortfolioATH(t *testing.T) {
 	ctx := context.Background()
 	params := Params{"interval": "15d"}
 	high := &domain.HighState{
-		Date: day("2026-12-01"), Close: "1100000", NewHigh: true,
-		Previous: &domain.Extreme{Date: day("2026-06-01"), Close: "1000000"}, IncreasePercent: "10",
+		Date: day("2026-12-01"), Value: "1100000", NewHigh: true,
+		Previous: &domain.Extreme{Date: day("2026-06-01"), Value: "1000000"}, Increase: "100000", IncreasePercent: "10",
 	}
 
 	t.Run("a new high is announced once", func(t *testing.T) {
@@ -77,6 +77,7 @@ func TestPortfolioATH(t *testing.T) {
 		require.Len(t, sink.recorded, 1)
 		require.Equal(t, "2026-12-01", *sink.recorded[0].Subject)
 		require.Equal(t, domain.Events.PortfolioATH, sink.recorded[0].Type)
+		require.JSONEq(t, `"100000"`, string(payloadField(t, sink.recorded[0].Data, "increase")))
 	})
 
 	t.Run("the interval holds a repeat back", func(t *testing.T) {
@@ -118,4 +119,14 @@ func TestPortfolioATH(t *testing.T) {
 			require.Error(t, m.ValidateParams(bad), name)
 		}
 	})
+}
+
+// payloadField reads one top-level field of a payload as JSON.
+func payloadField(t *testing.T, data []byte, field string) json.RawMessage {
+	t.Helper()
+
+	var fields map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(data, &fields))
+
+	return fields[field]
 }

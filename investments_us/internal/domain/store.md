@@ -82,7 +82,7 @@ Returns the move of the ticker's adjusted close on the latest price date in the 
 
 ### GetInstrumentDrawdownState(ctx Context, ticker string, increment Decimal) (DrawdownState, error)
 
-GetDrawdownState over the ticker's adjusted closes: every stored price from the first, so the high is the all-time one, and Levels, crossings and drawdown as for the portfolio. The state's ValueUSD and HighValueUSD hold adjusted closes. An empty state, as without snapshots, when the ticker has no price on the latest price date of the store. Returns ErrInstrumentNotFound for an unregistered ticker and ErrInvalidInput for a ticker on several instruments or an increment that is not positive.
+GetDrawdownState over the ticker's adjusted closes: every stored price from the first, so the high is the all-time one, and Levels, crossings and drawdown as for the portfolio. The state's Value and HighValue hold adjusted closes. An empty state, as without snapshots, when the ticker has no price on the latest price date of the store. Returns ErrInstrumentNotFound for an unregistered ticker and ErrInvalidInput for a ticker on several instruments or an increment that is not positive.
 
 ### GetInstrumentHighState(ctx Context, ticker string) (*HighState, error)
 

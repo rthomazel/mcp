@@ -1,0 +1,92 @@
+# Constants
+
+MaxLevels = 100, the most levels one drawdown state reports.
+
+# Types
+
+## Point
+
+A value on a date: Date, Value.
+
+## Level
+
+1. Level Decimal, a negative percent that is a multiple of the increment, for example "-6"
+2. CrossedOn Date, the first date of the current stay at or below the level
+
+The day after the most recent date whose drawdown was shallower than the level. A drawdown of zero is shallower than every level, so a crossing always exists.
+
+## DrawdownState
+
+1. Date Date, the latest date of the series
+2. Value Decimal, the value on Date
+3. DrawdownPercent Decimal, the latest value as a percent of the all-time high minus one hundred, zero or negative
+4. HighDate Date, the all-time high through Date, the earliest date winning a tie
+5. HighValue Decimal, the value on HighDate
+6. Levels []Level, every level the drawdown is at or below, shallowest first, capped at MaxLevels
+
+No levels means the drawdown is shallower than the first, or the series is empty. A change in value, not a return, over whatever series the caller reads.
+
+## HighState
+
+1. Date Date, the latest date of the series
+2. Value Decimal, the value on Date
+3. Previous *Point, the highest value on an earlier date, the earliest date winning a tie, nil for the first value
+4. NewHigh bool, the value is strictly greater than every earlier one; false without Previous
+5. Increase Decimal, Value minus the previous high; empty without Previous
+6. IncreasePercent Decimal, as a percent of the previous high; empty without Previous or when it is zero
+
+A value equal to the previous high is not a new high.
+
+## HighOutcome
+
+What RecordHigh came to: NoNewHigh, WithinInterval or Announced.
+
+# Functions
+
+## DrawdownState.Deepest() (Level, bool)
+
+Return the last level of the state, false when it has none.
+
+## Level.Subject() string
+
+Return the level, an at sign and the crossing date as YYYY-MM-DD. A level is announced once for each stay below it because a new stay has a new crossing date.
+
+## RecordDeepest(ctx Context, events outbox.Store, eventType string, subjectPrefix string, state DrawdownState, payload func(Level) any) (bool, error)
+
+1. Take the deepest level of the state; if there is none, return false.
+2. Encode payload(level) as the event data.
+3. Record an event of the type through events.Record, with the prefix and level.Subject() as its subject.
+4. Return true.
+
+#### Errors
+
+- **2.** return the wrapped encoding error.
+
+---
+
+- **3.** return the wrapped error.
+
+Only the deepest level is announced: the shallower ones would repeat the same drawdown, which a new monitor would otherwise flood the channel with. Recording is idempotent per subject, so a run in the same stay records nothing. The prefix is empty or ends in an at sign, for example the instrument and an at sign.
+
+## RecordHigh(ctx Context, events outbox.Store, eventType string, subjectPrefix string, state *HighState, interval Duration, payload func(last *Date) any) (HighOutcome, error)
+
+1. if the state is nil or not a new high, return NoNewHigh.
+2. Read the date of the latest event of the type whose subject starts with the prefix, with monitors.LastEventDate.
+3. if it is within the interval of the state's date, with monitors.WithinInterval, return WithinInterval.
+4. Encode payload(last) as the event data.
+5. Record an event of the type with the prefix and the state's date as its subject.
+6. Return Announced.
+
+#### Errors
+
+- **2.** return the error of LastEventDate.
+
+---
+
+- **4.** return the wrapped encoding error.
+
+---
+
+- **5.** return the wrapped error.
+
+The payload carries the date of the last announced high, nil when none, and the event data must carry the judged date as date, which LastEventDate reads back.

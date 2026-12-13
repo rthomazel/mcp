@@ -74,7 +74,7 @@ Name the instrument, its close with its date, the drawdown from the all-time hig
 
 ## InstrumentATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the new high with its date and its increase over the previous high with its date, and the date of the last high announced when there is one, through notify.LastAnnounced. Dates are `yy-mm-dd` and prices are BRL alone.
+Return notify.NewHigh text: name the instrument, the new high with its date and its increase over the previous high with its date, and the date of the last high announced when there is one. Dates are `yy-mm-dd` and prices are BRL alone.
 
 #### Errors
 
@@ -82,7 +82,7 @@ Name the instrument, the new high with its date and its increase over the previo
 
 ## PortfolioDrawdownRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the value of the assets and its distance from the all-time high with the high's date, the level with the date the stay at it began, and say that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
+Return notify.Drawdown text: name the value of the assets and its distance from the all-time high with the high's date, the level with the date the stay at it began, and on its own line that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
 
 #### Errors
 
@@ -90,7 +90,7 @@ Name the value of the assets and its distance from the all-time high with the hi
 
 ## PortfolioATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the new high of the assets and its increase over the previous high with its date, the date of the last high announced when there is one, and say that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
+Return notify.NewHigh text: name the new high of the assets and its increase over the previous high, in BRL with SignedBRL and in percent, with its date, the date of the last high announced when there is one, and on its own line that the series includes deposits, redemptions and accrual and not only the market. An event recorded before the increase was carried has no amount, and the message gives the percent alone. Dates are `yy-mm-dd` and amounts are BRL alone.
 
 #### Errors
 

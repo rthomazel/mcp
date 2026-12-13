@@ -11,6 +11,7 @@ import (
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
 	"github.com/rthomazel/mcp/pkg/duration"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 // priceTargetSQL takes $1 the instrument id and $2 the target price. The row is the instrument's latest price, and
@@ -114,61 +115,18 @@ func decimalPtr(value sql.NullString) *decimal.Decimal {
 	return &d
 }
 
-const maxDrawdownLevels = 100
-
 const (
-	// drawdownStateBody continues a query that defined daily(date, value). $1 is the increment and $2 the most levels.
-	// A row is shallower than a level when its drawdown is above it, compared by cross multiplication so no division
-	// rounds it. The crossing is the first date after the latest shallower one; a zero peak is shallower than every level.
-	drawdownStateBody = `, running AS (
-    SELECT date, value, MAX(value) OVER (ORDER BY date) AS peak FROM daily
-), latest AS (
-    SELECT * FROM running ORDER BY date DESC LIMIT 1
-), high AS (
-    SELECT MIN(r.date) AS date FROM running r, latest WHERE r.value = latest.peak
-), depth AS (
-    SELECT latest.*,
-           CASE WHEN latest.peak > 0 THEN floor((latest.peak - latest.value) * 100 / (latest.peak * $1::numeric)) ELSE 0 END AS levels
-    FROM latest
-)
-SELECT depth.date, trim_scale(depth.value)::text,
-       trim_scale(COALESCE((depth.value - depth.peak) / NULLIF(depth.peak, 0) * 100, 0))::text,
-       high.date, trim_scale(depth.peak)::text,
-       lv.level, lv.crossed_on
-FROM depth CROSS JOIN high
-LEFT JOIN LATERAL (
-    SELECT k, trim_scale(-k * $1::numeric)::text AS level,
-           (SELECT MIN(r.date) FROM running r WHERE r.date > (
-               SELECT MAX(s.date) FROM running s
-               WHERE s.peak = 0 OR (s.value - s.peak) * 100 > -k * $1::numeric * s.peak)) AS crossed_on
-    FROM generate_series(1, LEAST(depth.levels, $2::numeric)::int) AS k
-) lv ON true
-ORDER BY lv.k`
-
-	// highStateBody continues a query that defined daily(date, value): the latest value against the highest earlier
-	// one, the earliest date winning a tie.
-	highStateBody = `, latest AS (
-    SELECT date, value FROM daily ORDER BY date DESC LIMIT 1
-), previous AS (
-    SELECT d.date, d.value FROM daily d, latest WHERE d.date < latest.date ORDER BY d.value DESC, d.date LIMIT 1
-)
-SELECT latest.date, trim_scale(latest.value)::text,
-       previous.date, trim_scale(previous.value)::text,
-       COALESCE(latest.value > previous.value, false),
-       trim_scale((latest.value - previous.value) / NULLIF(previous.value, 0) * 100)::text
-FROM latest LEFT JOIN previous ON true`
-
 	// instrumentDrawdownSQL takes $1 the increment, $2 the most levels and $3 the instrument id. The series is every
 	// stored price, so the high is the all-time one.
-	instrumentDrawdownSQL = `WITH daily AS (SELECT date, price AS value FROM prices WHERE instrument_id = $3)` + drawdownStateBody
+	instrumentDrawdownSQL = `WITH daily_value AS (SELECT date, price AS value FROM prices WHERE instrument_id = $3)` + extremes.DrawdownBody
 
 	// instrumentHighSQL takes $1 the instrument id.
-	instrumentHighSQL = `WITH daily AS (SELECT date, price AS value FROM prices WHERE instrument_id = $1)` + highStateBody
+	instrumentHighSQL = `WITH daily_value AS (SELECT date, price AS value FROM prices WHERE instrument_id = $1)` + extremes.HighBody
 
 	// portfolioDailyCTE is the series of the portfolio monitors: the gross value of the assets, every holding but the
 	// liabilities, on each snapshot day. A day on which an asset has no gross value is absent, since its total would be
 	// short, and so is the extreme it would make.
-	portfolioDailyCTE = `WITH daily AS (
+	portfolioDailyCTE = `WITH daily_value AS (
     SELECT s.date, SUM(s.gross_value) AS value
     FROM snapshots s JOIN instruments i ON i.id = s.instrument_id
     WHERE i.class <> 'LIABILITY'
@@ -177,10 +135,10 @@ FROM latest LEFT JOIN previous ON true`
 )`
 
 	// portfolioDrawdownSQL takes $1 the increment and $2 the most levels.
-	portfolioDrawdownSQL = portfolioDailyCTE + drawdownStateBody
+	portfolioDrawdownSQL = portfolioDailyCTE + extremes.DrawdownBody
 
 	// portfolioHighSQL takes no argument.
-	portfolioHighSQL = portfolioDailyCTE + highStateBody
+	portfolioHighSQL = portfolioDailyCTE + extremes.HighBody
 
 	// heldInstrumentsSQL lists the marked instruments with a price series held on the latest snapshot date.
 	heldInstrumentsSQL = `SELECT DISTINCT s.instrument_id FROM snapshots s
@@ -192,87 +150,23 @@ ORDER BY s.instrument_id`
 
 // GetInstrumentDrawdownState returns the drawdown of the instrument's latest price from its all-time high.
 func (s *Store) GetInstrumentDrawdownState(ctx context.Context, instrumentID int, increment decimal.Decimal) (domain.DrawdownState, error) {
-	return s.drawdownState(ctx, "instrument "+strconv.Itoa(instrumentID), increment, instrumentDrawdownSQL, instrumentID)
+	return extremes.ReadDrawdown(ctx, s.db, "instrument "+strconv.Itoa(instrumentID), increment, instrumentDrawdownSQL, instrumentID)
 }
 
 // GetPortfolioDrawdownState returns the drawdown of the assets' gross value on the latest complete snapshot day.
 func (s *Store) GetPortfolioDrawdownState(ctx context.Context, increment decimal.Decimal) (domain.DrawdownState, error) {
-	return s.drawdownState(ctx, "the portfolio", increment, portfolioDrawdownSQL)
-}
-
-// drawdownState runs a drawdown query that takes the increment and the most levels, then any more arguments.
-func (s *Store) drawdownState(ctx context.Context, what string, increment decimal.Decimal, query string, args ...any) (domain.DrawdownState, error) {
-	if increment.Sign() <= 0 {
-		return domain.DrawdownState{}, fmt.Errorf("%w: the increment %q must be positive", domain.ErrInvalidInput, increment)
-	}
-
-	rows, err := s.db.QueryxContext(ctx, query, append([]any{string(increment), maxDrawdownLevels}, args...)...)
-	if err != nil {
-		return domain.DrawdownState{}, fmt.Errorf("reading drawdown state of %s: %w", what, err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	state := domain.DrawdownState{Levels: []domain.DrawdownLevel{}}
-
-	for rows.Next() {
-		var (
-			level     sql.NullString
-			crossedOn sql.NullTime
-		)
-
-		if err := rows.Scan(&state.Date, &state.Close, &state.DrawdownPercent, &state.HighDate, &state.HighClose, &level, &crossedOn); err != nil {
-			return domain.DrawdownState{}, fmt.Errorf("scanning drawdown state: %w", err)
-		}
-
-		if level.Valid {
-			state.Levels = append(state.Levels, domain.DrawdownLevel{Level: decimal.Decimal(level.String), CrossedOn: crossedOn.Time})
-		}
-	}
-
-	if err := rows.Err(); err != nil {
-		return domain.DrawdownState{}, fmt.Errorf("reading drawdown state of %s: %w", what, err)
-	}
-
-	return state, nil
+	return extremes.ReadDrawdown(ctx, s.db, "the portfolio", increment, portfolioDrawdownSQL)
 }
 
 // GetInstrumentHighState returns the instrument's latest price against its highest earlier one.
 func (s *Store) GetInstrumentHighState(ctx context.Context, instrumentID int) (*domain.HighState, error) {
-	return s.highState(ctx, "instrument "+strconv.Itoa(instrumentID), instrumentHighSQL, instrumentID)
+	return extremes.ReadHigh(ctx, s.db, "instrument "+strconv.Itoa(instrumentID), instrumentHighSQL, instrumentID)
 }
 
 // GetPortfolioHighState returns the assets' gross value on the latest complete snapshot day against the highest
 // earlier one.
 func (s *Store) GetPortfolioHighState(ctx context.Context) (*domain.HighState, error) {
-	return s.highState(ctx, "the portfolio", portfolioHighSQL)
-}
-
-// highState runs a high query, nil when the series is empty.
-func (s *Store) highState(ctx context.Context, what, query string, args ...any) (*domain.HighState, error) {
-	var (
-		state                       domain.HighState
-		latestDate, previousDate    sql.NullTime
-		previousValue, increaseText sql.NullString
-	)
-
-	err := s.db.QueryRowxContext(ctx, query, args...).Scan(&latestDate, &state.Close,
-		&previousDate, &previousValue, &state.NewHigh, &increaseText)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil //nolint:nilnil // no value stored
-	}
-
-	if err != nil {
-		return nil, fmt.Errorf("reading high state of %s: %w", what, err)
-	}
-
-	state.Date = latestDate.Time
-
-	if previousDate.Valid {
-		state.Previous = &domain.Extreme{Date: previousDate.Time, Close: decimal.Decimal(previousValue.String)}
-		state.IncreasePercent = decimal.Decimal(increaseText.String)
-	}
-
-	return &state, nil
+	return extremes.ReadHigh(ctx, s.db, "the portfolio", portfolioHighSQL)
 }
 
 // ListHeldInstrumentIDs returns the marked instruments with prices that are held on the latest snapshot date.

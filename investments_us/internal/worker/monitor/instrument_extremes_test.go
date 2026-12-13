@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 func (s *fakeStore) GetInstrumentDrawdownState(_ context.Context, ticker string, increment domain.Decimal) (domain.DrawdownState, error) {
@@ -32,7 +33,7 @@ func (s *fakeStore) ListHeldTickers(context.Context) ([]string, error) { return 
 
 func qqqDrawdown() domain.DrawdownState {
 	return domain.DrawdownState{
-		Date: day(11, 20), ValueUSD: "400", DrawdownPercent: "-11", HighDate: day(10, 1), HighValueUSD: "450",
+		Date: day(11, 20), Value: "400", DrawdownPercent: "-11", HighDate: day(10, 1), HighValue: "450",
 		Levels: []domain.DrawdownLevel{{Level: "-5", CrossedOn: day(11, 5)}, {Level: "-10", CrossedOn: day(11, 18)}},
 	}
 }
@@ -76,8 +77,10 @@ func TestInstrumentDrawdownHeldSelectionFollowsTheHoldings(t *testing.T) {
 }
 
 func TestInstrumentDrawdownSkipsUnregisteredAndReportsFailures(t *testing.T) {
-	store := &fakeStore{created: true, instrumentDrawdown: map[string]domain.DrawdownState{"QQQ": qqqDrawdown()},
-		instrumentErrs: map[string]error{"NOPE": domain.ErrInstrumentNotFound, "VOO": errors.New("boom")}}
+	store := &fakeStore{
+		created: true, instrumentDrawdown: map[string]domain.DrawdownState{"QQQ": qqqDrawdown()},
+		instrumentErrs: map[string]error{"NOPE": domain.ErrInstrumentNotFound, "VOO": errors.New("boom")},
+	}
 	monitor := NewInstrumentDrawdown(store, store)
 
 	err := monitor.Run(context.Background(), yamlParams(t, "increment_pct: \"5\"\ninstruments: [NOPE, VOO, QQQ]\n"))
@@ -115,8 +118,8 @@ func TestInstrumentDrawdownValidatesSettings(t *testing.T) {
 
 func instrumentHigh(on domain.Date) *domain.HighState {
 	return &domain.HighState{
-		Date: on, ValueUSD: "450", NewHigh: true, Previous: &domain.Extreme{Date: day(11, 1), ValueUSD: "440"},
-		IncreaseUSD: "10", IncreasePercent: "2.27",
+		Date: on, Value: "450", NewHigh: true, Previous: &extremes.Point{Date: day(11, 1), Value: "440"},
+		Increase: "10", IncreasePercent: "2.27",
 	}
 }
 
