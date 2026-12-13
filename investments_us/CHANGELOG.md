@@ -1,5 +1,19 @@
 # CHANGELOG
 
+## [0.8.3](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.3) refactor: shared extremes monitors, drawdown and all-time high messages as in the Brazil server
+
+### refactor
+
+- **(monitors)** the drawdown and all-time high monitors are in `portfolio_extremes.go` and `instrument_extremes.go`, as in `investments_br`, and share their state, SQL, settings and event recording with it in the new `pkg/extremes`. No change to events, subjects or settings.
+
+### feat
+
+- **(notifications)** the drawdown messages name the close and its date, the level and the date the stay at it began, as `SOXX closed at $135.55 26-12-07, -37.9% drawdown from $218.19 26-06-22. Below -36% since 26-11-02.`, and the all-time high messages say `closed at all-time high` and put the date after the value: `SOXX closed at all-time high $230.10 26-12-07, +5.4% over $218.19 26-06-22.` The portfolio messages say `Securities` and keep the note on sales and withdrawals, now on its own line. They share their text with the Brazil server in `pkg/notify`.
+
+### fix
+
+- **(monitors)** the log lines of the portfolio drawdown and all-time high monitors name the monitor, and the comments no longer say that one event is recorded for each level: only the deepest is.
+
 ## [0.8.2](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.2) fix: shorter portfolio movement message, price volatility minimum move
 
 ### fix
