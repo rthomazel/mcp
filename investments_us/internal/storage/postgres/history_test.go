@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 // seedSeries stores one snapshot row per day with the given market value,
@@ -248,10 +249,10 @@ func TestDrawdownStateReportsLevelsShallowestFirstWithTheirCrossings(t *testing.
 	state := drawdownState(t, store, "3")
 
 	assert.Equal(t, date(2026, 1, 5), state.Date)
-	assert.Equal(t, "928", string(state.ValueUSD))
+	assert.Equal(t, "928", string(state.Value))
 	assert.Equal(t, "-7.2", string(state.DrawdownPercent))
 	assert.Equal(t, date(2026, 1, 1), state.HighDate)
-	assert.Equal(t, "1000", string(state.HighValueUSD))
+	assert.Equal(t, "1000", string(state.HighValue))
 	require.Len(t, state.Levels, 2)
 	assert.Equal(t, domain.DrawdownLevel{Level: "-3", CrossedOn: date(2026, 1, 3)}, state.Levels[0])
 	assert.Equal(t, domain.DrawdownLevel{Level: "-6", CrossedOn: date(2026, 1, 4)}, state.Levels[1])
@@ -328,7 +329,7 @@ func TestDrawdownStateAgreesWithTheValueHistory(t *testing.T) {
 
 	assert.Equal(t, string(history.Securities.FromHighPercent), string(state.DrawdownPercent))
 	assert.Equal(t, history.Securities.AllTimeHigh.Date, state.HighDate)
-	assert.Equal(t, string(history.Securities.AllTimeHigh.ValueUSD), string(state.HighValueUSD))
+	assert.Equal(t, string(history.Securities.AllTimeHigh.ValueUSD), string(state.HighValue))
 	assert.Equal(t, history.Securities.Latest.Date, state.Date)
 }
 
@@ -341,9 +342,9 @@ func TestDrawdownStateCapsTheLevels(t *testing.T) {
 	// A fall of 90% in increments of 0.1 is 900 levels; only the shallowest hundred are reported.
 	state := drawdownState(t, store, "0.1")
 
-	require.Len(t, state.Levels, maxDrawdownLevels)
+	require.Len(t, state.Levels, extremes.MaxLevels)
 	assert.Equal(t, domain.Decimal("-0.1"), state.Levels[0].Level)
-	assert.Equal(t, domain.Decimal("-10"), state.Levels[maxDrawdownLevels-1].Level)
+	assert.Equal(t, domain.Decimal("-10"), state.Levels[extremes.MaxLevels-1].Level)
 }
 
 func TestDrawdownStateAfterEverythingWasSold(t *testing.T) {

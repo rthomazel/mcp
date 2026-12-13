@@ -49,13 +49,9 @@ Return the instrument's move over the window on its latest price date against th
 
 - Return ErrInvalidInput for a threshold that is not positive.
 
-## DrawdownLevel and DrawdownState
+## DrawdownLevel, DrawdownState, Extreme and HighState
 
-A level is a negative percent that is a multiple of the increment, with the first date of the stay at or below it. The state is the instrument's latest price date and price, its drawdown from the all-time high (zero or negative), the date and price of that high, and the levels it is at or below, shallowest first.
-
-## Extreme and HighState
-
-An extreme is a price on a date. The high state is the latest price date and price, the highest earlier price (nil for the first price), whether the latest is strictly above every earlier one, and the increase over the previous high in percent.
+Aliases of Level, DrawdownState, Point and HighState in pkg/extremes, shared with the other servers; see its model. The state is the series' latest date and value, its drawdown from the all-time high, the date and value of that high and the levels it is at or below; the high state is the latest date and value against the highest earlier one. For an instrument the values are unadjusted prices; for the portfolio, the gross value of the assets.
 
 ## InstrumentDrawdownData and InstrumentATHData
 

@@ -8,11 +8,10 @@ import (
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
 	"github.com/rthomazel/mcp/pkg/duration"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 // maxDrawdownLevels is the most levels one drawdown state reports.
-const maxDrawdownLevels = 100
-
 const (
 	historyBoundsSQL = `
 SELECT MIN(date), MAX(date) FROM (SELECT date FROM snapshots UNION SELECT date FROM cash_snapshots) dates`
@@ -107,52 +106,14 @@ SELECT latest.date, trim_scale(latest.value)::text,
        worst.fall = 0 OR EXISTS (SELECT 1 FROM in_range i WHERE i.date > worst.trough_date AND i.value >= worst.peak_value)
 FROM latest, high, baseline, range_high, range_low, worst`
 
-	// drawdownStateSQL takes $1, the increment, and $2, the most levels. A row is shallower than a
-	// level when its drawdown is above it, compared by cross multiplication so no division rounds it.
-	// The crossing is the first date after the latest shallower one; a zero peak is shallower than every level.
-	drawdownStateSQL = `WITH ` + stocksSeriesSQL + drawdownStateBody
+	// portfolioSeriesSQL is the stocks value on each snapshot date, the series of the drawdown and high queries.
+	portfolioSeriesSQL = `WITH ` + stocksSeriesSQL + `, daily_value AS (SELECT date, securities AS value FROM daily)`
 
-	// drawdownStateBody continues a query that defined daily(date, securities).
-	drawdownStateBody = `, running AS (
-    SELECT date, securities AS value, MAX(securities) OVER (ORDER BY date) AS peak FROM daily
-), latest AS (
-    SELECT * FROM running ORDER BY date DESC LIMIT 1
-), high AS (
-    SELECT MIN(r.date) AS date FROM running r, latest WHERE r.value = latest.peak
-), depth AS (
-    SELECT latest.*,
-           CASE WHEN latest.peak > 0 THEN floor((latest.peak - latest.value) * 100 / (latest.peak * $1::numeric)) ELSE 0 END AS levels
-    FROM latest
-)
-SELECT depth.date, trim_scale(depth.value)::text,
-       trim_scale(COALESCE((depth.value - depth.peak) / NULLIF(depth.peak, 0) * 100, 0))::text,
-       high.date, trim_scale(depth.peak)::text,
-       lv.level, lv.crossed_on
-FROM depth CROSS JOIN high
-LEFT JOIN LATERAL (
-    SELECT k, trim_scale(-k * $1::numeric)::text AS level,
-           (SELECT MIN(r.date) FROM running r WHERE r.date > (
-               SELECT MAX(s.date) FROM running s
-               WHERE s.peak = 0 OR (s.value - s.peak) * 100 > -k * $1::numeric * s.peak)) AS crossed_on
-    FROM generate_series(1, LEAST(depth.levels, $2::numeric)::int) AS k
-) lv ON true
-ORDER BY lv.k`
+	// drawdownStateSQL takes $1, the increment, and $2, the most levels.
+	drawdownStateSQL = portfolioSeriesSQL + extremes.DrawdownBody
 
 	// highStateSQL compares the latest securities value with the highest earlier one, the earliest date winning a tie.
-	highStateSQL = `WITH ` + stocksSeriesSQL + highStateBody
-
-	// highStateBody continues a query that defined daily(date, securities).
-	highStateBody = `, latest AS (
-    SELECT date, securities AS value FROM daily ORDER BY date DESC LIMIT 1
-), previous AS (
-    SELECT d.date, d.securities AS value FROM daily d, latest WHERE d.date < latest.date ORDER BY d.securities DESC, d.date LIMIT 1
-)
-SELECT latest.date, trim_scale(latest.value)::text,
-       previous.date, trim_scale(previous.value)::text,
-       COALESCE(latest.value > previous.value, false),
-       trim_scale(latest.value - previous.value)::text,
-       trim_scale((latest.value - previous.value) / NULLIF(previous.value, 0) * 100)::text
-FROM latest LEFT JOIN previous ON true`
+	highStateSQL = portfolioSeriesSQL + extremes.HighBody
 
 	// marketMovesCTE gives the daily market movement of each instrument held on two consecutive snapshot
 	// dates, the shares of the earlier date times the price change, for the dates after $1, the window start.
@@ -356,78 +317,13 @@ func (s *Store) seriesSummary(ctx context.Context, column string, from, to domai
 // GetDrawdownState returns the drawdown of the latest securities value from
 // the all-time high and the levels it is at or below. Changes in value, not returns.
 func (s *Monitors) GetDrawdownState(ctx context.Context, increment domain.Decimal) (domain.DrawdownState, error) {
-	if increment.Sign() <= 0 {
-		return domain.DrawdownState{}, fmt.Errorf("%w: the increment %q must be positive", domain.ErrInvalidInput, increment)
-	}
-
-	return s.drawdownState(ctx, drawdownStateSQL, string(increment), maxDrawdownLevels)
-}
-
-// drawdownState runs a drawdown query, whichever series it reads, and collects its rows.
-func (s *Store) drawdownState(ctx context.Context, query string, args ...any) (domain.DrawdownState, error) {
-	rows, err := s.db.QueryxContext(ctx, query, args...)
-	if err != nil {
-		return domain.DrawdownState{}, fmt.Errorf("reading drawdown state: %w", err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	state := domain.DrawdownState{Levels: []domain.DrawdownLevel{}}
-
-	for rows.Next() {
-		var (
-			level     sql.NullString
-			crossedOn sql.NullTime
-		)
-
-		err := rows.Scan(&state.Date, &state.ValueUSD, &state.DrawdownPercent, &state.HighDate, &state.HighValueUSD, &level, &crossedOn)
-		if err != nil {
-			return domain.DrawdownState{}, fmt.Errorf("scanning drawdown state: %w", err)
-		}
-
-		if level.Valid {
-			state.Levels = append(state.Levels, domain.DrawdownLevel{Level: domain.Decimal(level.String), CrossedOn: crossedOn.Time})
-		}
-	}
-
-	if err := rows.Err(); err != nil {
-		return domain.DrawdownState{}, fmt.Errorf("reading drawdown state: %w", err)
-	}
-
-	return state, nil
+	return extremes.ReadDrawdown(ctx, s.db, "the securities value", increment, drawdownStateSQL)
 }
 
 // GetHighState returns the latest securities value against the highest earlier
 // value. A change in value, not a return.
 func (s *Monitors) GetHighState(ctx context.Context) (*domain.HighState, error) {
-	return s.highState(ctx, highStateSQL)
-}
-
-// highState runs a high state query, whichever series it reads.
-func (s *Store) highState(ctx context.Context, query string, args ...any) (*domain.HighState, error) {
-	var (
-		state                                          domain.HighState
-		latestDate, previousDate                       sql.NullTime
-		previousValue, increaseUSD, increasePercentage sql.NullString
-	)
-
-	err := s.db.QueryRowxContext(ctx, query, args...).Scan(&latestDate, &state.ValueUSD,
-		&previousDate, &previousValue, &state.NewHigh, &increaseUSD, &increasePercentage)
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil //nolint:nilnil // no snapshots
-	}
-
-	if err != nil {
-		return nil, fmt.Errorf("reading high state: %w", err)
-	}
-
-	state.Date = latestDate.Time
-
-	if previousDate.Valid {
-		state.Previous = &domain.Extreme{Date: previousDate.Time, ValueUSD: domain.Decimal(previousValue.String)}
-		state.IncreaseUSD, state.IncreasePercent = domain.Decimal(increaseUSD.String), domain.Decimal(increasePercentage.String)
-	}
-
-	return &state, nil
+	return extremes.ReadHigh(ctx, s.db, "the securities value", highStateSQL)
 }
 
 // GetMarketMovement returns the market movement over window ending at the

@@ -2,13 +2,13 @@ package monitor
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strings"
 	"time"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 // PortfolioDrawdown watches the securities value falling to multiples of an
@@ -30,18 +30,14 @@ func (m *PortfolioDrawdown) Name() string {
 
 // ValidateParams requires a positive increment and rejects any other setting.
 func (m *PortfolioDrawdown) ValidateParams(params Params) error {
-	if err := params.Unknown(incrementKey); err != nil {
-		return err
-	}
-
-	_, err := incrementFrom(params)
+	_, err := extremes.DrawdownSettings(params)
 
 	return err
 }
 
 // Run records one event for the deepest level the drawdown is at or below, once for each stay.
 func (m *PortfolioDrawdown) Run(ctx context.Context, params Params) error {
-	increment, err := incrementFrom(params)
+	increment, err := extremes.DrawdownSettings(params)
 	if err != nil {
 		return err
 	}
@@ -51,54 +47,17 @@ func (m *PortfolioDrawdown) Run(ctx context.Context, params Params) error {
 		return fmt.Errorf("reading drawdown state: %w", err)
 	}
 
-	if len(state.Levels) == 0 {
-		slog.InfoContext(ctx, "portfolio drawdown monitor: no level crossed")
-
-		return nil
-	}
-
-	level := state.Levels[len(state.Levels)-1]
-
-	data, err := json.Marshal(domain.PortfolioDrawdownData{
-		Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date, DrawdownPercent: state.DrawdownPercent,
-		ValueUSD: state.ValueUSD, HighDate: state.HighDate, HighValueUSD: state.HighValueUSD,
+	recorded, err := extremes.RecordDeepest(ctx, m.events, domain.Events.PortfolioDrawdown, "", state, func(level extremes.Level) any {
+		return domain.PortfolioDrawdownData{
+			Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date, DrawdownPercent: state.DrawdownPercent,
+			ValueUSD: state.Value, HighDate: state.HighDate, HighValueUSD: state.HighValue,
+		}
 	})
-	if err != nil {
-		return fmt.Errorf("encoding event data: %w", err)
+	if err == nil && !recorded {
+		slog.InfoContext(ctx, "portfolio drawdown monitor: no level crossed")
 	}
 
-	subject := drawdownSubject(level.Level, level.CrossedOn)
-
-	created, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.PortfolioDrawdown, Subject: &subject, Data: data})
-	if err != nil {
-		return fmt.Errorf("recording event: %w", err)
-	}
-
-	slog.InfoContext(ctx, "portfolio drawdown monitor: judged deepest level", "levels", len(state.Levels), "level", level.Level, "recorded", created)
-
-	return nil
-}
-
-func incrementFrom(params Params) (domain.Decimal, error) {
-	increment, ok, err := params.Decimal(incrementKey)
-	if err != nil {
-		return "", err
-	}
-
-	if !ok {
-		return "", fmt.Errorf("setting %q is required", incrementKey)
-	}
-
-	if increment.Sign() <= 0 {
-		return "", fmt.Errorf("setting %q must be greater than zero, got %q", incrementKey, increment)
-	}
-
-	return increment, nil
-}
-
-// drawdownSubject is the level, an at sign and the crossing date.
-func drawdownSubject(level domain.Decimal, crossedOn domain.Date) string {
-	return string(level) + "@" + crossedOn.Format(time.DateOnly)
+	return err
 }
 
 // PortfolioATH watches the securities value reaching a new all-time high.
@@ -119,11 +78,7 @@ func (m *PortfolioATH) Name() string {
 
 // ValidateParams accepts only a valid interval.
 func (m *PortfolioATH) ValidateParams(params Params) error {
-	if err := params.Unknown(intervalKey); err != nil {
-		return err
-	}
-
-	_, err := params.DurationOr(intervalKey, athDefaultInterval)
+	_, err := extremes.HighSettings(params)
 
 	return err
 }
@@ -131,7 +86,7 @@ func (m *PortfolioATH) ValidateParams(params Params) error {
 // Run records one event when the latest date is a new high and the interval
 // has passed since the last announced one.
 func (m *PortfolioATH) Run(ctx context.Context, params Params) error {
-	interval, err := params.DurationOr(intervalKey, athDefaultInterval)
+	interval, err := extremes.HighSettings(params)
 	if err != nil {
 		return err
 	}
@@ -141,37 +96,21 @@ func (m *PortfolioATH) Run(ctx context.Context, params Params) error {
 		return fmt.Errorf("reading high state: %w", err)
 	}
 
-	if state == nil || !state.NewHigh {
-		slog.InfoContext(ctx, "portfolio all-time high monitor: no new high")
-
-		return nil
-	}
-
-	last, err := lastEventDate(ctx, m.events, domain.Events.PortfolioATH, "")
-	if err != nil {
-		return err
-	}
-
-	if withinInterval(last, interval, state.Date) {
-		slog.InfoContext(ctx, "portfolio all-time high monitor: new high within the interval", "date", state.Date.Format(time.DateOnly))
-
-		return nil
-	}
-
-	data, err := json.Marshal(domain.PortfolioATHData{
-		Date: state.Date, ValueUSD: state.ValueUSD,
-		PreviousHighDate: state.Previous.Date, PreviousHighValueUSD: state.Previous.ValueUSD,
-		IncreaseUSD: state.IncreaseUSD, IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last,
+	outcome, err := extremes.RecordHigh(ctx, m.events, domain.Events.PortfolioATH, "", state, interval, func(last *domain.Date) any {
+		return domain.PortfolioATHData{
+			Date: state.Date, ValueUSD: state.Value,
+			PreviousHighDate: state.Previous.Date, PreviousHighValueUSD: state.Previous.Value,
+			IncreaseUSD: state.Increase, IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last,
+		}
 	})
-	if err != nil {
-		return fmt.Errorf("encoding event data: %w", err)
+
+	switch outcome {
+	case extremes.NoNewHigh:
+		slog.InfoContext(ctx, "portfolio all-time high monitor: no new high")
+	case extremes.WithinInterval:
+		slog.InfoContext(ctx, "portfolio all-time high monitor: new high within the interval", "date", state.Date.Format(time.DateOnly))
+	case extremes.Announced:
 	}
 
-	subject := state.Date.Format(time.DateOnly)
-
-	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.PortfolioATH, Subject: &subject, Data: data}); err != nil {
-		return fmt.Errorf("recording event: %w", err)
-	}
-
-	return nil
+	return err
 }

@@ -12,14 +12,15 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 func newATH(store *fakeStore) *PortfolioATH { return NewPortfolioATH(store, store) }
 
 func newHigh(on domain.Date) *domain.HighState {
 	return &domain.HighState{
-		Date: on, ValueUSD: "1100", NewHigh: true, Previous: &domain.Extreme{Date: day(11, 1), ValueUSD: "1000"},
-		IncreaseUSD: "100", IncreasePercent: "10",
+		Date: on, Value: "1100", NewHigh: true, Previous: &extremes.Point{Date: day(11, 1), Value: "1000"},
+		Increase: "100", IncreasePercent: "10",
 	}
 }
 
@@ -110,7 +111,7 @@ func TestPortfolioDrawdownIsNamedAfterItsEvent(t *testing.T) {
 
 func TestPortfolioDrawdownRecordsTheDeepestLevel(t *testing.T) {
 	store := &fakeStore{created: true, drawdown: domain.DrawdownState{
-		Date: day(11, 20), ValueUSD: "928", DrawdownPercent: "-7.2", HighDate: day(11, 1), HighValueUSD: "1000",
+		Date: day(11, 20), Value: "928", DrawdownPercent: "-7.2", HighDate: day(11, 1), HighValue: "1000",
 		Levels: []domain.DrawdownLevel{{Level: "-3", CrossedOn: day(11, 10)}, {Level: "-6", CrossedOn: day(11, 18)}},
 	}}
 
@@ -143,8 +144,4 @@ func TestPortfolioDrawdownReturnsErrors(t *testing.T) {
 	assert.Error(t, newDrawdown(&fakeStore{drawdownErr: errors.New("db down")}).Run(context.Background(), params))
 	assert.Error(t, newDrawdown(&fakeStore{drawdown: levels, recordErr: errors.New("db down")}).Run(context.Background(), params))
 	assert.Error(t, newDrawdown(&fakeStore{}).Run(context.Background(), Params{}))
-}
-
-func TestDrawdownSubject(t *testing.T) {
-	assert.Equal(t, "-4.5@2026-01-05", drawdownSubject("-4.5", day(1, 5)))
 }

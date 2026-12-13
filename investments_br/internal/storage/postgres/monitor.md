@@ -31,20 +31,18 @@ The prices are unadjusted, so a split looks like a move.
 
 ## Store.GetInstrumentDrawdownState(ctx Context, instrumentID int, increment Decimal) (DrawdownState, error)
 
-1. Refuse an increment that is not positive.
-2. Take every stored price of the instrument as the series, so the high is the all-time one.
-3. Work out in the database the drawdown of the latest price from the running peak, how many levels of the increment it is at or below, capped at 100, and for each level the first date after the latest day that was shallower than it. Levels are compared by cross multiplication so no division rounds them.
+1. Take every stored price of the instrument as the series daily_value, so the high is the all-time one.
+2. Read the state with extremes.ReadDrawdown over it, which refuses an increment that is not positive and works out in the database the levels as pkg/extremes describes.
 
 #### Errors
 
-- **1.** return ErrInvalidInput.
-- **2, 3.** return the wrapped database error.
+- **2.** return ErrInvalidInput for an increment that is not positive, else the wrapped database error.
 
 A rebound to a shallower day ends a stay, so a new fall below the level is a new crossing with its own date.
 
 ## Store.GetInstrumentHighState(ctx Context, instrumentID int) (\*HighState, error)
 
-Compare the latest price with the highest earlier one, the earliest date winning a tie, and give the increase in percent; nil when there is no price.
+Read the latest price against the highest earlier one with extremes.ReadHigh over the same series; nil when there is no price.
 
 #### Errors
 

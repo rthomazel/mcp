@@ -55,34 +55,9 @@ A range that only rises has a zero drawdown, with the trough on the peak date an
 
 Measures over one series, securities value, account equity or their stocks versions. A change in value, not an investment return: a deposit or a purchase raises securities value without being a gain.
 
-## DrawdownLevel
+## DrawdownLevel, DrawdownState and HighState
 
-1. Level Decimal, a negative percent that is a multiple of the increment, for example "-6"
-2. CrossedOn Date, the first date of the current stay at or below the level
-
-The day after the most recent date whose drawdown was shallower than the level. A drawdown of zero is shallower than every level, so a crossing always exists.
-
-## DrawdownState
-
-1. Date Date, the latest date of the series
-2. ValueUSD Decimal, the stocks value on Date
-3. DrawdownPercent Decimal, the latest value as a percent of the all-time high minus one hundred, zero or negative
-4. HighDate Date, the all-time high through Date, the earliest date winning a tie
-5. HighValueUSD Decimal, the stocks value on HighDate
-6. Levels []DrawdownLevel, every level the drawdown is at or below, shallowest first, capped by the store
-
-The stocks value drawdown, which is the securities value drawdown when no crypto is held, over the same daily series and the same all-time high as the stocks SeriesSummary, so FromHighPercent of the latest date and DrawdownPercent agree. No levels means the drawdown is shallower than the first.
-
-## HighState
-
-1. Date Date, the latest date of the series
-2. ValueUSD Decimal, the stocks value on Date
-3. Previous *Extreme, the highest value on an earlier date, the earliest date winning a tie, nil for the first snapshot
-4. NewHigh bool, the value is strictly greater than every earlier one; false without Previous
-5. IncreaseUSD Decimal, ValueUSD minus the previous high; empty without Previous
-6. IncreasePercent Decimal, as a percent of the previous high, empty without Previous or when it is zero
-
-Over the same daily series as DrawdownState and SeriesSummary. A value equal to the previous high is not a new high.
+Aliases of Level, DrawdownState and HighState in pkg/extremes, shared with the other servers; see its model. Here the series is the stocks value, which is the securities value when no crypto is held, over the same daily series and the same all-time high as the stocks SeriesSummary, so FromHighPercent of the latest date and DrawdownPercent agree. For an instrument it is the adjusted close. A value equal to the previous high is not a new high.
 
 ## Contributor
 

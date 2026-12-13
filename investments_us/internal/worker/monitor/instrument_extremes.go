@@ -2,15 +2,14 @@ package monitor
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
-	"time"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
 	"github.com/rthomazel/mcp/pkg/duration"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 // InstrumentDrawdown watches instrument adjusted closes falling to multiples of an increment below their all-time highs.
@@ -72,37 +71,21 @@ func (m *InstrumentDrawdown) judge(ctx context.Context, ticker string, increment
 		return fmt.Errorf("reading drawdown state: %w", err)
 	}
 
-	if len(state.Levels) == 0 {
-		slog.InfoContext(ctx, "instrument drawdown monitor: no level crossed", "ticker", ticker)
-
-		return nil
-	}
-
-	level := state.Levels[len(state.Levels)-1]
-
-	data, err := json.Marshal(domain.InstrumentDrawdownData{
-		Instrument: ticker, Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date,
-		DrawdownPercent: state.DrawdownPercent, Close: state.ValueUSD, HighDate: state.HighDate, HighClose: state.HighValueUSD,
+	recorded, err := extremes.RecordDeepest(ctx, m.events, domain.Events.InstrumentDrawdown, ticker+"@", state, func(level extremes.Level) any {
+		return domain.InstrumentDrawdownData{
+			Instrument: ticker, Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date,
+			DrawdownPercent: state.DrawdownPercent, Close: state.Value, HighDate: state.HighDate, HighClose: state.HighValue,
+		}
 	})
-	if err != nil {
-		return fmt.Errorf("encoding event data: %w", err)
+	if err == nil && !recorded {
+		slog.InfoContext(ctx, "instrument drawdown monitor: no level crossed", "ticker", ticker)
 	}
 
-	subject := ticker + "@" + drawdownSubject(level.Level, level.CrossedOn)
-
-	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.InstrumentDrawdown, Subject: &subject, Data: data}); err != nil {
-		return fmt.Errorf("recording event: %w", err)
-	}
-
-	return nil
+	return err
 }
 
 func instrumentDrawdownSettings(params Params) (domain.Decimal, Selection, error) {
-	if err := params.Unknown(incrementKey, instrumentsKey); err != nil {
-		return "", Selection{}, err
-	}
-
-	increment, err := incrementFrom(params)
+	increment, err := extremes.DrawdownSettings(params, instrumentsKey)
 	if err != nil {
 		return "", Selection{}, err
 	}
@@ -171,45 +154,22 @@ func (m *InstrumentATH) judge(ctx context.Context, ticker string, interval durat
 		return fmt.Errorf("reading high state: %w", err)
 	}
 
-	if state == nil || !state.NewHigh {
-		return nil
-	}
-
-	last, err := lastEventDate(ctx, m.events, domain.Events.InstrumentATH, ticker+"@")
-	if err != nil {
-		return err
-	}
-
-	if withinInterval(last, interval, state.Date) {
-		slog.InfoContext(ctx, "instrument all-time high monitor: new high within the interval", "ticker", ticker)
-
-		return nil
-	}
-
-	data, err := json.Marshal(domain.InstrumentATHData{
-		Instrument: ticker, Date: state.Date, Close: state.ValueUSD,
-		PreviousHighDate: state.Previous.Date, PreviousHigh: state.Previous.ValueUSD,
-		IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last,
+	outcome, err := extremes.RecordHigh(ctx, m.events, domain.Events.InstrumentATH, ticker+"@", state, interval, func(last *domain.Date) any {
+		return domain.InstrumentATHData{
+			Instrument: ticker, Date: state.Date, Close: state.Value,
+			PreviousHighDate: state.Previous.Date, PreviousHigh: state.Previous.Value,
+			IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last,
+		}
 	})
-	if err != nil {
-		return fmt.Errorf("encoding event data: %w", err)
+	if outcome == extremes.WithinInterval {
+		slog.InfoContext(ctx, "instrument all-time high monitor: new high within the interval", "ticker", ticker)
 	}
 
-	subject := ticker + "@" + state.Date.Format(time.DateOnly)
-
-	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.InstrumentATH, Subject: &subject, Data: data}); err != nil {
-		return fmt.Errorf("recording event: %w", err)
-	}
-
-	return nil
+	return err
 }
 
 func instrumentATHSettings(params Params) (duration.Duration, Selection, error) {
-	if err := params.Unknown(intervalKey, instrumentsKey); err != nil {
-		return duration.Duration{}, Selection{}, err
-	}
-
-	interval, err := params.DurationOr(intervalKey, athDefaultInterval)
+	interval, err := extremes.HighSettings(params, instrumentsKey)
 	if err != nil {
 		return interval, Selection{}, err
 	}
