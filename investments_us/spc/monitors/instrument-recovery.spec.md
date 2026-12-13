@@ -22,7 +22,7 @@ rules, so 2026-12-13-monitor-portfolio-recovery describes both.
 ## Concepts
 
 **Series, selection.** As 2026-11-23-monitor-instrument-extremes defines them: an instrument's daily adjusted closes over
-every stored price, and a list of tickers or the word held.
+every stored price, and the listed tickers plus, with held_instruments, the held ones.
 
 **All-time high, decline, low, reached level, recovered level, recovery date.** As the portfolio recovery spec defines them,
 over an instrument's series. A level is announced per instrument.
@@ -51,11 +51,12 @@ The monitor is named instrument.recovery and records notification.instrument.rec
 monitors:
   instrument.recovery:
     increment_pct: "5"           # required, a percent greater than zero, written as text
-    instruments: held            # required, held or a list of tickers
+    held_instruments: true       # optional, false by default
+    instruments: [QQQ, SPY]      # optional with held_instruments, a list of tickers
 ```
 
 Settings are as for the instrument drawdown monitor: a missing or non-positive increment, a missing or invalid
-`instruments`, or any other setting makes the file invalid.
+`instruments` or `held_instruments`, or any other setting makes the file invalid.
 
 ## Non-goals
 
@@ -66,7 +67,7 @@ As the portfolio recovery spec.
 - As the portfolio recovery spec, for each selected instrument, with a level, recovery date and subject per instrument.
 - An instrument with no price on the latest price date, or a ticker that is not registered, records nothing; an unregistered
   ticker is logged and the other instruments are still judged.
-- With `held`, an instrument bought after the monitor was enabled is watched from its next run, and one sold is not.
+- With `held_instruments`, an instrument bought after the monitor was enabled is watched from its next run, and one sold is not.
 
 ## Refs
 

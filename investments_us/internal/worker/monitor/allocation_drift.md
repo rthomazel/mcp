@@ -79,7 +79,7 @@ Record the event through events.Record with the group name, the side and the sta
 
 1. Reject any key other than the four group keys.
 2. Read the name with Params.Text; it is required and not empty once trimmed.
-3. Read the instruments with Params.Instruments; a list of tickers is required and held is not accepted.
+3. Read the instruments with Params.Instruments; a list of tickers is required.
 4. Read the bounds with percentBound.
 5. Require at least one bound, and a minimum that does not exceed the maximum by Decimal.Compare.
 6. Return the group.
@@ -94,7 +94,7 @@ Record the event through events.Record with the group name, the side and the sta
 
 ---
 
-- **3.** a missing instruments setting, the word held, or a list with an empty or repeated ticker is an error.
+- **3.** a missing instruments setting, the word held or any other text, or a list with an empty or repeated ticker is an error.
 
 ---
 

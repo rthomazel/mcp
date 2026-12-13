@@ -47,11 +47,12 @@ Named `holding.maturity`, it records `notification.holding.maturity`:
 monitors:
   holding.maturity:
     days: [30, 7, 0]             # optional, 30, 7 and 0 by default
-    instruments: held            # optional, held by default, or a list of ids
+    held_instruments: true       # optional, held by default when neither setting is given
+    instruments: [4, 7]          # optional, a list of ids
 ```
 
 - `days` is a non-empty list of distinct non-negative integers.
-- `instruments` is the selection of the notifications spec.
+- `held_instruments` and `instruments` are the selection of the notifications spec; with neither, the held ones.
 - Any other key is invalid, whether or not the entry is disabled.
 
 ## Acceptance criteria

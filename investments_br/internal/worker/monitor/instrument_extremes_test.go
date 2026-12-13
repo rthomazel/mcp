@@ -41,9 +41,17 @@ func TestInstrumentDrawdown(t *testing.T) {
 		sink := &events{}
 		m := NewInstrumentDrawdown(&monitorStore{drawdown: drawdownState(levels[:1]...), held: []int{4, 7}}, instruments{}, sink, noFX{})
 
-		require.NoError(t, m.Run(ctx, Params{"increment_pct": "5", "instruments": "held"}))
+		require.NoError(t, m.Run(ctx, Params{"increment_pct": "5", "held_instruments": true}))
 		require.Len(t, sink.recorded, 2)
 		require.Equal(t, "7@-5@2026-11-20", *sink.recorded[1].Subject)
+	})
+
+	t.Run("held and listed instruments are each watched once", func(t *testing.T) {
+		sink := &events{}
+		m := NewInstrumentDrawdown(&monitorStore{drawdown: drawdownState(levels[:1]...), held: []int{4, 7}}, instruments{}, sink, noFX{})
+
+		require.NoError(t, m.Run(ctx, Params{"increment_pct": "5", "held_instruments": true, "instruments": []any{7, 9}}))
+		require.Len(t, sink.recorded, 3, "7 and 9 listed, 4 held, 7 not repeated")
 	})
 
 	t.Run("nothing to say", func(t *testing.T) {
@@ -121,10 +129,14 @@ func TestInstrumentATH(t *testing.T) {
 	t.Run("settings", func(t *testing.T) {
 		m := NewInstrumentATH(nil, nil, nil, nil)
 		require.Equal(t, "instrument.ath", m.Name())
-		require.NoError(t, m.ValidateParams(Params{"instruments": "held"}))
+		require.NoError(t, m.ValidateParams(Params{"held_instruments": true}))
+		require.NoError(t, m.ValidateParams(Params{"held_instruments": true, "instruments": []any{4}}))
 
 		for name, bad := range map[string]Params{
 			"none":         {},
+			"held off":     {"held_instruments": false},
+			"held text":    {"held_instruments": "true", "instruments": []any{4}},
+			"former word":  {"instruments": "held"},
 			"bad interval": {"interval": "soon", "instruments": []any{4}},
 			"unknown key":  {"instruments": []any{4}, "x": 1},
 			"empty list":   {"instruments": []any{}},

@@ -223,16 +223,9 @@ func allocationMembersFrom(entry Params, group *domain.AllocationGroup) error {
 	}
 
 	if _, present := entry[groupInstrumentsK]; present {
-		selection, _, err := entry.InstrumentIDs(groupInstrumentsK)
-		if err != nil {
+		if group.Instruments, _, err = entry.InstrumentIDs(groupInstrumentsK); err != nil {
 			return err
 		}
-
-		if selection.Held {
-			return fmt.Errorf("setting %q must be a list of instrument ids", groupInstrumentsK)
-		}
-
-		group.Instruments = selection.IDs
 	}
 
 	if len(group.Classes)+len(group.TaxCategories)+len(group.Instruments) == 0 {

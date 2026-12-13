@@ -1,5 +1,15 @@
 # CHANGELOG
 
+## [0.8.1](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.8.1) fix: held instruments are a setting, not a word
+
+### fix
+
+- **(monitors)** the instrument drawdown, instrument all-time high and instrument recovery monitors, and the holding maturity, holding coupon due, report stale and tax band step monitors, take `held_instruments: true` to watch every held instrument, false by default, beside an `instruments` list of ids, as the US server does. Both can be given and an instrument that is listed and held is watched once. A monitor that watches the held instruments by default still does when it has neither setting. Breaking: the former `instruments: held` is no longer accepted and makes the monitors file invalid; write `held_instruments: true` instead. The `instruments` list of the allocation drift groups is unchanged.
+
+### refactor
+
+- **(monitors)** the selection, its resolution to instrument ids and the `held_instruments` setting are in `pkg/monitors`, shared with `investments_us`.
+
 ## [0.8.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.8.0) feat: recovery monitors, shared extremes monitors with the US server, gain in BRL on the portfolio all-time high message
 
 ### feat

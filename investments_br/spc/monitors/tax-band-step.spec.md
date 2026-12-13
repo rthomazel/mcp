@@ -45,7 +45,7 @@ monitors:
   tax.band_step:
     days: 7                      # optional, 7 days by default
     min_saving: "20"             # optional, BRL, 0 by default
-    instruments: held
+    held_instruments: true       # optional, held by default when neither setting is given
 ```
 
 ## Decisions

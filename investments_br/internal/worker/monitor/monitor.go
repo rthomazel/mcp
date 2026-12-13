@@ -18,18 +18,19 @@ import (
 
 // The monitor framework lives in pkg/monitors, shared with the other servers.
 type (
-	Monitor     = monitors.Monitor
-	Params      = monitors.Params
-	Config      = monitors.Config
-	IDSelection = monitors.IDSelection
-	direction   = monitors.Direction
+	Monitor   = monitors.Monitor
+	Params    = monitors.Params
+	Config    = monitors.Config
+	Selection = monitors.Selection[int]
+	direction = monitors.Direction
 )
 
 const (
-	directionKey  = monitors.DirectionKey
-	directionUp   = monitors.DirectionUp
-	directionDown = monitors.DirectionDown
-	directionBoth = monitors.DirectionBoth
+	directionKey       = monitors.DirectionKey
+	heldInstrumentsKey = monitors.HeldKey
+	directionUp        = monitors.DirectionUp
+	directionDown      = monitors.DirectionDown
+	directionBoth      = monitors.DirectionBoth
 )
 
 // Today gives the current date in the market timezone, so a monitor can be tested at any day.

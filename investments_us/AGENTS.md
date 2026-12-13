@@ -63,5 +63,6 @@ Layout:
 - internal/storage/postgres implements the store interfaces, one small type per narrow store over a shared Store core; each method is its own unit of work.
 - internal/config reads configuration; pkg/fileloader (shared module) loads a versioned YAML file with live reload and last valid fallback, used by the separate notifications and monitors configurations; cmd/investments wires it together.
 - Handlers, workers and later layers depend on the domain store interfaces, and take only the stores they use, never the Postgres implementation.
+- Keep investments_us and investments_br in sync: the monitors that both servers have share setting names, semantics and messages, and differ only where the data differs (tickers here, instrument ids in the Brazil server). A change to a shared monitor or its settings is made in both servers and in `pkg` in the same change, with both specs, models and changelogs updated; put the code both servers need in `pkg` rather than copying it. An instrument selection is `instruments` plus `held_instruments`, read by `pkg/monitors`.
 The store interfaces are mocked with mockery; generate mocks before running tests.
 Configuration, SQL migrations, Dockerfile, run script and `bin/` scripts are not modelled; migrations are reviewed as SQL, with rationale in comments.

@@ -70,7 +70,7 @@ func (m *TaxBandStep) Run(ctx context.Context, params Params) error {
 
 	for _, valuation := range valuations {
 		instrument := registered[valuation.InstrumentID]
-		if !selected(selection, valuation.InstrumentID) || valuation.NetWithheld != "" || len(valuation.Lots) == 0 {
+		if !selection.Has(valuation.InstrumentID) || valuation.NetWithheld != "" || len(valuation.Lots) == 0 {
 			continue
 		}
 
@@ -172,26 +172,26 @@ func taxBandStepOf(rule domain.TaxRule, lot domain.LotTax, today decimal.Date, d
 	}, true, nil
 }
 
-func taxBandStepSettings(params Params) (int, domain.Amount, IDSelection, error) {
-	if err := params.Unknown(daysKey, minSavingKey, instrumentsKey); err != nil {
-		return 0, domain.Amount{}, IDSelection{}, err
+func taxBandStepSettings(params Params) (int, domain.Amount, Selection, error) {
+	if err := params.Unknown(daysKey, minSavingKey, heldInstrumentsKey, instrumentsKey); err != nil {
+		return 0, domain.Amount{}, Selection{}, err
 	}
 
 	days := taxStepDefaultDay
 
 	if value, ok, err := params.Integer(daysKey); err != nil {
-		return 0, domain.Amount{}, IDSelection{}, err
+		return 0, domain.Amount{}, Selection{}, err
 	} else if ok {
 		days = value
 	}
 
 	if days < 1 {
-		return 0, domain.Amount{}, IDSelection{}, fmt.Errorf("setting %q must be at least 1, got %d", daysKey, days)
+		return 0, domain.Amount{}, Selection{}, fmt.Errorf("setting %q must be at least 1, got %d", daysKey, days)
 	}
 
 	text, ok, err := params.Decimal(minSavingKey)
 	if err != nil {
-		return 0, domain.Amount{}, IDSelection{}, err
+		return 0, domain.Amount{}, Selection{}, err
 	}
 
 	if !ok {
@@ -200,11 +200,11 @@ func taxBandStepSettings(params Params) (int, domain.Amount, IDSelection, error)
 
 	minSaving, err := domain.NewAmount(text)
 	if err != nil {
-		return 0, domain.Amount{}, IDSelection{}, fmt.Errorf("setting %q: %w", minSavingKey, err)
+		return 0, domain.Amount{}, Selection{}, fmt.Errorf("setting %q: %w", minSavingKey, err)
 	}
 
 	if minSaving.Sign() < 0 {
-		return 0, domain.Amount{}, IDSelection{}, fmt.Errorf("setting %q must not be negative, got %q", minSavingKey, text)
+		return 0, domain.Amount{}, Selection{}, fmt.Errorf("setting %q must not be negative, got %q", minSavingKey, text)
 	}
 
 	selection, err := selectionOr(params)

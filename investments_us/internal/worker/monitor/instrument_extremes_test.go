@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -68,12 +69,23 @@ func TestInstrumentDrawdownHeldSelectionFollowsTheHoldings(t *testing.T) {
 		instrumentDrawdown: map[string]domain.DrawdownState{"QQQ": qqqDrawdown(), "VOO": qqqDrawdown()},
 	}
 
-	params := yamlParams(t, "increment_pct: \"5\"\ninstruments: held\n")
+	params := yamlParams(t, "increment_pct: \"5\"\nheld_instruments: true\n")
 	require.NoError(t, NewInstrumentDrawdown(store, store).Run(context.Background(), params))
 	assert.Len(t, store.recorded, 1, "VOO is not held")
 
 	store = &fakeStore{heldErr: errors.New("down")}
 	assert.Error(t, NewInstrumentDrawdown(store, store).Run(context.Background(), params))
+}
+
+func TestInstrumentDrawdownHeldAndListedWatchesEachOnce(t *testing.T) {
+	store := &fakeStore{
+		created: true, held: []string{"QQQ"},
+		instrumentDrawdown: map[string]domain.DrawdownState{"QQQ": qqqDrawdown(), "VOO": qqqDrawdown()},
+	}
+
+	params := yamlParams(t, "increment_pct: \"5\"\nheld_instruments: true\ninstruments: [VOO, qqq]\n")
+	require.NoError(t, NewInstrumentDrawdown(store, store).Run(context.Background(), params))
+	assert.Len(t, store.recorded, 2, "QQQ is held and listed, VOO only listed")
 }
 
 func TestInstrumentDrawdownSkipsUnregisteredAndReportsFailures(t *testing.T) {
@@ -96,17 +108,22 @@ func TestInstrumentDrawdownValidatesSettings(t *testing.T) {
 	monitor := NewInstrumentDrawdown(&fakeStore{}, &fakeStore{})
 
 	for name, content := range map[string]string{
-		"valid":            "increment_pct: \"5\"\ninstruments: held\n",
-		"missing":          "instruments: held\n",
-		"zero":             "increment_pct: \"0\"\ninstruments: held\n",
-		"no instruments":   "increment_pct: \"5\"\n",
-		"empty list":       "increment_pct: \"5\"\ninstruments: []\n",
-		"repeated":         "increment_pct: \"5\"\ninstruments: [QQQ, qqq]\n",
-		"not held or list": "increment_pct: \"5\"\ninstruments: all\n",
-		"unknown":          "increment_pct: \"5\"\ninstruments: held\nwindow: 1d\n",
+		"valid":               "increment_pct: \"5\"\ninstruments: [QQQ]\n",
+		"valid held only":     "increment_pct: \"5\"\nheld_instruments: true\n",
+		"valid held and list": "increment_pct: \"5\"\nheld_instruments: true\ninstruments: [QQQ, SPY]\n",
+		"missing":             "instruments: [QQQ]\n",
+		"zero":                "increment_pct: \"0\"\ninstruments: [QQQ]\n",
+		"no instruments":      "increment_pct: \"5\"\n",
+		"held off no list":    "increment_pct: \"5\"\nheld_instruments: false\n",
+		"empty list":          "increment_pct: \"5\"\ninstruments: []\n",
+		"repeated":            "increment_pct: \"5\"\ninstruments: [QQQ, qqq]\n",
+		"not a list":          "increment_pct: \"5\"\ninstruments: all\n",
+		"former held word":    "increment_pct: \"5\"\ninstruments: held\n",
+		"held not a boolean":  "increment_pct: \"5\"\nheld_instruments: \"true\"\ninstruments: [QQQ]\n",
+		"unknown":             "increment_pct: \"5\"\ninstruments: [QQQ]\nwindow: 1d\n",
 	} {
 		err := monitor.ValidateParams(yamlParams(t, content))
-		if name == "valid" {
+		if strings.HasPrefix(name, "valid") {
 			assert.NoError(t, err, name)
 		} else {
 			assert.Error(t, err, name)
@@ -169,14 +186,15 @@ func TestInstrumentATHSelectionAndSettings(t *testing.T) {
 	}
 	monitor := NewInstrumentATH(store, store)
 
-	require.NoError(t, monitor.Run(context.Background(), yamlParams(t, "instruments: held\ninterval: 1d\n")))
+	require.NoError(t, monitor.Run(context.Background(), yamlParams(t, "held_instruments: true\ninterval: 1d\n")))
 	assert.Len(t, store.recorded, 1, "VOO is not held")
 
 	require.NoError(t, monitor.Run(context.Background(), yamlParams(t, "instruments: [NOPE]\n")))
 
 	for name, content := range map[string]string{
-		"no instruments": "interval: 15d\n", "bare interval": "instruments: held\ninterval: 15\n",
-		"bad interval": "instruments: held\ninterval: soon\n", "unknown": "instruments: held\nincrement_pct: \"5\"\n",
+		"no instruments": "interval: 15d\n", "bare interval": "held_instruments: true\ninterval: 15\n",
+		"bad interval": "held_instruments: true\ninterval: soon\n", "unknown": "held_instruments: true\nincrement_pct: \"5\"\n",
+		"former held word": "instruments: held\n", "held off no list": "held_instruments: false\n",
 	} {
 		assert.Error(t, monitor.ValidateParams(yamlParams(t, content)), name)
 	}

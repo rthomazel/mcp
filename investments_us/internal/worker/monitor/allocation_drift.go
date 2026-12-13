@@ -173,16 +173,16 @@ func allocationGroupFrom(entry Params) (domain.AllocationGroup, error) {
 		return group, fmt.Errorf("setting %q is required and may not be empty", groupNameKey)
 	}
 
-	selection, ok, err := entry.Instruments(groupInstrumentsKey)
+	tickers, ok, err := entry.Instruments(groupInstrumentsKey)
 	if err != nil {
 		return group, err
 	}
 
-	if !ok || selection.Held {
+	if !ok {
 		return group, fmt.Errorf("setting %q must be a list of tickers", groupInstrumentsKey)
 	}
 
-	group.Tickers = selection.Tickers
+	group.Tickers = tickers
 
 	if group.MinPercent, err = percentBound(entry, groupMinKey); err != nil {
 		return group, err

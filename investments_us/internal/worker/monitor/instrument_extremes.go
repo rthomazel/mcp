@@ -42,7 +42,7 @@ func (m *InstrumentDrawdown) Run(ctx context.Context, params Params) error {
 		return err
 	}
 
-	tickers, err := tickersOf(ctx, m.store, selection)
+	tickers, err := selection.Resolve(ctx, m.store.ListHeldTickers)
 	if err != nil {
 		return err
 	}
@@ -85,12 +85,12 @@ func (m *InstrumentDrawdown) judge(ctx context.Context, ticker string, increment
 }
 
 func instrumentDrawdownSettings(params Params) (domain.Decimal, Selection, error) {
-	increment, err := extremes.DrawdownSettings(params, instrumentsKey)
+	increment, err := extremes.DrawdownSettings(params, heldInstrumentsKey, instrumentsKey)
 	if err != nil {
 		return "", Selection{}, err
 	}
 
-	selection, err := selectionFrom(params)
+	selection, err := params.TickerSelection(instrumentsKey, false)
 
 	return increment, selection, err
 }
@@ -125,7 +125,7 @@ func (m *InstrumentATH) Run(ctx context.Context, params Params) error {
 		return err
 	}
 
-	tickers, err := tickersOf(ctx, m.store, selection)
+	tickers, err := selection.Resolve(ctx, m.store.ListHeldTickers)
 	if err != nil {
 		return err
 	}
@@ -169,42 +169,14 @@ func (m *InstrumentATH) judge(ctx context.Context, ticker string, interval durat
 }
 
 func instrumentATHSettings(params Params) (duration.Duration, Selection, error) {
-	interval, err := extremes.HighSettings(params, instrumentsKey)
+	interval, err := extremes.HighSettings(params, heldInstrumentsKey, instrumentsKey)
 	if err != nil {
 		return interval, Selection{}, err
 	}
 
-	selection, err := selectionFrom(params)
+	selection, err := params.TickerSelection(instrumentsKey, false)
 
 	return interval, selection, err
-}
-
-// tickersOf resolves a selection to tickers: the listed ones, or the symbols held on the latest snapshot date.
-func tickersOf(ctx context.Context, store domain.MonitorStore, selection Selection) ([]string, error) {
-	if !selection.Held {
-		return selection.Tickers, nil
-	}
-
-	tickers, err := store.ListHeldTickers(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("listing held tickers: %w", err)
-	}
-
-	return tickers, nil
-}
-
-// selectionFrom reads the required instruments setting.
-func selectionFrom(params Params) (Selection, error) {
-	selection, ok, err := params.Instruments(instrumentsKey)
-	if err != nil {
-		return selection, err
-	}
-
-	if !ok {
-		return selection, fmt.Errorf("setting %q is required", instrumentsKey)
-	}
-
-	return selection, nil
 }
 
 // InstrumentRecovery watches instrument adjusted closes rising back above levels of their drawdowns.
@@ -237,7 +209,7 @@ func (m *InstrumentRecovery) Run(ctx context.Context, params Params) error {
 		return err
 	}
 
-	tickers, err := tickersOf(ctx, m.store, selection)
+	tickers, err := selection.Resolve(ctx, m.store.ListHeldTickers)
 	if err != nil {
 		return err
 	}

@@ -46,11 +46,12 @@ monitors:
   report.stale:
     days: 10                     # optional, 10 days by default
     interval: 7d                 # optional, 7 days by default
-    instruments: held            # optional, held by default, or a list of ids
+    held_instruments: true       # optional, held by default when neither setting is given
+    instruments: [4, 7]          # optional, a list of ids
 ```
 
 - `days` is a positive integer, `interval` a duration written with a unit.
-- `instruments` is the selection of the notifications spec.
+- `held_instruments` and `instruments` are the selection of the notifications spec; with neither, the held ones.
 - Any other key is invalid, whether or not the entry is disabled.
 
 ## Acceptance criteria

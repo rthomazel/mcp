@@ -1,8 +1,8 @@
 # Types
 
-## Monitor, Params, Config, IDSelection
+## Monitor, Params, Config, Selection
 
-Aliases of the monitor framework of pkg/monitors, shared with the other servers; see its model.
+Aliases of the monitor framework of pkg/monitors, shared with the other servers; see its model. Selection is monitors.Selection of instrument ids.
 
 ## Today = func() Date
 
