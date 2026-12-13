@@ -154,8 +154,8 @@ Name the instrument and the lot with its opening date, the step date and how far
 
 ## InstrumentRecoveryRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Return notify.Recovery text: the instrument, its close with its date, the distance from the all-time high with the high's date, the level with the recovery date and the low with its date, for example `Fund closed at R$ 1,98 26-12-07, -3.9% from R$ 2,06 26-10-09. Above -4% since 26-12-05, after a low of -7.0% on 26-10-26.` Dates are `yy-mm-dd` and prices BRL alone.
+Return notify.Recovery text: the instrument and its close it recovered to, the distance below the high without its sign, or at high when the drawdown is zero, the high with its date, and the low with its date, for example `Fund recovered to R$ 1,98, 3.9% below high R$ 2,06 26-10-09. -7.0% low on 26-10-26.` Dates are `yy-mm-dd` and prices BRL alone.
 
 ## PortfolioRecoveryRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Return notify.Recovery text for the value of the assets as PortfolioDrawdownRenderer does, and on its own line that the series includes deposits, redemptions and accrual and not only the market. Both renderers are registered for their event types with the others.
+Return notify.Recovery text for the value of the assets as PortfolioDrawdownRenderer does, for example `Assets recovered to R$ 960.000,00, 4.0% below high R$ 1.000.000,00 26-11-01. -11.2% low on 26-11-20.`, and on its own line that the series includes deposits, redemptions and accrual and not only the market. Both renderers are registered for their event types with the others.

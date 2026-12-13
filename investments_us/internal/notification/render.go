@@ -482,8 +482,8 @@ func (r *NotificationFailedRenderer) RenderPlainText(_ context.Context, event do
 		data.EventType, data.RecordedAt.Format(time.RFC3339), data.Failures), nil
 }
 
-// RenderPlainText names the securities value against the high, the level recovered and since when, and the low
-// before it, and says that sales and withdrawals move the series like the market.
+// RenderPlainText names the securities value it recovered to, the distance below the high and the low before it, and
+// says that sales and withdrawals move the series like the market.
 func (r *PortfolioRecoveryRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.PortfolioRecoveryData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
@@ -501,14 +501,13 @@ func (r *PortfolioRecoveryRenderer) RenderPlainText(_ context.Context, event dom
 	}
 
 	return notify.Recovery{
-		Lead: "Securities worth", Value: "$" + amounts[0], Date: data.Date, Percent: percents[0],
-		High: "$" + amounts[1], HighDate: data.HighDate, Level: string(data.Level), Since: data.RecoveredOn,
+		Lead: "Securities recovered to", Value: "$" + amounts[0], Below: strings.TrimPrefix(percents[0], "-"),
+		AtHigh: data.DrawdownPercent.Sign() == 0, High: "$" + amounts[1], HighDate: data.HighDate,
 		LowPercent: percents[1], LowDate: data.LowDate, Note: valueChangeNote,
 	}.Text(), nil
 }
 
-// RenderPlainText names the instrument, its close, the distance from the high, the level recovered and since when,
-// and the low before it.
+// RenderPlainText names the instrument and its close it recovered to, the distance below the high and the low before it.
 func (r *InstrumentRecoveryRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.InstrumentRecoveryData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
@@ -526,8 +525,8 @@ func (r *InstrumentRecoveryRenderer) RenderPlainText(_ context.Context, event do
 	}
 
 	return notify.Recovery{
-		Lead: data.Instrument + " closed at", Value: "$" + amounts[0], Date: data.Date, Percent: percents[0],
-		High: "$" + amounts[1], HighDate: data.HighDate, Level: string(data.Level), Since: data.RecoveredOn,
+		Lead: data.Instrument + " recovered to", Value: "$" + amounts[0], Below: strings.TrimPrefix(percents[0], "-"),
+		AtHigh: data.DrawdownPercent.Sign() == 0, High: "$" + amounts[1], HighDate: data.HighDate,
 		LowPercent: percents[1], LowDate: data.LowDate,
 	}.Text(), nil
 }

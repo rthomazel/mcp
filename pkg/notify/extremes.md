@@ -10,7 +10,7 @@ The content of a message announcing a new all-time high: Lead (such as `QQQ clos
 
 ## Recovery
 
-The content of a message announcing a recovered level: Lead (as for Drawdown), Value, Date, Percent (signed distance from the high, positive on a new high), High, HighDate, Level (the negative percent recovered), Since (the recovery date), LowPercent (signed), LowDate and Note. Written by the server as Drawdown is.
+The content of a message announcing a recovery: Lead (what recovered and to where, such as `QQQ recovered to` or `Assets recovered to`), Value, Below (the distance below the high, unsigned, such as `4.0%`), AtHigh (the value is back at the high, Below is ignored), High, HighDate, LowPercent (signed), LowDate and Note. No date for the value, which is the day the message is received. Written by the server as Drawdown is.
 
 # Functions
 
@@ -26,5 +26,5 @@ The content of a message announcing a recovered level: Lead (as for Drawdown), V
 
 ## Recovery.Text() string
 
-1. "{Lead} {Value} {Date}, {Percent} from {High} {HighDate}. Above {Level}% since {Since}, after a low of {LowPercent} on {LowDate}." with ShortDate for dates.
+1. "{Lead} {Value}, {Below} below high {High} {HighDate}. {LowPercent} low on {LowDate}." with ShortDate for dates; "at high" in place of "{Below} below high" when AtHigh.
 2. Note on its own line when it is not empty.

@@ -39,10 +39,9 @@ nothing for an instrument whose decline reached no level, that is still at its d
 The rules for a rise through several levels in a day, a fall back, a new high, weekends, enabling the monitor, changing the
 increment and removing an event are those of the portfolio recovery monitor.
 
-The message follows the instrument drawdown message: the instrument, its last adjusted close with its date, the distance
-from the all-time high with the high and its date, the level and the date the price has been above it, and the low with its
-date, as in
-`SOXX closed at $190.00 26-12-07, -4.9% from $200.00 26-06-22. Above -6% since 26-12-05, after a low of -11.2% on 26-11-20.`
+The message follows the portfolio message with the instrument: the instrument and its last adjusted close it recovered to, how
+far it is below the high with the high and its date, and the low with its date, as in
+`SOXX recovered to $190.00, 4.9% below high $200.00 26-06-22. -11.2% low on 26-11-20.`
 
 ### Configuration
 

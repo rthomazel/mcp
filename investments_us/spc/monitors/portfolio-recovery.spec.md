@@ -76,11 +76,12 @@ subject:
 - Removing an announced event makes the monitor announce that level again while the value is still above it. Fully handled
   events are deleted after a year, so a recovery that lasts longer than a year announces its level once more.
 
-The message is short and has the wording of the drawdown messages, through pkg/notify: the securities value with its date,
-the distance from the all-time high with its sign and the high with its date, the level and the date the value has been
-above it, and the low with its date, as in
-`Securities worth $96000 26-12-07, -4.0% from $100000 26-11-01. Above -6% since 26-12-05, after a low of -11.2% on 26-11-20.`
-On the day of a new high the distance is above zero. Dates are written `yy-mm-dd`. Only the message is rounded.
+The message is short and has the wording of the drawdown messages, through pkg/notify: the securities value it recovered to, how far it is below the high with the
+high and its date, and the low since with its date, as in
+`Securities recovered to $96000, 4.0% below high $100000 26-10-21. -11.2% low on 26-11-10.`
+It carries no date for the value, which is the day the message is received, and does not name the level: the level and the
+recovery date decide which event this is, and are in the event. At the high the distance reads `at high`. Dates are written
+`yy-mm-dd`. Only the message is rounded.
 
 ### Not a return
 
@@ -139,7 +140,7 @@ monitors:
 - The recovery the monitor reads agrees with the drawdown monitor: the levels it calls recovered are levels the drawdown
   monitor announced, or would have, in the same decline.
 - A missing or non-positive increment makes the monitors file invalid.
-- The message names the dates, the amounts, the level and the low as described above, and says the figure is a change in value.
+- The message names the value, the distance below the high with its date, and the low with its date as described above, and says the figure is a change in value.
 
 ## Refs
 

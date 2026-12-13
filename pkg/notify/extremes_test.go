@@ -36,13 +36,15 @@ func TestNewHighText(t *testing.T) {
 
 func TestRecoveryText(t *testing.T) {
 	r := Recovery{
-		Lead: "SOXX closed at", Value: "$190.00", Date: time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC),
-		Percent: "-4.9%", High: "$200.00", HighDate: time.Date(2026, 6, 22, 0, 0, 0, 0, time.UTC),
-		Level: "-6", Since: time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC),
+		Lead: "SOXX recovered to", Value: "$190.00", Below: "4.9%", High: "$200.00",
+		HighDate:   time.Date(2026, 6, 22, 0, 0, 0, 0, time.UTC),
 		LowPercent: "-11.2%", LowDate: time.Date(2026, 11, 20, 0, 0, 0, 0, time.UTC),
 	}
 
-	assert.Equal(t, "SOXX closed at $190.00 26-12-07, -4.9% from $200.00 26-06-22. Above -6% since 26-12-05, after a low of -11.2% on 26-11-20.", r.Text())
+	assert.Equal(t, "SOXX recovered to $190.00, 4.9% below high $200.00 26-06-22. -11.2% low on 26-11-20.", r.Text())
+
+	r.AtHigh = true
+	assert.Equal(t, "SOXX recovered to $190.00, at high $200.00 26-06-22. -11.2% low on 26-11-20.", r.Text())
 
 	r.Note = "a note"
 	assert.Contains(t, r.Text(), ".\na note")

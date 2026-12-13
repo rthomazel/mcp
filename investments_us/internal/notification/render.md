@@ -252,9 +252,9 @@ Every percent is rounded to one decimal and every dollar amount to cents in the 
 ## PortfolioRecoveryRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
 1. Decode the event data as PortfolioRecoveryData.
-2. Return notify.Recovery text with the securities value, as for the drawdown renderer, then on its own line that this value change is affected by sales and withdrawals.
+2. Return notify.Recovery text: the securities value it recovered to, the distance below the high without its sign, or at high when the drawdown is zero, the high with its date, and the low with its date, for example `Securities recovered to $96000, 4.0% below high $100000 26-10-21. -11.2% low on 26-11-10.`, then on its own line that this value change is affected by sales and withdrawals.
 
 ## InstrumentRecoveryRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
 1. Decode the event data as InstrumentRecoveryData.
-2. Return notify.Recovery text with the instrument and its close, as for the instrument drawdown renderer, for example `SOXX closed at $190.00 26-12-07, -4.9% from $200.00 26-06-22. Above -6% since 26-12-05, after a low of -11.2% on 26-11-20.`
+2. Return notify.Recovery text as for the portfolio, with the instrument and its close, for example `SOXX recovered to $190.00, 4.9% below high $200.00 26-06-22. -11.2% low on 26-11-20.`

@@ -4,7 +4,7 @@
 
 ### feat
 
-- **(monitors)** the `portfolio.recovery` and `instrument.recovery` monitors announce the shallowest drawdown level the value has climbed back above, once for each recovery of it, as `Fund closed at R$ 1,98 26-12-07, -3.9% from R$ 2,06 26-10-09. Above -4% since 26-12-05, after a low of -7.0% on 26-10-26.` Settings are those of the drawdown monitors. A new high announces nothing, it is the all-time high monitor's.
+- **(monitors)** the `portfolio.recovery` and `instrument.recovery` monitors announce the shallowest drawdown level the value has climbed back above, once for each recovery of it, as `Fund recovered to R$ 1,98, 3.9% below high R$ 2,06 26-10-09. -7.0% low on 26-10-26.` Settings are those of the drawdown monitors. A new high announces nothing, it is the all-time high monitor's.
 - **(notifications)** the portfolio all-time high message gives the gain over the previous high in BRL beside the percent: `Assets at all-time high R$ 1.100.000,00 26-12-01, +R$ 100.000,00 (+10.0%) over R$ 1.000.000,00 26-06-01.` The event carries it as `increase`; events recorded earlier have none and read as before.
 - **(notifications)** the drawdown and all-time high messages are written by `pkg/notify`, shared with the US server. The note of the portfolio messages is on its own line instead of after the text.
 

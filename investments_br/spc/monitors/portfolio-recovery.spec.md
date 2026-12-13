@@ -24,7 +24,7 @@ of the assets on each business day with a complete snapshot.
 Runs at the monitor time and judges the latest complete snapshot day. Records `portfolio.recovery` for the shallowest recovered
 level, unless one exists for the level and recovery date. Subjects, configuration and rules are as the US spec. The message is short,
 with dates as `yy-mm-dd` and amounts in BRL alone, as in
-`Assets R$ 960.000,00 26-12-07, -4.0% from R$ 1.000.000,00 26-11-01. Above -6% since 26-12-05, after a low of -11.2% on 26-11-20.`
+`Assets recovered to R$ 960.000,00, 4.0% below high R$ 1.000.000,00 26-11-01. -11.2% low on 26-11-20.`
 and says that deposits, redemptions and accrual move the series as well as the market. Configuration:
 
 ```yaml
