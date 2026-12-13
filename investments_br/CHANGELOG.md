@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [0.7.4](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.7.4) refactor: shared extremes monitors, gain in BRL on the portfolio all-time high message
+## [0.8.0](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.8.0) refactor: shared extremes monitors, gain in BRL on the portfolio all-time high message
 
 ### refactor
 

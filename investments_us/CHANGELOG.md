@@ -1,6 +1,6 @@
 # CHANGELOG
 
-## [0.8.3](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.3) refactor: shared extremes monitors, drawdown and all-time high messages as in the Brazil server
+## [0.9.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.9.0) refactor: shared extremes monitors, drawdown and all-time high messages as in the Brazil server
 
 ### refactor
 
