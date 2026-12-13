@@ -20,6 +20,12 @@ type SnapshotIncompleteRenderer struct {
 // PortfolioDrawdownRenderer announces a level of drawdown crossed.
 type PortfolioDrawdownRenderer struct{}
 
+// PortfolioRecoveryRenderer announces a level of drawdown recovered.
+type PortfolioRecoveryRenderer struct{}
+
+// InstrumentRecoveryRenderer announces a level of an instrument's drawdown recovered.
+type InstrumentRecoveryRenderer struct{}
+
 // PortfolioATHRenderer announces a new all-time high.
 type PortfolioATHRenderer struct{}
 
@@ -44,6 +50,9 @@ type InstrumentATHRenderer struct{}
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
+// valueChangeNote is the closing line of the portfolio messages.
+const valueChangeNote = "This value change is affected by sales and withdrawals."
+
 // NewRenderers returns the renderer of each notifying event type by format.
 func NewRenderers(updates domain.UpdateStore) map[string]map[string]Renderer {
 	return map[string]map[string]Renderer{
@@ -56,6 +65,8 @@ func NewRenderers(updates domain.UpdateStore) map[string]map[string]Renderer {
 		domain.Events.PriceTarget:        {defaultFormat: &PriceTargetRenderer{}},
 		domain.Events.InstrumentDrawdown: {defaultFormat: &InstrumentDrawdownRenderer{}},
 		domain.Events.InstrumentATH:      {defaultFormat: &InstrumentATHRenderer{}},
+		domain.Events.PortfolioRecovery:  {defaultFormat: &PortfolioRecoveryRenderer{}},
+		domain.Events.InstrumentRecovery: {defaultFormat: &InstrumentRecoveryRenderer{}},
 		domain.Events.NotificationFailed: {defaultFormat: &NotificationFailedRenderer{}},
 	}
 }
@@ -85,14 +96,15 @@ func (r *SnapshotIncompleteRenderer) RenderPlainText(ctx context.Context, event 
 	return fmt.Sprintf("Snapshot for %s is incomplete: no run was recorded for it.", date), nil
 }
 
-// RenderPlainText names the drawdown, the high with its date and the current value.
+// RenderPlainText names the securities value against the high, the level and when the stay at it began, and says
+// that sales and withdrawals move the series like the market.
 func (r *PortfolioDrawdownRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.PortfolioDrawdownData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
 		return "", fmt.Errorf("decoding portfolio drawdown data: %w", err)
 	}
 
-	drawdown, err := roundedPercent(data.DrawdownPercent)
+	drawdown, err := signedPercent(data.DrawdownPercent)
 	if err != nil {
 		return "", fmt.Errorf("rounding drawdown percent: %w", err)
 	}
@@ -102,32 +114,39 @@ func (r *PortfolioDrawdownRenderer) RenderPlainText(_ context.Context, event dom
 		return "", err
 	}
 
-	return fmt.Sprintf("Portfolio drawdown %s%% from $%s, %s. Value: $%s.\n"+
-		"This value change is affected by sales and withdrawals.",
-		strings.TrimPrefix(drawdown, "-"), amounts[1], notify.ShortDate(data.HighDate), amounts[0]), nil
+	return notify.Drawdown{
+		Lead: "Securities worth", Value: "$" + amounts[0], Date: data.Date, Percent: drawdown,
+		High: "$" + amounts[1], HighDate: data.HighDate, Level: string(data.Level), Since: data.CrossedOn,
+		Note: valueChangeNote,
+	}.Text(), nil
 }
 
-// RenderPlainText names the date, the new value, the previous high and the last announced high.
+// RenderPlainText names the securities' new high, the gain over the one it passed and that one.
 func (r *PortfolioATHRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.PortfolioATHData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
 		return "", fmt.Errorf("decoding portfolio ATH data: %w", err)
 	}
 
-	increase, err := roundedPercent(data.IncreasePercent)
+	increase, err := signedPercent(data.IncreasePercent)
 	if err != nil {
 		return "", fmt.Errorf("rounding increase percent: %w", err)
 	}
 
-	amounts, err := dollars(data.ValueUSD, data.IncreaseUSD, data.PreviousHighValueUSD)
+	gain, err := signedDollars(data.IncreaseUSD)
 	if err != nil {
 		return "", err
 	}
 
-	return fmt.Sprintf("Portfolio all-time high $%s, %s: +$%s (+%s%%) over $%s, %s.%s\n"+
-		"This value change is affected by sales and withdrawals.",
-		amounts[0], notify.ShortDate(data.Date), amounts[1], increase,
-		amounts[2], notify.ShortDate(data.PreviousHighDate), notify.LastAnnounced(data.LastAnnouncedDate)), nil
+	amounts, err := dollars(data.ValueUSD, data.PreviousHighValueUSD)
+	if err != nil {
+		return "", err
+	}
+
+	return notify.NewHigh{
+		Lead: "Securities at all-time high", Value: "$" + amounts[0], Date: data.Date, Gain: gain, Percent: increase,
+		Previous: "$" + amounts[1], PreviousDate: data.PreviousHighDate, Last: data.LastAnnouncedDate, Note: valueChangeNote,
+	}.Text(), nil
 }
 
 // RenderPlainText names the window, the market movement, the values, the split between
@@ -171,7 +190,7 @@ func (r *PortfolioMovementRenderer) RenderPlainText(_ context.Context, event dom
 	return notify.Movement{
 		Rose: data.Direction != "down", Percent: strings.TrimPrefix(percent, "-"), Window: data.Window,
 		ValueLabel: "Securities", From: "$" + values[0], To: "$" + values[1], Market: market, Trades: trades,
-		Gainers: gainers, Losers: losers, Note: "This value change is affected by sales and withdrawals.",
+		Gainers: gainers, Losers: losers, Note: valueChangeNote,
 	}.Text(), nil
 }
 
@@ -264,14 +283,14 @@ func (r *PriceTargetRenderer) RenderPlainText(_ context.Context, event domain.Ev
 	return text, nil
 }
 
-// RenderPlainText names the instrument, the drawdown, the high with its date and the current close.
+// RenderPlainText names the instrument, its close, the drawdown from the high, the level and when the stay at it began.
 func (r *InstrumentDrawdownRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.InstrumentDrawdownData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
 		return "", fmt.Errorf("decoding instrument drawdown data: %w", err)
 	}
 
-	drawdown, err := roundedPercent(data.DrawdownPercent)
+	drawdown, err := signedPercent(data.DrawdownPercent)
 	if err != nil {
 		return "", fmt.Errorf("rounding drawdown percent: %w", err)
 	}
@@ -281,18 +300,20 @@ func (r *InstrumentDrawdownRenderer) RenderPlainText(_ context.Context, event do
 		return "", err
 	}
 
-	return fmt.Sprintf("%s drawdown %s%% from $%s, %s. Close: $%s.",
-		data.Instrument, strings.TrimPrefix(drawdown, "-"), amounts[1], notify.ShortDate(data.HighDate), amounts[0]), nil
+	return notify.Drawdown{
+		Lead: data.Instrument + " closed at", Value: "$" + amounts[0], Date: data.Date, Percent: drawdown,
+		High: "$" + amounts[1], HighDate: data.HighDate, Level: string(data.Level), Since: data.CrossedOn,
+	}.Text(), nil
 }
 
-// RenderPlainText names the instrument, the date, the new adjusted close, the previous high and the last announced high.
+// RenderPlainText names the instrument, the new adjusted close and the previous high it passed.
 func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.InstrumentATHData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
 		return "", fmt.Errorf("decoding instrument ATH data: %w", err)
 	}
 
-	increase, err := roundedPercent(data.IncreasePercent)
+	increase, err := signedPercent(data.IncreasePercent)
 	if err != nil {
 		return "", fmt.Errorf("rounding increase percent: %w", err)
 	}
@@ -302,9 +323,10 @@ func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.
 		return "", err
 	}
 
-	return fmt.Sprintf("%s all-time high $%s, %s: +%s%% over $%s, %s.%s",
-		data.Instrument, amounts[0], notify.ShortDate(data.Date), increase,
-		amounts[1], notify.ShortDate(data.PreviousHighDate), notify.LastAnnounced(data.LastAnnouncedDate)), nil
+	return notify.NewHigh{
+		Lead: data.Instrument + " closed at all-time high", Value: "$" + amounts[0], Date: data.Date, Percent: increase,
+		Previous: "$" + amounts[1], PreviousDate: data.PreviousHighDate, Last: data.LastAnnouncedDate,
+	}.Text(), nil
 }
 
 // percentsAgainst rounds an allocation and the bound it is compared with to one decimal, and to two when
@@ -342,6 +364,16 @@ func signed(percent string) string {
 	}
 
 	return "+" + percent
+}
+
+// signedPercent rounds a percent to one decimal place with its sign and the percent sign: `-7.2%`, `+1.0%`.
+func signedPercent(percent domain.Decimal) (string, error) {
+	text, err := roundedPercent(percent)
+	if err != nil {
+		return "", err
+	}
+
+	return signed(text) + "%", nil
 }
 
 // roundedPercent rounds a percent to one decimal place, halves away from zero.
@@ -448,4 +480,69 @@ func (r *NotificationFailedRenderer) RenderPlainText(_ context.Context, event do
 
 	return fmt.Sprintf("Delivery of a %s notification recorded at %s was given up on after %d failed attempts.",
 		data.EventType, data.RecordedAt.Format(time.RFC3339), data.Failures), nil
+}
+
+// RenderPlainText names the securities value it recovered to, the distance below the high and the low before it, and
+// says that sales and withdrawals move the series like the market.
+func (r *PortfolioRecoveryRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.PortfolioRecoveryData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding portfolio recovery data: %w", err)
+	}
+
+	percents, err := signedPercents(data.DrawdownPercent, data.LowPercent)
+	if err != nil {
+		return "", err
+	}
+
+	amounts, err := wholeDollars(data.ValueUSD, data.HighValueUSD)
+	if err != nil {
+		return "", err
+	}
+
+	return notify.Recovery{
+		Lead: "Securities recovered to", Value: "$" + amounts[0], Below: strings.TrimPrefix(percents[0], "-"),
+		AtHigh: data.DrawdownPercent.Sign() == 0, High: "$" + amounts[1], HighDate: data.HighDate,
+		LowPercent: percents[1], LowDate: data.LowDate, Note: valueChangeNote,
+	}.Text(), nil
+}
+
+// RenderPlainText names the instrument and its close it recovered to, the distance below the high and the low before it.
+func (r *InstrumentRecoveryRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
+	var data domain.InstrumentRecoveryData
+	if err := json.Unmarshal(event.Data, &data); err != nil {
+		return "", fmt.Errorf("decoding instrument recovery data: %w", err)
+	}
+
+	percents, err := signedPercents(data.DrawdownPercent, data.LowPercent)
+	if err != nil {
+		return "", err
+	}
+
+	amounts, err := dollars(data.Close, data.HighClose)
+	if err != nil {
+		return "", err
+	}
+
+	return notify.Recovery{
+		Lead: data.Instrument + " recovered to", Value: "$" + amounts[0], Below: strings.TrimPrefix(percents[0], "-"),
+		AtHigh: data.DrawdownPercent.Sign() == 0, High: "$" + amounts[1], HighDate: data.HighDate,
+		LowPercent: percents[1], LowDate: data.LowDate,
+	}.Text(), nil
+}
+
+// signedPercents writes each value as signedPercent does.
+func signedPercents(values ...domain.Decimal) ([]string, error) {
+	out := make([]string, len(values))
+
+	for i, value := range values {
+		text, err := signedPercent(value)
+		if err != nil {
+			return nil, fmt.Errorf("rounding percent: %w", err)
+		}
+
+		out[i] = text
+	}
+
+	return out, nil
 }

@@ -40,9 +40,13 @@ The drawdown requires a positive `increment_pct`; the high accepts an `interval`
 
 1. Read the high state of the portfolio; with no complete day or no new high, log at info level and go on.
 2. If the last event is less than the interval before the day, log and go on.
-3. Record a portfolio all-time high event with the figures and the date of the last event, and as subject the date.
+3. Record a portfolio all-time high event with the figures, including the increase over the previous high in BRL, and the date of the last event, and as subject the date.
 
 #### Errors
 
 - **1.** return the wrapped store error.
 - **2, 3.** return the wrapped error of reading, encoding or recording.
+
+## PortfolioRecovery
+
+Fields store and events, as PortfolioDrawdown. NewPortfolioRecovery(store, events) builds it; Name is portfolio.recovery and ValidateParams requires a positive `increment_pct`. Run reads store.GetPortfolioRecoveryState and records with extremes.RecordRecovery, an empty prefix, the state as payload; nothing recovered is logged at info level. Errors as PortfolioDrawdown.Run.

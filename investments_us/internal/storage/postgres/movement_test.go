@@ -59,9 +59,9 @@ func TestHighStateNewHighAndPrevious(t *testing.T) {
 	require.NoError(t, err)
 	assert.True(t, state.NewHigh)
 	assert.Equal(t, date(2026, 1, 5), state.Date)
-	assert.Equal(t, "160", string(state.ValueUSD))
-	assert.Equal(t, "150", string(state.Previous.ValueUSD))
-	assert.Equal(t, "10", string(state.IncreaseUSD))
+	assert.Equal(t, "160", string(state.Value))
+	assert.Equal(t, "150", string(state.Previous.Value))
+	assert.Equal(t, "10", string(state.Increase))
 	assert.Contains(t, string(state.IncreasePercent), "6.66")
 }
 

@@ -15,10 +15,8 @@ import (
 )
 
 const (
-	instrumentsKey            = "instruments"
 	instrumentKey             = "instrument"
 	stdDevKey                 = "variation_std_dev"
-	lookbackKey               = "lookback"
 	defaultLookback           = "3mo"
 	minVolatilityMoves        = 20
 	volatilityDefaultInterval = "1d"
@@ -163,7 +161,7 @@ func volatilitySettingsFrom(params Params) (volatilitySettings, error) {
 
 	var err error
 
-	if settings.window, err = params.DurationOr(windowKey, movementDefaultSpan); err != nil {
+	if settings.window, err = params.DurationOr(windowKey, defaultSpan); err != nil {
 		return settings, err
 	}
 

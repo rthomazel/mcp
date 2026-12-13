@@ -92,9 +92,10 @@ with no state of its own:
   still at it. Fully handled events are deleted after a year, so a stay below a level that lasts
   longer than a year announces it once more.
 
-The message is short: the drawdown rounded to one decimal place, the high with its date and the
-current securities value. Dates are written `yy-mm-dd`. Only the message is rounded; the event keeps the exact figure. The
-wording is the renderer's.
+The message is short and has the wording of the Brazil server's, through pkg/notify: the securities value with its date, the
+drawdown rounded to one decimal place with its sign, the high with its date, the level and the date the stay at it began, as in
+`Securities worth $92800 26-11-20, -7.2% drawdown from $100000 26-11-01. Below -6% since 26-11-18.` Dates are written `yy-mm-dd`.
+Only the message is rounded; the event keeps the exact figure.
 
 ### Portfolio all-time high
 
@@ -109,8 +110,9 @@ and holidays judge the same date again and record nothing new. When the monitor 
 on a date that is a high, that high is announced. Removing the latest event makes the monitor
 announce a new high within the interval again.
 
-The message names the date, the new value, the previous high with its date, how far above it the
-new value is in dollars and percent, and the date of the last announced high.
+The message names the new value with its date, how far above the previous high, with its date, the new value is in dollars and
+percent, and the date of the last announced high, as in
+`Securities at all-time high $110000.00 26-11-20, +$2000.00 (+1.9%) over $108000.00 26-11-17. Last announced 26-11-04.`
 
 ### Not a return
 
@@ -143,7 +145,7 @@ monitors:
 
 - A drawdown that excludes deposits, withdrawals, purchases and sales.
 - A window other than the all-time high, such as the drawdown within the last year.
-- Announcing recoveries.
+- Announcing recoveries; see 2026-12-13-monitor-portfolio-recovery.
 - Several increments, or levels that are not evenly spaced.
 - A buffer before a level is considered cleared; a value moving across a level repeatedly
   announces it each time it re-enters.

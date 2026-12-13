@@ -57,6 +57,8 @@ Returns the securities value, and cash and account equity where cash snapshots e
 7. GetInstrumentHighState(ctx Context, ticker string) (*HighState, error)
 8. GetPriceTarget(ctx Context, ticker string, price Decimal) (*PriceTarget, error)
 9. ListHeldTickers(ctx Context) ([]string, error)
+10. GetRecoveryState(ctx Context, increment Decimal) (RecoveryState, error)
+11. GetInstrumentRecoveryState(ctx Context, ticker string, increment Decimal) (RecoveryState, error)
 
 The read models the monitors judge, each computed in the database and answering one question about the portfolio or an instrument. Implemented by internal/storage/postgres.
 
@@ -82,7 +84,7 @@ Returns the move of the ticker's adjusted close on the latest price date in the 
 
 ### GetInstrumentDrawdownState(ctx Context, ticker string, increment Decimal) (DrawdownState, error)
 
-GetDrawdownState over the ticker's adjusted closes: every stored price from the first, so the high is the all-time one, and Levels, crossings and drawdown as for the portfolio. The state's ValueUSD and HighValueUSD hold adjusted closes. An empty state, as without snapshots, when the ticker has no price on the latest price date of the store. Returns ErrInstrumentNotFound for an unregistered ticker and ErrInvalidInput for a ticker on several instruments or an increment that is not positive.
+GetDrawdownState over the ticker's adjusted closes: every stored price from the first, so the high is the all-time one, and Levels, crossings and drawdown as for the portfolio. The state's Value and HighValue hold adjusted closes. An empty state, as without snapshots, when the ticker has no price on the latest price date of the store. Returns ErrInstrumentNotFound for an unregistered ticker and ErrInvalidInput for a ticker on several instruments or an increment that is not positive.
 
 ### GetInstrumentHighState(ctx Context, ticker string) (*HighState, error)
 
@@ -180,3 +182,11 @@ Alias of Store in pkg/outbox, the events outbox; see its model.
 7. Monitors MonitorStore
 
 Not an interface: the bundle of every store, for the consumers that need several, such as the tool handlers. A consumer that needs one takes that one store, so its tests fake only what it uses.
+
+### GetRecoveryState(ctx Context, increment Decimal) (RecoveryState, error)
+
+Read the recovery of the stocks value with extremes.ReadRecovery over the same series as GetDrawdownState, so the levels agree. RecoveryState is an alias of the type in pkg/extremes. A zero state without two snapshots. Returns ErrInvalidInput for an increment that is not positive.
+
+### GetInstrumentRecoveryState(ctx Context, ticker string, increment Decimal) (RecoveryState, error)
+
+GetRecoveryState over the ticker's adjusted closes, as GetInstrumentDrawdownState. Same errors, and a zero state when the ticker has no price on the latest price date of the store.

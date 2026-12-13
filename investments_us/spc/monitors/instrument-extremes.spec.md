@@ -4,7 +4,7 @@ type: spec
 summary: Two monitors on instrument prices, drawdown from the all-time high in configured steps and new all-time highs spaced by a configured number of days.
 author: Thom
 created: 2026-11-23
-updated: 2026-12-13
+updated: 2026-12-11
 agents: claude
 ---
 
@@ -53,9 +53,11 @@ the deepest, and weekends judge the same date again and record nothing new. Chan
 increment keeps levels that are still multiples of it. Enabling the monitor while an instrument
 is already below levels announces the deepest, one message.
 
-The message is short: the instrument, the drawdown, the high and its date, and the last
-adjusted close, as in `SOXX drawdown 37.9% from $218.19, 26-06-22. Last $135.55.` Dates are
-written `yy-mm-dd`. The all-time high message follows the same style.
+The message is short and has the wording of the Brazil server's, through pkg/notify: the instrument, its last adjusted close
+with its date, the drawdown, the high with its date, and the level with the date the stay at it began, as in
+`SOXX closed at $135.55 26-12-07, -37.9% drawdown from $218.19 26-06-22. Below -36% since 26-11-02.` Dates are
+written `yy-mm-dd`. The all-time high message follows the same style, as in
+`SOXX closed at all-time high $230.10 26-12-07, +5.4% over $218.19 26-06-22.`
 
 ### Instrument all-time high
 

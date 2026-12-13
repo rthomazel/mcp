@@ -9,8 +9,28 @@ on:
       - '.github/workflows/pkg-pr.yml'
 
 jobs:
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      go: ${{ steps.files.outputs.go }}
+    steps:
+      - id: files
+        env:
+          GH_TOKEN: ${{ github.token }}
+        # Go sources, modules, and the SQL and YAML files the packages embed or read in tests, or this workflow.
+        run: |
+          files=$(gh api "repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" --paginate --jq '.[].filename')
+          if grep -qE '^(pkg)/.*(\.go|\.sql|\.ya?ml|go\.mod|go\.sum)$|^\.github/workflows/pkg-pr\.yml$' <<<"$files"; then
+            echo "go=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "go=false" >> "$GITHUB_OUTPUT"
+          fi
+
   test:
     name: test
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -37,6 +57,8 @@ jobs:
 
   lint:
     name: lint
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7.0.1

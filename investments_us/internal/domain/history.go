@@ -1,6 +1,10 @@
 package domain
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/rthomazel/mcp/pkg/extremes"
+)
 
 // HistoryFilter selects the range and the spacing of the returned points.
 // Windows are counted from the resolved range start, so the last may be shorter.
@@ -51,32 +55,14 @@ type SeriesSummary struct {
 	MaxDrawdown     Drawdown
 }
 
-// DrawdownLevel is a level the drawdown is at or below.
-type DrawdownLevel struct {
-	Level     Decimal // negative percent, a multiple of the increment
-	CrossedOn Date    // first date of the current stay at or below the level
-}
-
-// DrawdownState is the drawdown of the latest securities value from the
-// all-time high, over the series SeriesSummary reads.
-type DrawdownState struct {
-	Date            Date
-	ValueUSD        Decimal
-	DrawdownPercent Decimal // zero or negative
-	HighDate        Date
-	HighValueUSD    Decimal
-	Levels          []DrawdownLevel // shallowest first, capped by the store
-}
-
-// HighState is the latest securities value against the highest earlier value.
-type HighState struct {
-	Date            Date
-	ValueUSD        Decimal
-	Previous        *Extreme // highest earlier value, earliest date wins a tie; nil for the first snapshot
-	NewHigh         bool     // the value is strictly above every earlier one
-	IncreaseUSD     Decimal  // over the previous high; empty without one
-	IncreasePercent Decimal  // over the previous high; empty without one
-}
+// The state of a value series against its all-time high, read in SQL and shared with the other servers. A change in
+// value, not a return.
+type (
+	DrawdownLevel = extremes.Level
+	DrawdownState = extremes.DrawdownState
+	HighState     = extremes.HighState
+	RecoveryState = extremes.RecoveryState
+)
 
 // Contributor is an instrument and its market movement over a window.
 type Contributor struct {

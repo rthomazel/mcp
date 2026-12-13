@@ -8,6 +8,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 // seedAdjustedSeries stores one price per day from start whose adjusted closes are the values; the real
@@ -31,9 +32,9 @@ func TestInstrumentDrawdownStateFollowsAdjustedCloses(t *testing.T) {
 	state, err := store.Monitors.GetInstrumentDrawdownState(ctx, "QQQ", "5")
 	require.NoError(t, err)
 	assert.Equal(t, date(2026, 1, 4), state.Date)
-	assert.Equal(t, domain.Decimal("107"), state.ValueUSD)
+	assert.Equal(t, domain.Decimal("107"), state.Value)
 	assert.Equal(t, date(2026, 1, 2), state.HighDate)
-	assert.Equal(t, domain.Decimal("120"), state.HighValueUSD)
+	assert.Equal(t, domain.Decimal("120"), state.HighValue)
 	assert.Contains(t, string(state.DrawdownPercent), "-10.83")
 	assert.Equal(t, []domain.DrawdownLevel{
 		{Level: "-5", CrossedOn: date(2026, 1, 3)}, {Level: "-10", CrossedOn: date(2026, 1, 4)},
@@ -103,9 +104,9 @@ func TestInstrumentHighState(t *testing.T) {
 	require.NotNil(t, high)
 	assert.True(t, high.NewHigh)
 	assert.Equal(t, date(2026, 1, 4), high.Date)
-	assert.Equal(t, domain.Decimal("120"), high.ValueUSD)
-	assert.Equal(t, &domain.Extreme{Date: date(2026, 1, 2), ValueUSD: "110"}, high.Previous)
-	assert.Equal(t, domain.Decimal("10"), high.IncreaseUSD)
+	assert.Equal(t, domain.Decimal("120"), high.Value)
+	assert.Equal(t, &extremes.Point{Date: date(2026, 1, 2), Value: "110"}, high.Previous)
+	assert.Equal(t, domain.Decimal("10"), high.Increase)
 	assert.Contains(t, string(high.IncreasePercent), "9.09")
 
 	// Equalling the high is not a new one.
@@ -200,4 +201,34 @@ func TestListHeldTickersReadsTheLatestSnapshotDate(t *testing.T) {
 	tickers, err = store.Monitors.ListHeldTickers(ctx)
 	require.NoError(t, err)
 	assert.Equal(t, []string{"QQQ", "VOO"}, tickers)
+}
+
+func TestInstrumentRecoveryStateFollowsAdjustedCloses(t *testing.T) {
+	store := newTestStore(t)
+	qqq := registerETF(t, store, "QQQ")
+	ctx := context.Background()
+
+	// High 100, low 89 on the 3rd (-11%), then 93 (-7%): reached -3, -6 and -9, recovered above -9 since the 4th.
+	seedAdjustedSeries(t, store, qqq.ID, date(2026, 1, 1), "100", "95", "89", "93")
+
+	state, err := store.Monitors.GetInstrumentRecoveryState(ctx, "QQQ", "3")
+	require.NoError(t, err)
+	assert.Equal(t, domain.Decimal("-9"), state.Level)
+	assert.Equal(t, date(2026, 1, 4), state.RecoveredOn)
+	assert.Equal(t, date(2026, 1, 3), state.LowDate)
+	assert.Equal(t, domain.Decimal("89"), state.LowValue)
+	assert.Equal(t, date(2026, 1, 1), state.HighDate)
+
+	// A new high starts a new decline: nothing is recovered.
+	seedAdjustedSeries(t, store, qqq.ID, date(2026, 1, 5), "101")
+
+	state, err = store.Monitors.GetInstrumentRecoveryState(ctx, "QQQ", "3")
+	require.NoError(t, err)
+	assert.Empty(t, state.Level)
+
+	_, err = store.Monitors.GetInstrumentRecoveryState(ctx, "QQQ", "0")
+	assert.ErrorIs(t, err, domain.ErrInvalidInput)
+
+	_, err = store.Monitors.GetInstrumentRecoveryState(ctx, "NOPE", "3")
+	assert.ErrorIs(t, err, domain.ErrInstrumentNotFound)
 }

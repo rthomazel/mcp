@@ -74,7 +74,7 @@ Name the instrument, its close with its date, the drawdown from the all-time hig
 
 ## InstrumentATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the instrument, the new high with its date and its increase over the previous high with its date, and the date of the last high announced when there is one, through notify.LastAnnounced. Dates are `yy-mm-dd` and prices are BRL alone.
+Return notify.NewHigh text: name the instrument, the new high with its date and its increase over the previous high with its date, and the date of the last high announced when there is one. Dates are `yy-mm-dd` and prices are BRL alone.
 
 #### Errors
 
@@ -82,7 +82,7 @@ Name the instrument, the new high with its date and its increase over the previo
 
 ## PortfolioDrawdownRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the value of the assets and its distance from the all-time high with the high's date, the level with the date the stay at it began, and say that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
+Return notify.Drawdown text: name the value of the assets and its distance from the all-time high with the high's date, the level with the date the stay at it began, and on its own line that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
 
 #### Errors
 
@@ -90,7 +90,7 @@ Name the value of the assets and its distance from the all-time high with the hi
 
 ## PortfolioATHRenderer.RenderPlainText(ctx Context, event Event) (string, error)
 
-Name the new high of the assets and its increase over the previous high with its date, the date of the last high announced when there is one, and say that the series includes deposits, redemptions and accrual and not only the market. Dates are `yy-mm-dd` and amounts are BRL alone.
+Return notify.NewHigh text: name the new high of the assets and its increase over the previous high, in BRL with SignedBRL and in percent, with its date, the date of the last high announced when there is one, and on its own line that the series includes deposits, redemptions and accrual and not only the market. An event recorded before the increase was carried has no amount, and the message gives the percent alone. Dates are `yy-mm-dd` and amounts are BRL alone.
 
 #### Errors
 
@@ -151,3 +151,11 @@ Name the instrument and the lot with its opening date, the step date and how far
 #### Errors
 
 - Return the wrapped error for data that does not decode.
+
+## InstrumentRecoveryRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Return notify.Recovery text: the instrument and its close it recovered to, the distance below the high without its sign, or at high when the drawdown is zero, the high with its date, and the low with its date, for example `Fund recovered to R$ 1,98, 3.9% below high R$ 2,06 26-10-09. -7.0% low on 26-10-26.` Dates are `yy-mm-dd` and prices BRL alone.
+
+## PortfolioRecoveryRenderer.RenderPlainText(ctx Context, event Event) (string, error)
+
+Return notify.Recovery text for the value of the assets as PortfolioDrawdownRenderer does, for example `Assets recovered to R$ 960.000,00, 4.0% below high R$ 1.000.000,00 26-11-01. -11.2% low on 26-11-20.`, and on its own line that the series includes deposits, redemptions and accrual and not only the market. Both renderers are registered for their event types with the others.

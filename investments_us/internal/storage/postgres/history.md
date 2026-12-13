@@ -8,14 +8,11 @@ cryptoInRangeSQL = select whether any snapshots row between $1 and $2 inclusive 
 historyPointsSQL = from dailySeriesSQL within the range, group dates into windows of the filter's day count, the window number being the whole days from the range start divided by it, and keep the last date of each window, ordered by date ascending.
 seriesSummarySQL = over one value column of dailySeriesSQL, null values excluded: the latest row in the range; the maximum over all rows on or before the range end with the earliest date winning a tie; latest minus that maximum, absolute and as a percent; the baseline, the last row on or before the range start, else the first row in the range; change from the baseline, absolute and as a percent; the highest and lowest rows in the range; and the largest peak-to-trough fall within the range, the deepest percent below a running maximum with the earliest trough winning a tie, with its peak and trough dates and whether a later row reaches the peak again. All arithmetic in SQL, always over daily rows whatever the window.
 netContributionsSQL = sum the amounts of DEPOSIT and WITHDRAWAL cash_transactions whose effective date is after the equity baseline date through the latest equity date, zero when there are none.
-highStateSQL = over stocksSeriesSQL securities value, which is the stocks value, take the latest row and the highest value on an earlier date, the earliest date winning a tie; report the latest, the previous high, whether the latest is strictly greater, and the difference in dollars and as a percent of the previous high, null without a previous row.
+portfolioSeriesSQL = stocksSeriesSQL followed by the relation daily_value(date, value), the stocks value of each date, which the drawdown and high queries of pkg/extremes read.
 marketMovesCTE = the movement of each instrument that is not crypto held on two consecutive snapshot dates, the earlier date's quantity times the change in close price, for the dates after $1, the window start. Consecutive means consecutive among the dates that have snapshot rows; instruments missing on either date contribute nothing.
 marketMovementSQL = over stocksSeriesSQL and marketMovesCTE, take the base, the stocks value from stocksSeriesSQL on the last snapshot date on or before $1, and the latest, the stocks value on the newest snapshot date; return their dates and values, the market total as the sum of movements, trades as the latest minus the base minus the market total, the market total as a percent of the base, and whether it is at or above $2 or at or below minus $2, by cross multiplication and false when the base is zero. No row when there is no base date.
 marketContributorsSQL = from marketMovesCTE, sum the movements by instrument symbol, largest first, symbol breaking ties.
-drawdownStateBody = the part of drawdownLevelsSQL after its series, over a relation daily(date, securities), so another series can reuse it; drawdownLevelsSQL is stocksSeriesSQL followed by it.
-highStateBody = the part of highStateSQL after its series, over the same relation; highStateSQL is stocksSeriesSQL followed by it.
-maxDrawdownLevels = 100, the most levels one state reports.
-drawdownLevelsSQL = over stocksSeriesSQL securities value, which is the stocks value, take each row's percent below the running maximum of the values up to and including its date, zero when the maximum is zero; take the latest row and the all-time high, its date, the earliest date reaching the maximum, and its value; generate the levels, minus the increment times one up to the deepest multiple the latest drawdown reaches, at most maxDrawdownLevels; and for each level the crossing, the date of the first row after the most recent row whose percent is above the level. Percent values are in percent units, computed by Postgres with trim_scale, as in seriesSummarySQL.
+stateSQL = portfolioSeriesSQL followed by extremes.Body, with $1 the increment and $2 the most levels: the state of the latest stocks value, its drawdown and levels, its high and its recovery.
 
 # Functions
 
@@ -69,7 +66,7 @@ Decimals are rendered with trim_scale, so a division does not leave trailing zer
 
 ## Monitors.GetHighState(ctx Context) (*domain.HighState, error)
 
-1. Read the state with Store.highState over highStateSQL.
+1. Read the state with extremes.ReadHigh over stateSQL.
 2. if there is no row, return nil.
 3. Return the state, with Previous and the increases only when there is a previous row.
 
@@ -109,7 +106,7 @@ Dates are snapshot dates, so a weekend has none and a window starting on one use
 ## Monitors.GetDrawdownState(ctx Context, increment domain.Decimal) (domain.DrawdownState, error)
 
 1. if increment is not positive, return domain.ErrInvalidInput.
-2. Read the state with Store.drawdownState over drawdownLevelsSQL.
+2. Read the state with extremes.ReadDrawdown over stateSQL.
 3. if the series is empty, return an empty state.
 4. Return the state, its levels ordered shallowest first.
 
@@ -121,35 +118,7 @@ Dates are snapshot dates, so a weekend has none and a window starting on one use
 
 - **2.** if the query fails, return the wrapped error.
 
-It reads stocksSeriesSQL, the stocks version of the value history series, so an all-cash date counts with stocks value zero and the figure agrees with the stocks summary of GetValueHistory, and with the securities one when no crypto is held. The percent of a row is judged against the running maximum, so a new all-time high is zero and clears every level. At most maxDrawdownLevels levels are returned, so a tiny increment cannot produce an unbounded result; the deeper levels are not reported. Reads are independent selects on one handle, no transaction.
-
-## Store.drawdownState(ctx Context, query string, args ...any) (domain.DrawdownState, error)
-
-1. Run the query, a drawdown query over any series, with the arguments.
-2. Collect its rows into a state: the first row's date, value, percent and high, and a level for each row that has one, in order.
-3. Return the state, with no levels and a zero date when there are no rows.
-
-#### Errors
-
-- **1.** if the query fails, return the wrapped error.
-
----
-
-- **2.** if scanning fails, return the wrapped error.
-
-Shared by the portfolio's and the instruments' drawdown reads.
-
-## Store.highState(ctx Context, query string, args ...any) (*domain.HighState, error)
-
-1. Run the query, a high state query over any series, with the arguments.
-2. if there is no row, return nil.
-3. Return the state, with Previous and the increases only when there is a previous row.
-
-#### Errors
-
-- **1.** if the query fails, return the wrapped error.
-
-Shared by the portfolio's and the instruments' high reads.
+It reads stocksSeriesSQL, the stocks version of the value history series, so an all-cash date counts with stocks value zero and the figure agrees with the stocks summary of GetValueHistory, and with the securities one when no crypto is held. The percent of a row is judged against the running maximum, so a new all-time high is zero and clears every level. At most extremes.MaxLevels levels are returned, so a tiny increment cannot produce an unbounded result; the deeper levels are not reported. Reads are independent selects on one handle, no transaction.
 
 ## Store.addStocksSplit(ctx Context, history domain.ValueHistory) (domain.ValueHistory, error)
 
@@ -169,3 +138,14 @@ Shared by the portfolio's and the instruments' high reads.
 - **4.1.** if the query fails, return the wrapped error.
 
 historyPointsSQL selects the stocks columns for every point; they are cleared here because they would repeat the totals while the range holds no crypto.
+
+## Monitors.GetRecoveryState(ctx Context, increment domain.Decimal) (domain.RecoveryState, error)
+
+1. Read the state with extremes.ReadRecovery over stateSQL and the increment, which refuses an increment that is not positive.
+2. Return it.
+
+#### Errors
+
+- **1.** return domain.ErrInvalidInput naming the increment, or the wrapped error.
+
+The same series and state as GetDrawdownState, so the levels agree. A change in value, not a return.

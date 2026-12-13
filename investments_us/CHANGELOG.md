@@ -1,10 +1,25 @@
 # CHANGELOG
 
-## [0.8.3](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.3) fix: held instruments are a setting, not a word
+## [0.9.1](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.9.1) fix: held instruments are a setting, not a word
 
 ### fix
 
-- **(monitors)** the instrument drawdown and instrument all-time high monitors take `held_instruments: true` to watch every held instrument, false by default, beside an `instruments` list of tickers. Both can be given, an instrument that is listed and held is watched once, and `instruments` is optional when `held_instruments` is true. This lets a market ETF such as SPY be watched with the holdings. Breaking: the former `instruments: held` is no longer accepted and makes the monitors file invalid; write `held_instruments: true` instead. The `instruments` list of the allocation drift groups is unchanged.
+- **(monitors)** the instrument drawdown, instrument all-time high and instrument recovery monitors take `held_instruments: true` to watch every held instrument, false by default, beside an `instruments` list of tickers. Both can be given, an instrument that is listed and held is watched once, and `instruments` is optional when `held_instruments` is true. This lets a market ETF such as SPY be watched with the holdings. Breaking: the former `instruments: held` is no longer accepted and makes the monitors file invalid; write `held_instruments: true` instead. The `instruments` list of the allocation drift groups is unchanged.
+
+## [0.9.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.9.0) feat: recovery monitors, shared extremes monitors with the Brazil server
+
+### feat
+
+- **(monitors)** the `portfolio.recovery` and `instrument.recovery` monitors announce the shallowest drawdown level the value has climbed back above, once for each recovery of it, as `SOXX recovered to $190.00, 4.9% below high $200.00 26-06-22. -11.2% low on 26-11-20.` They take the `increment_pct` setting of the drawdown monitors, and `instruments` for the instrument one. A new high announces nothing, it is the all-time high monitor's. See `spc/monitors/portfolio-recovery.spec.md`.
+- **(notifications)** the drawdown messages name the close and its date, the level and the date the stay at it began, as `SOXX closed at $135.55 26-12-07, -37.9% drawdown from $218.19 26-06-22. Below -36% since 26-11-02.`, and the all-time high messages say `closed at all-time high` and put the date after the value: `SOXX closed at all-time high $230.10 26-12-07, +5.4% over $218.19 26-06-22.` The portfolio messages say `Securities` and keep the note on sales and withdrawals, now on its own line. They share their text with the Brazil server in `pkg/notify`.
+
+### refactor
+
+- **(monitors)** the drawdown and all-time high monitors are in `portfolio_extremes.go` and `instrument_extremes.go`, as in `investments_br`, and share their state, SQL, settings and event recording with it in the new `pkg/extremes`. No change to events, subjects or settings. The drawdown, all-time high and recovery monitors read one state of the series, so they agree on where the value stands.
+
+### fix
+
+- **(monitors)** the log lines of the portfolio drawdown and all-time high monitors name the monitor, and the comments no longer say that one event is recorded for each level: only the deepest is.
 
 ## [0.8.2](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.8.2) fix: shorter portfolio movement message, price volatility minimum move
 

@@ -18,6 +18,14 @@ No fields.
 
 No fields.
 
+## PortfolioRecoveryRenderer
+
+No fields.
+
+## InstrumentRecoveryRenderer
+
+No fields.
+
 ## PortfolioMovementRenderer
 
 No fields.
@@ -50,7 +58,7 @@ No fields.
 
 ## NewRenderers(updates domain.UpdateStore) map[string]map[string]Renderer
 
-Return the renderer for domain.Events.SnapshotIncomplete, domain.Events.PortfolioDrawdown, domain.Events.PortfolioATH, domain.Events.PortfolioMovement, domain.Events.AllocationDrift, domain.Events.PriceVolatility and domain.Events.NotificationFailed under defaultFormat.
+Return the renderer for domain.Events.SnapshotIncomplete, domain.Events.PortfolioDrawdown, domain.Events.PortfolioRecovery, domain.Events.InstrumentRecovery, domain.Events.PortfolioATH, domain.Events.PortfolioMovement, domain.Events.AllocationDrift, domain.Events.PriceVolatility and domain.Events.NotificationFailed under defaultFormat.
 
 ## SnapshotIncompleteRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
@@ -73,8 +81,8 @@ Only symbols, dates and counts reach the message. The no-run wording covers a pr
 ## PortfolioDrawdownRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
 1. Decode the event data as PortfolioDrawdownData.
-2. Round the drawdown to one decimal place, halves away from zero, and the two securities values to the whole dollar with wholeDollars.
-3. Return a short message naming the rounded drawdown without its sign, the high with its date as notify.ShortDate (`yy-mm-dd`) and the current securities value, and saying that this value change is affected by sales and withdrawals.
+2. Round the drawdown to one decimal place with its sign with signedPercent, and the two securities values to the whole dollar with wholeDollars.
+3. Return notify.Drawdown text: the securities value with its date as notify.ShortDate (`yy-mm-dd`), the drawdown from the high with its date, and the level with the date the stay at it began, for example `Securities worth $92800 26-11-20, -7.2% drawdown from $100000 26-11-01. Below -6% since 26-11-18.`, then on its own line that this value change is affected by sales and withdrawals.
 
 #### Errors
 
@@ -100,8 +108,8 @@ It never repeats the failed event's payload.
 ## PortfolioATHRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
 1. Decode the event data as PortfolioATHData.
-2. Round the increase percent with roundedPercent.
-3. Return a short message naming the new value with its date as notify.ShortDate, the dollar and percent increase over the previous high with its value and date, and the date of the last announced high when there is one, and saying that this value change is affected by sales and withdrawals.
+2. Round the increase percent with signedPercent and the increase with signedDollars.
+3. Return notify.NewHigh text: the new value with its date as notify.ShortDate, the dollar and percent increase over the previous high with its value and date, and the date of the last announced high when there is one, then on its own line that this value change is affected by sales and withdrawals.
 
 #### Errors
 
@@ -178,8 +186,8 @@ It never repeats the failed event's payload.
 ## InstrumentDrawdownRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
 1. Decode the event data as InstrumentDrawdownData.
-2. Round the drawdown with roundedPercent and the two closes to cents with dollars.
-3. Return a short message naming the instrument, the rounded drawdown without its sign, the high with its date as notify.ShortDate (`yy-mm-dd`) and the close, for example `SOXX drawdown 37.9% from $218.19, 26-06-22. Close: $135.55.`
+2. Round the drawdown with signedPercent and the two closes to cents with dollars.
+3. Return notify.Drawdown text: the instrument, its close with its date as notify.ShortDate (`yy-mm-dd`), the drawdown from the high with its date, and the level with the date the stay at it began, for example `SOXX closed at $135.55 26-12-07, -37.9% drawdown from $218.19 26-06-22. Below -36% since 26-11-02.`
 
 #### Errors
 
@@ -192,8 +200,8 @@ It never repeats the failed event's payload.
 ## InstrumentATHRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
 
 1. Decode the event data as InstrumentATHData.
-2. Round the increase with roundedPercent and the two closes to cents with dollars.
-3. Return a short message naming the instrument, the new adjusted close with its date as notify.ShortDate, the rounded percent above the previous high with its close and date, and the date of the last announced high when there is one.
+2. Round the increase with signedPercent and the two closes to cents with dollars.
+3. Return notify.NewHigh text: the instrument, the new adjusted close with its date as notify.ShortDate, the rounded percent above the previous high with its close and date, and the date of the last announced high when there is one, for example `SOXX closed at all-time high $230.10 26-12-07, +5.4% over $218.19 26-06-22.`
 
 #### Errors
 
@@ -227,6 +235,10 @@ Round each amount with roundedDollars, in order, naming the failure.
 
 Round to one decimal place, halves away from zero, with math/big so no float is involved, and keep the sign. Shared by the renderers that show a percent.
 
+## signedPercent(percent Decimal) (string, error)
+
+Return roundedPercent with its sign, a plus when it has none, and a percent sign, for example `-7.2%`. Used by the drawdown and all-time high messages.
+
 ## signedDollars(amount Decimal) (string, error)
 
 Round the amount to cents, then write it with its sign before the dollar sign: +$34.00, -$50.00. Zero is written +$0.00.
@@ -236,3 +248,13 @@ Round the amount to cents, then write it with its sign before the dollar sign: +
 Join each symbol and its signed dollars with commas.
 
 Every percent is rounded to one decimal and every dollar amount to cents in the renderer, except the portfolio drawdown message, whose figures are large and are rounded to the dollar, never earlier: events keep the exact figures from the database, and a message never shows more digits than a reader can use. A renderer for a new event type uses roundedPercent and roundedDollars for each number it prints.
+
+## PortfolioRecoveryRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
+
+1. Decode the event data as PortfolioRecoveryData.
+2. Return notify.Recovery text: the securities value it recovered to, the distance below the high without its sign, or at high when the drawdown is zero, the high with its date, and the low with its date, for example `Securities recovered to $96000, 4.0% below high $100000 26-10-21. -11.2% low on 26-11-10.`, then on its own line that this value change is affected by sales and withdrawals.
+
+## InstrumentRecoveryRenderer.RenderPlainText(ctx Context, event domain.Event) (string, error)
+
+1. Decode the event data as InstrumentRecoveryData.
+2. Return notify.Recovery text as for the portfolio, with the instrument and its close, for example `SOXX recovered to $190.00, 4.9% below high $200.00 26-06-22. -11.2% low on 26-11-20.`

@@ -2,7 +2,6 @@ package monitor
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -11,6 +10,7 @@ import (
 	"github.com/rthomazel/mcp/investments_br/internal/domain"
 	"github.com/rthomazel/mcp/pkg/decimal"
 	"github.com/rthomazel/mcp/pkg/duration"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 // PortfolioDrawdown watches the gross value of the assets falling to multiples of an increment below its all-time high.
@@ -49,52 +49,21 @@ func (m *PortfolioDrawdown) Run(ctx context.Context, params Params) error {
 		return fmt.Errorf("reading drawdown state: %w", err)
 	}
 
-	if len(state.Levels) == 0 {
-		slog.InfoContext(ctx, "portfolio drawdown monitor: no level crossed")
-
-		return nil
-	}
-
-	rate := m.fx.Rate(ctx, state.Date)
-
-	level := state.Levels[len(state.Levels)-1]
-
-	data, err := json.Marshal(domain.PortfolioDrawdownData{
-		Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date, DrawdownPercent: state.DrawdownPercent,
-		Value: state.Close, HighDate: state.HighDate, HighValue: state.HighClose, FX: rate,
+	recorded, err := extremes.RecordDeepest(ctx, m.events, domain.Events.PortfolioDrawdown, "", state, func(level extremes.Level) any {
+		return domain.PortfolioDrawdownData{
+			Level: level.Level, CrossedOn: level.CrossedOn, Date: state.Date, DrawdownPercent: state.DrawdownPercent,
+			Value: state.Value, HighDate: state.HighDate, HighValue: state.HighValue, FX: m.fx.Rate(ctx, state.Date),
+		}
 	})
-	if err != nil {
-		return fmt.Errorf("encoding event data: %w", err)
+	if err == nil && !recorded {
+		slog.InfoContext(ctx, "portfolio drawdown monitor: no level crossed")
 	}
 
-	subject := string(level.Level) + "@" + level.CrossedOn.Format(time.DateOnly)
-
-	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.PortfolioDrawdown, Subject: &subject, Data: data}); err != nil {
-		return fmt.Errorf("recording event: %w", err)
-	}
-
-	return nil
+	return err
 }
 
 func portfolioDrawdownSettings(params Params) (decimal.Decimal, error) {
-	if err := params.Unknown(incrementKey); err != nil {
-		return "", err
-	}
-
-	increment, ok, err := params.Decimal(incrementKey)
-	if err != nil {
-		return "", err
-	}
-
-	if !ok {
-		return "", fmt.Errorf("setting %q is required", incrementKey)
-	}
-
-	if increment.Sign() <= 0 {
-		return "", fmt.Errorf("setting %q must be greater than zero, got %q", incrementKey, increment)
-	}
-
-	return increment, nil
+	return extremes.DrawdownSettings(params)
 }
 
 // PortfolioATH watches the gross value of the assets reaching new all-time highs.
@@ -133,44 +102,74 @@ func (m *PortfolioATH) Run(ctx context.Context, params Params) error {
 		return fmt.Errorf("reading high state: %w", err)
 	}
 
-	if state == nil || !state.NewHigh {
-		slog.InfoContext(ctx, "portfolio all-time high monitor: no new high")
+	outcome, err := extremes.RecordHigh(ctx, m.events, domain.Events.PortfolioATH, "", state, interval, func(last *decimal.Date) any {
+		return domain.PortfolioATHData{
+			Date: state.Date, Value: state.Value, PreviousHighDate: state.Previous.Date, PreviousHigh: state.Previous.Value,
+			Increase: state.Increase, IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last, FX: m.fx.Rate(ctx, state.Date),
+		}
+	})
 
-		return nil
+	switch outcome {
+	case extremes.NoNewHigh:
+		slog.InfoContext(ctx, "portfolio all-time high monitor: no new high")
+	case extremes.WithinInterval:
+		slog.InfoContext(ctx, "portfolio all-time high monitor: new high within the interval", "date", state.Date.Format(time.DateOnly))
+	case extremes.Announced:
 	}
 
-	last, err := lastEventDate(ctx, m.events, domain.Events.PortfolioATH, "")
+	return err
+}
+
+func portfolioATHSettings(params Params) (duration.Duration, error) {
+	return extremes.HighSettings(params)
+}
+
+// PortfolioRecovery watches the gross value of the assets rising back above levels of its drawdown.
+type PortfolioRecovery struct {
+	store  domain.MonitorStore
+	events domain.EventStore
+	fx     FX
+}
+
+// NewPortfolioRecovery builds the monitor.
+func NewPortfolioRecovery(store domain.MonitorStore, events domain.EventStore, fx FX) *PortfolioRecovery {
+	return &PortfolioRecovery{store: store, events: events, fx: fx}
+}
+
+// Name is the event type the monitor records without its notification prefix.
+func (m *PortfolioRecovery) Name() string {
+	return strings.TrimPrefix(domain.Events.PortfolioRecovery, domain.NotificationPrefix)
+}
+
+// ValidateParams requires a positive increment and rejects any other setting.
+func (m *PortfolioRecovery) ValidateParams(params Params) error {
+	_, err := portfolioDrawdownSettings(params)
+
+	return err
+}
+
+// Run records one event for the shallowest level the value has recovered above, once for each recovery of it.
+func (m *PortfolioRecovery) Run(ctx context.Context, params Params) error {
+	increment, err := portfolioDrawdownSettings(params)
 	if err != nil {
 		return err
 	}
 
-	if withinInterval(last, interval, state.Date) {
-		slog.InfoContext(ctx, "portfolio all-time high monitor: new high within the interval", "date", state.Date.Format(time.DateOnly))
-
-		return nil
-	}
-
-	data, err := json.Marshal(domain.PortfolioATHData{
-		Date: state.Date, Value: state.Close, PreviousHighDate: state.Previous.Date, PreviousHigh: state.Previous.Close,
-		IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last, FX: m.fx.Rate(ctx, state.Date),
-	})
+	state, err := m.store.GetPortfolioRecoveryState(ctx, increment)
 	if err != nil {
-		return fmt.Errorf("encoding event data: %w", err)
+		return fmt.Errorf("reading recovery state: %w", err)
 	}
 
-	subject := state.Date.Format(time.DateOnly)
-
-	if _, err := m.events.Record(ctx, domain.DraftEvent{Type: domain.Events.PortfolioATH, Subject: &subject, Data: data}); err != nil {
-		return fmt.Errorf("recording event: %w", err)
+	recorded, err := extremes.RecordRecovery(ctx, m.events, domain.Events.PortfolioRecovery, "", state, func(s extremes.RecoveryState) any {
+		return domain.PortfolioRecoveryData{
+			Level: s.Level, RecoveredOn: s.RecoveredOn, Date: s.Date, DrawdownPercent: s.DrawdownPercent,
+			Value: s.Value, HighDate: s.HighDate, HighValue: s.HighValue, LowDate: s.LowDate, LowPercent: s.LowPercent,
+			FX: m.fx.Rate(ctx, s.Date),
+		}
+	})
+	if err == nil && !recorded {
+		slog.InfoContext(ctx, "portfolio recovery monitor: no level recovered")
 	}
 
-	return nil
-}
-
-func portfolioATHSettings(params Params) (duration.Duration, error) {
-	if err := params.Unknown(intervalKey); err != nil {
-		return duration.Duration{}, err
-	}
-
-	return params.DurationOr(intervalKey, athDefaultInterval)
+	return err
 }

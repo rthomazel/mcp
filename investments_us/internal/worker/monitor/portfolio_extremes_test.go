@@ -3,21 +3,24 @@ package monitor
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 func newATH(store *fakeStore) *PortfolioATH { return NewPortfolioATH(store, store) }
 
 func newHigh(on domain.Date) *domain.HighState {
 	return &domain.HighState{
-		Date: on, ValueUSD: "1100", NewHigh: true, Previous: &domain.Extreme{Date: day(11, 1), ValueUSD: "1000"},
-		IncreaseUSD: "100", IncreasePercent: "10",
+		Date: on, Value: "1100", NewHigh: true, Previous: &extremes.Point{Date: day(11, 1), Value: "1000"},
+		Increase: "100", IncreasePercent: "10",
 	}
 }
 
@@ -94,4 +97,51 @@ func TestPortfolioATHValidatesTheInterval(t *testing.T) {
 	} {
 		assert.Error(t, monitor.ValidateParams(params), name)
 	}
+}
+
+func day(month time.Month, d int) domain.Date { return time.Date(2026, month, d, 0, 0, 0, 0, time.UTC) }
+
+func newDrawdown(store *fakeStore) *PortfolioDrawdown { return NewPortfolioDrawdown(store, store) }
+
+func TestPortfolioDrawdownIsNamedAfterItsEvent(t *testing.T) {
+	monitor := newDrawdown(&fakeStore{})
+
+	assert.Equal(t, "portfolio.drawdown", monitor.Name())
+}
+
+func TestPortfolioDrawdownRecordsTheDeepestLevel(t *testing.T) {
+	store := &fakeStore{created: true, drawdown: domain.DrawdownState{
+		Date: day(11, 20), Value: "928", DrawdownPercent: "-7.2", HighDate: day(11, 1), HighValue: "1000",
+		Levels: []domain.DrawdownLevel{{Level: "-3", CrossedOn: day(11, 10)}, {Level: "-6", CrossedOn: day(11, 18)}},
+	}}
+
+	require.NoError(t, newDrawdown(store).Run(context.Background(), Params{"increment_pct": "3"}))
+
+	assert.Equal(t, domain.Decimal("3"), store.increment)
+	require.Len(t, store.recorded, 1, "only the deepest of the crossed levels is announced")
+	assert.Equal(t, domain.Events.PortfolioDrawdown, store.recorded[0].Type)
+	assert.Equal(t, "-6@2026-11-18", *store.recorded[0].Subject)
+
+	var data domain.PortfolioDrawdownData
+	require.NoError(t, json.Unmarshal(store.recorded[0].Data, &data))
+	assert.Equal(t, domain.PortfolioDrawdownData{
+		Level: "-6", CrossedOn: day(11, 18), Date: day(11, 20), DrawdownPercent: "-7.2",
+		ValueUSD: "928", HighDate: day(11, 1), HighValueUSD: "1000",
+	}, data)
+}
+
+func TestPortfolioDrawdownRecordsNothingWithoutALevel(t *testing.T) {
+	store := &fakeStore{drawdown: domain.DrawdownState{Date: day(11, 20), DrawdownPercent: "-1"}}
+
+	require.NoError(t, newDrawdown(store).Run(context.Background(), Params{"increment_pct": "3"}))
+	assert.Empty(t, store.recorded)
+}
+
+func TestPortfolioDrawdownReturnsErrors(t *testing.T) {
+	params := Params{"increment_pct": "3"}
+	levels := domain.DrawdownState{Levels: []domain.DrawdownLevel{{Level: "-3", CrossedOn: day(11, 10)}}}
+
+	assert.Error(t, newDrawdown(&fakeStore{drawdownErr: errors.New("db down")}).Run(context.Background(), params))
+	assert.Error(t, newDrawdown(&fakeStore{drawdown: levels, recordErr: errors.New("db down")}).Run(context.Background(), params))
+	assert.Error(t, newDrawdown(&fakeStore{}).Run(context.Background(), Params{}))
 }

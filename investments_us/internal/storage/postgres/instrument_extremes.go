@@ -7,23 +7,17 @@ import (
 	"fmt"
 
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
+	"github.com/rthomazel/mcp/pkg/extremes"
 )
 
 const (
-	// instrumentDrawdownSQL is the drawdown query over an instrument's adjusted closes: $1 the increment, $2 the
+	// instrumentStateSQL is the state query over an instrument's adjusted closes: $1 the increment, $2 the
 	// most levels and $3 the instrument id. The series is every stored price, so the high is the all-time one,
 	// and it is empty, so nothing is judged, when the instrument has no price on the store's latest price date.
-	instrumentDrawdownSQL = `WITH daily AS (
-    SELECT date, adjusted_close AS securities FROM prices
+	instrumentStateSQL = `WITH daily_value AS (
+    SELECT date, adjusted_close AS value FROM prices
     WHERE instrument_id = $3 AND EXISTS (SELECT 1 FROM prices WHERE instrument_id = $3 AND date = ` + sessionDateSQL + `)
-)` + drawdownStateBody
-
-	// instrumentHighSQL is the high state query over an instrument's adjusted closes: $1 the instrument id. The
-	// series is empty when the instrument has no price on the store's latest price date.
-	instrumentHighSQL = `WITH daily AS (
-    SELECT date, adjusted_close AS securities FROM prices
-    WHERE instrument_id = $1 AND EXISTS (SELECT 1 FROM prices WHERE instrument_id = $1 AND date = ` + sessionDateSQL + `)
-)` + highStateBody
+)` + extremes.Body
 
 	// heldTickersSQL lists the symbols of the instruments held on the latest snapshot date.
 	heldTickersSQL = `SELECT DISTINCT i.symbol FROM snapshots s JOIN instruments i ON i.id = s.instrument_id
@@ -32,16 +26,12 @@ WHERE s.date = (SELECT MAX(date) FROM snapshots) ORDER BY i.symbol`
 
 // GetInstrumentDrawdownState returns the drawdown of the ticker's latest adjusted close from its all-time high.
 func (s *Monitors) GetInstrumentDrawdownState(ctx context.Context, ticker string, increment domain.Decimal) (domain.DrawdownState, error) {
-	if increment.Sign() <= 0 {
-		return domain.DrawdownState{}, fmt.Errorf("%w: the increment %q must be positive", domain.ErrInvalidInput, increment)
-	}
-
 	id, err := s.resolveTicker(ctx, ticker)
 	if err != nil {
 		return domain.DrawdownState{}, err
 	}
 
-	return s.drawdownState(ctx, instrumentDrawdownSQL, string(increment), maxDrawdownLevels, id)
+	return extremes.ReadDrawdown(ctx, s.db, ticker, increment, instrumentStateSQL, id)
 }
 
 // GetInstrumentHighState returns the ticker's latest adjusted close against its highest earlier one.
@@ -51,7 +41,7 @@ func (s *Monitors) GetInstrumentHighState(ctx context.Context, ticker string) (*
 		return nil, err
 	}
 
-	return s.highState(ctx, instrumentHighSQL, id)
+	return extremes.ReadHigh(ctx, s.db, ticker, instrumentStateSQL, id)
 }
 
 // ListHeldTickers returns the symbols held on the latest snapshot date, in order.
@@ -94,4 +84,14 @@ func (s *Monitors) GetPriceTarget(ctx context.Context, ticker string, price doma
 	}
 
 	return &result, nil
+}
+
+// GetInstrumentRecoveryState returns the recovery of the ticker's latest adjusted close from the low of its decline.
+func (s *Monitors) GetInstrumentRecoveryState(ctx context.Context, ticker string, increment domain.Decimal) (domain.RecoveryState, error) {
+	id, err := s.resolveTicker(ctx, ticker)
+	if err != nil {
+		return domain.RecoveryState{}, err
+	}
+
+	return extremes.ReadRecovery(ctx, s.db, ticker, increment, instrumentStateSQL, id)
 }

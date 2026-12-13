@@ -20,6 +20,15 @@ func BRL(brl decimal.Decimal) string {
 	return "R$ " + group(string(amount.Fixed(cents)), ".", ",")
 }
 
+// SignedBRL writes an amount of BRL as BRL does, with its sign before the currency: `+R$ 1.000,00`, `-R$ 50,00`.
+func SignedBRL(brl decimal.Decimal) string {
+	if strings.HasPrefix(string(brl), "-") {
+		return "-" + BRL(decimal.Decimal(strings.TrimPrefix(string(brl), "-")))
+	}
+
+	return "+" + BRL(brl)
+}
+
 // Percent writes a percent to one decimal with its sign: `-3.4%`, `+1.0%`.
 func Percent(percent decimal.Decimal) string {
 	return Points(percent) + "%"
