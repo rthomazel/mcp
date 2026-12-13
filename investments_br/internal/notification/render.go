@@ -63,6 +63,9 @@ type TaxBandStepRenderer struct{}
 // NotificationFailedRenderer announces an event whose delivery was given up on.
 type NotificationFailedRenderer struct{}
 
+// seriesNote is the closing line of the portfolio messages.
+const seriesNote = "The series includes deposits, redemptions and accrual, not only the market."
+
 // NewRenderers returns the renderer of each notifying event type by format.
 func NewRenderers(updates updatelog.Store) map[string]map[string]notify.Renderer {
 	return map[string]map[string]notify.Renderer{
@@ -195,9 +198,10 @@ func (r *InstrumentDrawdownRenderer) RenderPlainText(_ context.Context, event do
 		return "", fmt.Errorf("decoding instrument drawdown data: %w", err)
 	}
 
-	return fmt.Sprintf("%s closed at %s %s, %s drawdown from %s %s. Below %s%% since %s.",
-		data.Name, BRL(data.Close), notify.ShortDate(data.Date), Percent(data.DrawdownPercent),
-		BRL(data.HighClose), notify.ShortDate(data.HighDate), data.Level, notify.ShortDate(data.CrossedOn)), nil
+	return notify.Drawdown{
+		Lead: data.Name + " closed at", Value: BRL(data.Close), Date: data.Date, Percent: Percent(data.DrawdownPercent),
+		High: BRL(data.HighClose), HighDate: data.HighDate, Level: string(data.Level), Since: data.CrossedOn,
+	}.Text(), nil
 }
 
 // RenderPlainText names the instrument, the new high and the one it passed.
@@ -207,9 +211,10 @@ func (r *InstrumentATHRenderer) RenderPlainText(_ context.Context, event domain.
 		return "", fmt.Errorf("decoding instrument all-time high data: %w", err)
 	}
 
-	return fmt.Sprintf("%s closed at all-time high %s %s, %s over %s %s.%s",
-		data.Name, BRL(data.Close), notify.ShortDate(data.Date), Percent(data.IncreasePercent),
-		BRL(data.PreviousHigh), notify.ShortDate(data.PreviousHighDate), notify.LastAnnounced(data.LastAnnouncedDate)), nil
+	return notify.NewHigh{
+		Lead: data.Name + " closed at all-time high", Value: BRL(data.Close), Date: data.Date, Percent: Percent(data.IncreasePercent),
+		Previous: BRL(data.PreviousHigh), PreviousDate: data.PreviousHighDate, Last: data.LastAnnouncedDate,
+	}.Text(), nil
 }
 
 // RenderPlainText names the assets' value against the high, the level and when the stay at it began, and says that
@@ -220,22 +225,30 @@ func (r *PortfolioDrawdownRenderer) RenderPlainText(_ context.Context, event dom
 		return "", fmt.Errorf("decoding portfolio drawdown data: %w", err)
 	}
 
-	return fmt.Sprintf("Assets worth %s %s, %s drawdown from %s %s. Below %s%% since %s. "+
-		"The series includes deposits, redemptions and accrual, not only the market.",
-		BRL(data.Value), notify.ShortDate(data.Date), Percent(data.DrawdownPercent),
-		BRL(data.HighValue), notify.ShortDate(data.HighDate), data.Level, notify.ShortDate(data.CrossedOn)), nil
+	return notify.Drawdown{
+		Lead: "Assets worth", Value: BRL(data.Value), Date: data.Date, Percent: Percent(data.DrawdownPercent),
+		High: BRL(data.HighValue), HighDate: data.HighDate, Level: string(data.Level), Since: data.CrossedOn,
+		Note: seriesNote,
+	}.Text(), nil
 }
 
-// RenderPlainText names the assets' new high and the one it passed.
+// RenderPlainText names the assets' new high, the gain over the one it passed and that one. An event recorded before
+// the gain was carried has none.
 func (r *PortfolioATHRenderer) RenderPlainText(_ context.Context, event domain.Event) (string, error) {
 	var data domain.PortfolioATHData
 	if err := json.Unmarshal(event.Data, &data); err != nil {
 		return "", fmt.Errorf("decoding portfolio all-time high data: %w", err)
 	}
 
-	return fmt.Sprintf("Assets at all-time high %s %s, %s over %s %s.%s The series includes deposits, redemptions and accrual, not only the market.",
-		BRL(data.Value), notify.ShortDate(data.Date), Percent(data.IncreasePercent),
-		BRL(data.PreviousHigh), notify.ShortDate(data.PreviousHighDate), notify.LastAnnounced(data.LastAnnouncedDate)), nil
+	high := notify.NewHigh{
+		Lead: "Assets at all-time high", Value: BRL(data.Value), Date: data.Date, Percent: Percent(data.IncreasePercent),
+		Previous: BRL(data.PreviousHigh), PreviousDate: data.PreviousHighDate, Last: data.LastAnnouncedDate, Note: seriesNote,
+	}
+	if data.Increase != "" {
+		high.Gain = SignedBRL(data.Increase)
+	}
+
+	return high.Text(), nil
 }
 
 // RenderPlainText names the window, the movement as a percent and in BRL, the values before and after, how much of

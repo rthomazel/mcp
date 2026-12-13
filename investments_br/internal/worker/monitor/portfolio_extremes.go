@@ -105,7 +105,7 @@ func (m *PortfolioATH) Run(ctx context.Context, params Params) error {
 	outcome, err := extremes.RecordHigh(ctx, m.events, domain.Events.PortfolioATH, "", state, interval, func(last *decimal.Date) any {
 		return domain.PortfolioATHData{
 			Date: state.Date, Value: state.Value, PreviousHighDate: state.Previous.Date, PreviousHigh: state.Previous.Value,
-			IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last, FX: m.fx.Rate(ctx, state.Date),
+			Increase: state.Increase, IncreasePercent: state.IncreasePercent, LastAnnouncedDate: last, FX: m.fx.Rate(ctx, state.Date),
 		}
 	})
 

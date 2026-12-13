@@ -22,6 +22,11 @@ func day(value string) decimal.Date {
 	return parsed
 }
 
+func TestSignedBRL(t *testing.T) {
+	require.Equal(t, "+R$ 1.000,00", SignedBRL("1000"))
+	require.Equal(t, "-R$ 50,50", SignedBRL("-50.5"))
+}
+
 func TestBRL(t *testing.T) {
 	for in, want := range map[decimal.Decimal]string{
 		"12345.67":    "R$ 12.345,67",
@@ -148,14 +153,21 @@ func TestPortfolioExtremeRenderers(t *testing.T) {
 		`{"level":"-6","crossed_on":"2026-11-25T00:00:00Z","date":"2026-12-01T00:00:00Z","drawdown_percent":"-9",` +
 			`"value":"910000","high_date":"2026-06-01T00:00:00Z","high_value":"1000000"}`)})
 	require.NoError(t, err)
-	require.Equal(t, "Assets worth R$ 910.000,00 26-12-01, -9.0% drawdown from R$ 1.000.000,00 26-06-01. Below -6% since 26-11-25. "+
+	require.Equal(t, "Assets worth R$ 910.000,00 26-12-01, -9.0% drawdown from R$ 1.000.000,00 26-06-01. Below -6% since 26-11-25.\n"+
 		"The series includes deposits, redemptions and accrual, not only the market.", text)
 
 	text, err = (&PortfolioATHRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
 		`{"date":"2026-12-01T00:00:00Z","value":"1100000","previous_high_date":"2026-06-01T00:00:00Z","previous_high":"1000000",` +
 			`"increase_percent":"10","last_announced_date":"2026-11-10T00:00:00Z"}`)})
 	require.NoError(t, err)
-	require.Equal(t, "Assets at all-time high R$ 1.100.000,00 26-12-01, +10.0% over R$ 1.000.000,00 26-06-01. Last announced 26-11-10. "+
+	require.Equal(t, "Assets at all-time high R$ 1.100.000,00 26-12-01, +10.0% over R$ 1.000.000,00 26-06-01. Last announced 26-11-10.\n"+
+		"The series includes deposits, redemptions and accrual, not only the market.", text)
+
+	text, err = (&PortfolioATHRenderer{}).RenderPlainText(ctx, domain.Event{Data: []byte(
+		`{"date":"2026-12-01T00:00:00Z","value":"1100000","previous_high_date":"2026-06-01T00:00:00Z","previous_high":"1000000",` +
+			`"increase":"100000","increase_percent":"10"}`)})
+	require.NoError(t, err)
+	require.Equal(t, "Assets at all-time high R$ 1.100.000,00 26-12-01, +R$ 100.000,00 (+10.0%) over R$ 1.000.000,00 26-06-01.\n"+
 		"The series includes deposits, redemptions and accrual, not only the market.", text)
 
 	for _, renderer := range []interface {

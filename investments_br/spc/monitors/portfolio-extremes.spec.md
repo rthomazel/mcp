@@ -37,7 +37,8 @@ value, the earliest date winning a tie.
 Both run at the monitor time and judge the latest complete snapshot day. Portfolio drawdown records `portfolio.drawdown`
 for the deepest level the drawdown is at or below, unless one exists for the level and crossing; portfolio all-time high records
 `portfolio.ath` for a new high not announced within the interval. Subjects and configuration are as the US spec, and the messages are short, with dates as `yy-mm-dd` and amounts in BRL
-alone:
+alone. The all-time high message also gives the gain over the previous high in BRL, as in
+`Assets at all-time high R$ 1.100.000,00 26-12-01, +R$ 100.000,00 (+10.0%) over R$ 1.000.000,00 26-06-01.` Configuration:
 
 ```yaml
 monitors:

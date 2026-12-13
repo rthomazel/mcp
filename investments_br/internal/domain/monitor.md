@@ -75,7 +75,7 @@ Return the marked instruments with a price series that have a holding on the lat
 
 ## PortfolioDrawdownData and PortfolioATHData
 
-The payloads of the portfolio drawdown and all-time high events: the figures of the state with values in place of closes, the level and its crossing date for the former, the last announced high date for the latter, and the foreign currency rate when there is one. The values are the gross value of the assets in BRL.
+The payloads of the portfolio drawdown and all-time high events: the figures of the state with values in place of closes, the level and its crossing date for the former, the increase over the previous high in BRL, absent in events recorded before it was carried, and the last announced high date for the latter, and the foreign currency rate when there is one. The values are the gross value of the assets in BRL.
 
 ## MonitorStore.GetPortfolioDrawdownState(ctx Context, increment Decimal) (DrawdownState, error)
 

@@ -221,6 +221,7 @@ type PortfolioATHData struct {
 	Value             decimal.Decimal `json:"value"`
 	PreviousHighDate  decimal.Date    `json:"previous_high_date"`
 	PreviousHigh      decimal.Decimal `json:"previous_high"`
+	Increase          decimal.Decimal `json:"increase,omitempty"` // in BRL over the previous high; absent in events recorded before it was carried
 	IncreasePercent   decimal.Decimal `json:"increase_percent"`
 	LastAnnouncedDate *decimal.Date   `json:"last_announced_date,omitempty"`
 	FX                *FXRate         `json:"fx,omitempty"`

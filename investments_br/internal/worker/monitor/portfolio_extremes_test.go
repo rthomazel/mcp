@@ -65,7 +65,7 @@ func TestPortfolioATH(t *testing.T) {
 	params := Params{"interval": "15d"}
 	high := &domain.HighState{
 		Date: day("2026-12-01"), Value: "1100000", NewHigh: true,
-		Previous: &domain.Extreme{Date: day("2026-06-01"), Value: "1000000"}, IncreasePercent: "10",
+		Previous: &domain.Extreme{Date: day("2026-06-01"), Value: "1000000"}, Increase: "100000", IncreasePercent: "10",
 	}
 
 	t.Run("a new high is announced once", func(t *testing.T) {
@@ -77,6 +77,7 @@ func TestPortfolioATH(t *testing.T) {
 		require.Len(t, sink.recorded, 1)
 		require.Equal(t, "2026-12-01", *sink.recorded[0].Subject)
 		require.Equal(t, domain.Events.PortfolioATH, sink.recorded[0].Type)
+		require.JSONEq(t, `"100000"`, string(payloadField(t, sink.recorded[0].Data, "increase")))
 	})
 
 	t.Run("the interval holds a repeat back", func(t *testing.T) {
@@ -118,4 +119,14 @@ func TestPortfolioATH(t *testing.T) {
 			require.Error(t, m.ValidateParams(bad), name)
 		}
 	})
+}
+
+// payloadField reads one top-level field of a payload as JSON.
+func payloadField(t *testing.T, data []byte, field string) json.RawMessage {
+	t.Helper()
+
+	var fields map[string]json.RawMessage
+	require.NoError(t, json.Unmarshal(data, &fields))
+
+	return fields[field]
 }
