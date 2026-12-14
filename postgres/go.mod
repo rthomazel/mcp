@@ -1,12 +1,12 @@
 module github.com/rthomazel/mcp/postgres
 
-go 1.27.4
+go 1.27.5
 
 tool mvdan.cc/gofumpt
 
 require (
 	github.com/jackc/pgx/v5 v5.13.0
-	github.com/mark3labs/mcp-go v1.7.0
+	github.com/mark3labs/mcp-go v1.8.0
 	github.com/samber/lo v1.53.0
 )
 
