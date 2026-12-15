@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.8.2](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.8.2) fix: retry rates the Central Bank fails to serve
+
+### fix
+
+- **(rates)** a rates request that fails transiently is made again up to 5 times, waiting 2, 4, 8, 16 and 32 seconds: a transport error, a status 429 or 5xx, or a 200 answer that is not JSON. The Central Bank's outage of 2026-12-14 failed the whole daily run with HTML answers. Other failures are not retried.
+
 ## [0.8.1](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.8.1) fix: held instruments are a setting, not a word
 
 ### fix
