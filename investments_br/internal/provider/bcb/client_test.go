@@ -44,7 +44,10 @@ func server(t *testing.T, status int, body string) (*Client, func() []asked) {
 	}))
 	t.Cleanup(handler.Close)
 
-	return NewClient(handler.URL), func() []asked {
+	client := NewClient(handler.URL)
+	client.backoff = time.Millisecond
+
+	return client, func() []asked {
 		mutex.Lock()
 		defer mutex.Unlock()
 
@@ -120,6 +123,7 @@ func TestFetchRatesFailures(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrInvalidInput)
 
 	unreachable := NewClient("http://127.0.0.1:1")
+	unreachable.backoff = time.Millisecond
 	_, err = unreachable.FetchRates(ctx, domain.IndexCDI, day("2026-01-01"), day("2026-01-02"))
 	require.Error(t, err)
 }

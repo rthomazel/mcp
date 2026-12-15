@@ -23,7 +23,7 @@ const (
 	maxBody     = 8 << 20
 	// retries is how many times a failed request is made again; the wait doubles from retryBackoff.
 	retries      = 5
-	retryBackoff = 2 * time.Second
+	retryBackoff = 2 * time.Minute
 )
 
 // errTransient marks a failure worth asking again: the API is down or answered a page instead of data.

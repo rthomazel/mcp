@@ -2,7 +2,7 @@
 
 calendarYearsAhead = 2, how many years past the current one the business calendar is kept.
 
-taskTimeout = 10 minutes.
+taskTimeout = 4 hours, enough for every index to wait out the longest retries of the provider, an hour each.
 
 # Types
 

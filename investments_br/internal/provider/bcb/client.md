@@ -2,7 +2,7 @@
 
 windowYears = 10, the longest range one request may ask for.
 
-retries = 5, how many times a window is asked again after a transient failure; the wait doubles from the client's backoff (2, 4, 8, 16, 32 seconds).
+retries = 5, how many times a window is asked again after a transient failure; the wait doubles from the client's backoff (2, 4, 8, 16, 32 minutes, an hour in all).
 
 The series codes of the Central Bank's open time series, one per index: CDI 12 (percent per business day), SELIC 11 (percent per business day) and IPCA 433 (percent of the month, dated its first day).
 
@@ -12,7 +12,7 @@ The series codes of the Central Bank's open time series, one per index: CDI 12 (
 
 1. http \*http.Client, with a 30 second timeout
 2. baseURL string, the Central Bank's address unless a test sets another
-3. backoff Duration, the wait before the first retry, 2 seconds unless a test sets another
+3. backoff Duration, the wait before the first retry, 2 minutes unless a test sets another
 
 Implements domain.RateProvider.
 
