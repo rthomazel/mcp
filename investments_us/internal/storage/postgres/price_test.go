@@ -140,6 +140,16 @@ func TestMissingDates(t *testing.T) {
 		date(2026, 11, 8), date(2026, 11, 9), date(2026, 11, 12), date(2026, 11, 14), date(2026, 11, 15),
 	}, missing, "a holding older than the first price starts the series")
 
+	later := registerETF(t, store, "IVV")
+	require.NoError(t, store.Prices.Upsert(ctx, later.ID, []domain.PriceBar{bar(10, "1"), bar(13, "1"), bar(16, "1")}))
+	_, err = record(t, store, later.ID, domain.EventBuy, "1", "-100", date(2026, 11, 12))
+	require.NoError(t, err)
+
+	missing, err = store.Prices.MissingDates(ctx, later.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []domain.Date{date(2026, 11, 12), date(2026, 11, 14), date(2026, 11, 15)}, missing,
+		"days before the holding are not reported, though the prices start earlier")
+
 	qqq := registerETF(t, store, "QQQ")
 	_, err = record(t, store, qqq.ID, domain.EventBuy, "1", "-100", date(2026, 11, 8))
 	require.NoError(t, err)

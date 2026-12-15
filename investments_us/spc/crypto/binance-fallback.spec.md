@@ -24,11 +24,11 @@ The **fallback provider** is Binance, which serves daily candles for its spot pa
 endpoint that needs no key and reaches back years before the oldest gap. CoinGecko was considered
 and rejected: its free tier only serves the last 365 days, so it cannot fill an old gap.
 
-A **gap** is a UTC day of a crypto instrument with no stored price, from the first holding, or the
-first stored price when that is earlier, through the latest stored day. This includes the days between
-the first holding and the first bar Tiingo has, history the primary never had. Days after the latest
-stored day are the primary's to publish and are not gaps. The first holding is the date of the
-instrument's first transaction.
+A **gap** is a UTC day of a crypto instrument with no stored price, from the first holding through
+the latest stored day. This includes the days between the first holding and the first bar Tiingo has,
+history the primary never had. The first holding is the date of the instrument's first transaction;
+an instrument with none has its first stored price instead. Days before the first holding are not
+gaps, and neither are days after the latest stored day, which are the primary's to publish.
 
 Binance quotes in USDT. USDT is treated as USD: the project is USD-only and the difference is
 accepted, as it is for the stablecoin-quoted holdings themselves.
@@ -78,7 +78,9 @@ Nothing changes for the tools: a filled day is an ordinary stored price.
 - The history is filled back to the first holding, not only across the holes inside Tiingo's series.
   BNB is held since 2020-04-04 and Tiingo starts at 2021-08-03, so the value history, snapshots and
   the per-instrument all-time-high and drawdown monitors see the prices of that year too. Days
-  before the first holding are not filled: they do not matter to the portfolio.
+  before the first holding are not filled, and holes there are not reported: they do not matter to
+  the portfolio, and Tiingo's early history of BTC and ETH, before Binance lists them, would warn on
+  every refresh.
 - A holding older than the pair's listing on Binance keeps its earliest days unfilled, and the
   warning that gaps remain repeats on each refresh.
 - The whole series is searched for gaps on every refresh. It is one query per held crypto
