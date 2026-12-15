@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.10.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.10.0) feat: Binance fills the days Tiingo has no crypto price for
+
+### feat
+
+- **(prices)** a crypto instrument's days with no price, from its first transaction, or its first price if that is earlier, through its latest price, are filled from Binance's public daily candles, the pair of the coin against USDT, which stands for USD, as BNBUSD is BNBUSDT. Tiingo stays the source of every day it has, a stored day is never replaced, and a failure of Binance only logs a warning and leaves the gap for the next refresh. The first refresh after release repairs the gaps already stored: for BNB, 2020-04-04 to 2021-08-02, 2021-11-23 and 2021-11-24, and 2023-05-08 to 2025-03-17. The server needs to reach api.binance.com.
+- **(store)** `PriceStore.MissingDates` lists the days with no price from the first transaction or price through the latest price.
+
 ## [0.9.1](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.9.1) fix: held instruments are a setting, not a word
 
 ### fix

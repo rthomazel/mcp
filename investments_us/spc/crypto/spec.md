@@ -35,6 +35,8 @@ stored price and would otherwise see the wrong high. It rejects an unknown pair,
 fetches from the latest stored date, exactly as for securities. The provider cuts a long
 response off without an error, so history is requested in windows.
 
+Days Tiingo has no bar for are filled from Binance, see the crypto price fallback spec.
+
 A crypto day is the UTC day. Only completed UTC days are stored, so the in-progress bar of
 the current day is never used. The bar's adjusted close equals its close, crypto having no
 splits or dividends. Volume is not used for valuation and is stored as zero.
@@ -106,5 +108,6 @@ or more days older than the run date.
 
 ## Refs
 
+- 2026-12-15-crypto-binance-fallback
 - 2026-11-13-investments-mcp
 - 2026-11-13-ams-wallet

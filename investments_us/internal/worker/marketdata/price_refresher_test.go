@@ -68,6 +68,7 @@ type fakeStore struct {
 	upsertErr   map[int]error
 	listErr     error
 	latestErr   error
+	missingErr  error
 	sold        map[int]bool
 }
 
@@ -92,7 +93,11 @@ func (s *fakeStore) RegisterInstrument(_ context.Context, draft domain.Instrumen
 		return domain.Instrument{}, s.registerErr
 	}
 
-	return s.add(draft.Symbol), nil
+	instrument := s.add(draft.Symbol)
+	instrument.InstrumentType = draft.InstrumentType
+	s.instruments[len(s.instruments)-1] = instrument
+
+	return instrument, nil
 }
 
 func (s *fakeStore) ListInstruments(context.Context) ([]domain.Instrument, error) {
@@ -154,6 +159,38 @@ func (p fakePrices) LatestDate(_ context.Context, id int) (*domain.Date, error) 
 	}
 
 	return latest, nil
+}
+
+func (p fakePrices) MissingDates(_ context.Context, id int) ([]domain.Date, error) {
+	if p.s.missingErr != nil {
+		return nil, p.s.missingErr
+	}
+
+	var first, last *domain.Date
+
+	for d := range p.s.prices[id] {
+		if first == nil || d.Before(*first) {
+			first = &d
+		}
+
+		if last == nil || d.After(*last) {
+			last = &d
+		}
+	}
+
+	missing := []domain.Date{}
+
+	if first == nil {
+		return missing, nil
+	}
+
+	for d := first.AddDate(0, 0, 1); d.Before(*last); d = d.AddDate(0, 0, 1) {
+		if _, ok := p.s.prices[id][d]; !ok {
+			missing = append(missing, d)
+		}
+	}
+
+	return missing, nil
 }
 
 func newRefresher(store *fakeStore, provider domain.PriceProvider) *PriceRefresher {
@@ -455,4 +492,96 @@ func TestRegisterInstrumentFetchesCryptoHistoryByType(t *testing.T) {
 
 	require.NoError(t, err)
 	assert.Equal(t, []string{domain.InstrumentCrypto}, provider.types)
+}
+
+func closing(d int, price string) domain.PriceBar {
+	b := bar(d)
+	b.Close, b.AdjustedClose = domain.Decimal(price), domain.Decimal(price)
+
+	return b
+}
+
+// cryptoWithGap is a crypto instrument stored for days 1, 2 and 6, so days 3 to 5 are missing.
+func cryptoWithGap(store *fakeStore) domain.Instrument {
+	instrument := store.add("BNBUSD", closing(1, "10"), closing(2, "10"), closing(6, "10"))
+	instrument.InstrumentType = domain.InstrumentCrypto
+
+	return instrument
+}
+
+func TestRefreshInstrumentFillsCryptoGaps(t *testing.T) {
+	store := newFakeStore()
+	instrument := cryptoWithGap(store)
+	primary := &fakeProvider{history: map[string][]domain.PriceBar{"BNBUSD": {closing(6, "11")}}}
+	filler := &fakeProvider{history: map[string][]domain.PriceBar{
+		"BNBUSD": {closing(2, "99"), closing(3, "20"), closing(4, "20"), closing(6, "99"), closing(7, "99")},
+	}}
+
+	result := newRefresher(store, primary).WithGapFiller(filler).RefreshInstrument(t.Context(), instrument, nil)
+	require.NoError(t, result.Err)
+	assert.Equal(t, 1, result.Bars, "the result counts the primary's bars")
+
+	require.Equal(t, []fetchCall{{"BNBUSD", &[]domain.Date{day(3)}[0]}}, filler.calls, "asks from the first missing day")
+	assert.Equal(t, domain.Decimal("20"), store.prices[instrument.ID][day(3)].Close)
+	assert.Equal(t, domain.Decimal("20"), store.prices[instrument.ID][day(4)].Close)
+	assert.Equal(t, domain.Decimal("10"), store.prices[instrument.ID][day(2)].Close, "a stored day is not replaced")
+	assert.Equal(t, domain.Decimal("11"), store.prices[instrument.ID][day(6)].Close, "the primary's day stands")
+	assert.NotContains(t, store.prices[instrument.ID], day(5), "the filler had no price for it")
+	assert.NotContains(t, store.prices[instrument.ID], day(7), "days after the latest stored are not gaps")
+}
+
+func TestRefreshInstrumentGapFillerNeverFailsTheRefresh(t *testing.T) {
+	for name, filler := range map[string]*fakeProvider{
+		"unlisted":     {errs: map[string]error{"BNBUSD": domain.ErrSymbolNotFound}},
+		"rate limited": {errs: map[string]error{"BNBUSD": domain.ErrRateLimited}},
+	} {
+		store := newFakeStore()
+		instrument := cryptoWithGap(store)
+		primary := &fakeProvider{history: map[string][]domain.PriceBar{"BNBUSD": {closing(6, "11")}}}
+
+		result := newRefresher(store, primary).WithGapFiller(filler).RefreshInstrument(t.Context(), instrument, nil)
+		require.NoError(t, result.Err, name)
+		assert.Len(t, store.prices[instrument.ID], 3, name)
+	}
+
+	store := newFakeStore()
+	instrument := cryptoWithGap(store)
+	store.missingErr = errors.New("db down")
+	filler := &fakeProvider{}
+	primary := &fakeProvider{history: map[string][]domain.PriceBar{"BNBUSD": {closing(6, "11")}}}
+
+	result := newRefresher(store, primary).WithGapFiller(filler).RefreshInstrument(t.Context(), instrument, nil)
+	require.NoError(t, result.Err)
+	assert.Empty(t, filler.calls, "no filler request when the gaps are unknown")
+}
+
+func TestRefreshInstrumentGapFillOnlyForCryptoWithAFiller(t *testing.T) {
+	store := newFakeStore()
+	equity := store.add("VOO", bar(1), bar(2), bar(6))
+	primary := &fakeProvider{history: map[string][]domain.PriceBar{"VOO": {bar(6)}, "BNBUSD": {closing(6, "11")}}}
+	filler := &fakeProvider{history: map[string][]domain.PriceBar{"VOO": {bar(3)}}}
+
+	result := newRefresher(store, primary).WithGapFiller(filler).RefreshInstrument(t.Context(), equity, nil)
+	require.NoError(t, result.Err)
+	assert.Empty(t, filler.calls, "equity gaps are market closures")
+
+	crypto := cryptoWithGap(newFakeStore())
+	result = newRefresher(store, primary).RefreshInstrument(t.Context(), crypto, nil)
+	assert.NoError(t, result.Err, "no filler set")
+}
+
+func TestRegisterInstrumentFillsCryptoGaps(t *testing.T) {
+	store := newFakeStore()
+	primary := &fakeProvider{history: map[string][]domain.PriceBar{"BNBUSD": {closing(1, "10"), closing(4, "10")}}}
+	filler := &fakeProvider{history: map[string][]domain.PriceBar{"BNBUSD": {closing(2, "20"), closing(3, "20")}}}
+
+	instrument, err := newRefresher(store, primary).WithGapFiller(filler).RegisterInstrument(t.Context(), domain.Instrument{
+		Symbol: "BNBUSD", Exchange: "crypto", Name: "BNB", Currency: "usd", InstrumentType: domain.InstrumentCrypto,
+	})
+	require.NoError(t, err)
+
+	assert.Equal(t, []fetchCall{{"BNBUSD", &[]domain.Date{day(2)}[0]}}, filler.calls)
+	assert.Equal(t, domain.Decimal("20"), store.prices[instrument.ID][day(2)].Close)
+	assert.Equal(t, domain.Decimal("20"), store.prices[instrument.ID][day(3)].Close)
+	assert.Len(t, store.prices[instrument.ID], 4)
 }

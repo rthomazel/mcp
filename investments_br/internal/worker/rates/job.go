@@ -16,7 +16,8 @@ import (
 const (
 	// calendarYearsAhead is how many years past the current one the business calendar is kept.
 	calendarYearsAhead = 2
-	taskTimeout        = 10 * time.Minute
+	// taskTimeout covers every index waiting out the longest retries of the provider, an hour each.
+	taskTimeout = 4 * time.Hour
 )
 
 // Job is the routine that loads the rate history and then keeps it current, without scheduling.

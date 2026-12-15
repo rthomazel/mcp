@@ -187,6 +187,6 @@ func TestTask(t *testing.T) {
 
 	require.Equal(t, "rates", task.Name)
 	require.Equal(t, []scheduler.ClockTime{{Hour: 8}}, task.At)
-	require.Equal(t, 10*time.Minute, task.Timeout)
+	require.Equal(t, 4*time.Hour, task.Timeout)
 	require.NotNil(t, task.Run)
 }
