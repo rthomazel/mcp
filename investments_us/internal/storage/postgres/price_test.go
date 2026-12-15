@@ -114,3 +114,20 @@ func TestLatestPriceDate(t *testing.T) {
 	require.NoError(t, err)
 	assert.Nil(t, unknown)
 }
+
+func TestMissingDates(t *testing.T) {
+	store := newTestStore(t)
+	voo := registerETF(t, store, "VOO")
+	ctx := context.Background()
+
+	missing, err := store.Prices.MissingDates(ctx, voo.ID)
+	require.NoError(t, err)
+	assert.Empty(t, missing, "no prices, no gap")
+
+	require.NoError(t, store.Prices.Upsert(ctx, voo.ID, []domain.PriceBar{bar(10, "1"), bar(11, "1"), bar(13, "1"), bar(16, "1")}))
+
+	missing, err = store.Prices.MissingDates(ctx, voo.ID)
+	require.NoError(t, err)
+	assert.Equal(t, []domain.Date{date(2026, 11, 12), date(2026, 11, 14), date(2026, 11, 15)}, missing,
+		"only between the first and the latest stored day, oldest first")
+}

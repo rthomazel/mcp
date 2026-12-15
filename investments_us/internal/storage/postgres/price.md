@@ -45,6 +45,14 @@ A full history is a few thousand rows, small enough for one statement.
 
 An unknown instrument has no prices and returns nil, not an error.
 
+## Prices.MissingDates(ctx Context, instrumentID int) ([]domain.Date, error)
+
+Return the days after the first and before the latest stored price date of the instrument that have no stored price, oldest first. An instrument with fewer than two stored dates has none. Calendar days, not sessions: the caller decides whether a missing day is a gap, as it is for a crypto instrument that trades every day.
+
+#### Errors
+
+- wrap the database error.
+
 ## Prices.List(ctx Context, filter domain.PriceFilter) ([]domain.PriceBar, error)
 
 1. Validate filter and resolve the limit.

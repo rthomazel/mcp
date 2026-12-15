@@ -29,6 +29,16 @@ ON CONFLICT (instrument_id, date) DO UPDATE SET
     adjusted_close = EXCLUDED.adjusted_close,
     volume = EXCLUDED.volume`
 
+	// timestamps keep the series free of the session time zone
+	missingPriceDatesSQL = `
+SELECT day::date
+FROM generate_series(
+    (SELECT min(date) FROM prices WHERE instrument_id = $1)::timestamp,
+    (SELECT max(date) FROM prices WHERE instrument_id = $1)::timestamp,
+    interval '1 day') AS day
+WHERE NOT EXISTS (SELECT 1 FROM prices WHERE instrument_id = $1 AND date = day::date)
+ORDER BY day`
+
 	latestPriceDateSQL = `SELECT max(date) FROM prices WHERE instrument_id = $1`
 
 	listPricesSQL = `
@@ -124,6 +134,17 @@ func (s *Prices) LatestDate(ctx context.Context, instrumentID int) (*domain.Date
 	date := latest.Time
 
 	return &date, nil
+}
+
+// MissingDates returns the days between the first and the latest stored price that have none.
+func (s *Prices) MissingDates(ctx context.Context, instrumentID int) ([]domain.Date, error) {
+	dates := []domain.Date{}
+
+	if err := s.db.SelectContext(ctx, &dates, missingPriceDatesSQL, instrumentID); err != nil {
+		return nil, fmt.Errorf("reading missing price dates: %w", err)
+	}
+
+	return dates, nil
 }
 
 // List returns the stored price records of one instrument, newest first.

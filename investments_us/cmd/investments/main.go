@@ -11,6 +11,7 @@ import (
 	"github.com/rthomazel/mcp/investments_us/internal/domain"
 	"github.com/rthomazel/mcp/investments_us/internal/handlers"
 	"github.com/rthomazel/mcp/investments_us/internal/notification"
+	"github.com/rthomazel/mcp/investments_us/internal/provider/binance"
 	"github.com/rthomazel/mcp/investments_us/internal/provider/tiingo"
 	"github.com/rthomazel/mcp/investments_us/internal/storage/postgres"
 	"github.com/rthomazel/mcp/investments_us/internal/worker/marketdata"
@@ -49,7 +50,7 @@ func run() error {
 	}
 
 	provider := tiingo.NewClient(cfg.TiingoAPIKey, "")
-	refresher := marketdata.NewPriceRefresher(stores.Store, stores.Prices, provider)
+	refresher := marketdata.NewPriceRefresher(stores.Store, stores.Prices, provider).WithGapFiller(binance.NewClient(""))
 	job := marketdata.NewJob(stores.Prices, stores.Snapshots, stores.Updates, refresher, provider.Name())
 
 	tasks := []domain.ScheduledTask{marketdata.RefreshTask(job, cfg.PriceRefreshRunTimes)}

@@ -113,6 +113,9 @@ type PriceStore interface {
 	Upsert(ctx context.Context, instrumentID int, bars []PriceBar) error
 	// LatestDate returns the latest stored price date, nil when there is none.
 	LatestDate(ctx context.Context, instrumentID int) (*Date, error)
+	// MissingDates returns the days after the first and before the latest stored
+	// price date of an instrument that have no stored price, oldest first.
+	MissingDates(ctx context.Context, instrumentID int) ([]Date, error)
 	// LatestSessionDate returns the latest price date across all instruments, nil when none.
 	LatestSessionDate(ctx context.Context) (*Date, error)
 	// List returns the stored price records of one instrument, newest first,

@@ -16,6 +16,7 @@ type PriceRefresher struct {
 	store    domain.GenericStore
 	prices   domain.PriceStore
 	provider domain.PriceProvider
+	filler   domain.PriceProvider // fills the days of a crypto series the provider left out, nil for none
 }
 
 // RefreshResult is the outcome of refreshing one instrument.
@@ -29,6 +30,14 @@ type RefreshResult struct {
 // NewPriceRefresher builds a PriceRefresher over the store and the provider.
 func NewPriceRefresher(store domain.GenericStore, prices domain.PriceStore, provider domain.PriceProvider) *PriceRefresher {
 	return &PriceRefresher{store: store, prices: prices, provider: provider}
+}
+
+// WithGapFiller sets the provider that fills the days a crypto instrument has no price for,
+// after the primary provider was read. It never fails a refresh.
+func (r *PriceRefresher) WithGapFiller(filler domain.PriceProvider) *PriceRefresher {
+	r.filler = filler
+
+	return r
 }
 
 // RegisterInstrument fetches the full history, registers the instrument and
@@ -60,6 +69,8 @@ func (r *PriceRefresher) RegisterInstrument(ctx context.Context, draft domain.In
 	if err := r.prices.Upsert(ctx, instrument.ID, bars); err != nil {
 		return instrument, fmt.Errorf("instrument %s registered but backfill failed: %w", instrument.Symbol, err)
 	}
+
+	r.fillGaps(ctx, instrument)
 
 	return instrument, nil
 }
@@ -100,7 +111,66 @@ func (r *PriceRefresher) RefreshInstrument(ctx context.Context, instrument domai
 	result.From = start
 	result.Bars = len(bars)
 
+	r.fillGaps(ctx, instrument)
+
 	return result
+}
+
+// fillGaps asks the filler for the days of a crypto series between its first and latest stored
+// price that have none, and stores what it has. Only missing days are written, so the primary's
+// bars are never replaced. A failure leaves the gap, which the next refresh tries again, and is
+// only logged: the primary provider's refresh stands.
+func (r *PriceRefresher) fillGaps(ctx context.Context, instrument domain.Instrument) {
+	if r.filler == nil || instrument.InstrumentType != domain.InstrumentCrypto {
+		return
+	}
+
+	missing, err := r.prices.MissingDates(ctx, instrument.ID)
+	if err != nil {
+		slog.WarnContext(ctx, "reading missing price dates failed", "symbol", instrument.Symbol, "err", err)
+
+		return
+	}
+
+	if len(missing) == 0 {
+		return
+	}
+
+	bars, err := r.filler.FetchPrices(ctx, instrument, &missing[0])
+	if err != nil {
+		slog.WarnContext(ctx, "filling price gaps failed", "symbol", instrument.Symbol, "provider", r.filler.Name(),
+			"missing", len(missing), "from", missing[0].Format(time.DateOnly), "to", missing[len(missing)-1].Format(time.DateOnly), "err", err)
+
+		return
+	}
+
+	wanted := make(map[time.Time]bool, len(missing))
+	for _, date := range missing {
+		wanted[date] = true
+	}
+
+	filled := make([]domain.PriceBar, 0, len(missing))
+
+	for _, bar := range bars {
+		if wanted[bar.Date] {
+			filled = append(filled, bar)
+		}
+	}
+
+	if err := r.prices.Upsert(ctx, instrument.ID, filled); err != nil {
+		slog.WarnContext(ctx, "storing filled prices failed", "symbol", instrument.Symbol, "err", err)
+
+		return
+	}
+
+	if len(filled) > 0 {
+		slog.WarnContext(ctx, "price gaps filled", "symbol", instrument.Symbol, "provider", r.filler.Name(), "filled", len(filled),
+			"from", filled[0].Date.Format(time.DateOnly), "to", filled[len(filled)-1].Date.Format(time.DateOnly))
+	}
+
+	if remaining := len(missing) - len(filled); remaining > 0 {
+		slog.WarnContext(ctx, "price gaps remain", "symbol", instrument.Symbol, "provider", r.filler.Name(), "missing", remaining)
+	}
 }
 
 // RefreshAll refreshes every held instrument, those with a positive quantity,

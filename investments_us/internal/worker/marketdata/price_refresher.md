@@ -10,6 +10,7 @@ runTimeout = 30 minutes, the deadline for one price refresh run.
 1. store domain.GenericStore, for registering instruments and reading positions
 2. prices domain.PriceStore
 3. provider domain.PriceProvider
+4. filler domain.PriceProvider, nil unless set with WithGapFiller
 
 Orchestrates the provider and the store. It holds no state of its own.
 
@@ -26,13 +27,32 @@ Orchestrates the provider and the store. It holds no state of its own.
 
 Build a PriceRefresher over the stores and the provider.
 
+## PriceRefresher.WithGapFiller(filler domain.PriceProvider) \*PriceRefresher
+
+Set the provider that fills the days a crypto instrument has no price for, and return the refresher. Nothing is filled without it.
+
+## PriceRefresher.fillGaps(ctx Context, instrument domain.Instrument)
+
+1. Do nothing without a filler or for an instrument that is not crypto.
+2. Read the missing days through prices.MissingDates.
+3. Fetch from the first missing day through filler.FetchPrices.
+4. Keep only the bars of missing days and store them through prices.Upsert, so no stored price is replaced.
+5. Log a warning naming the instrument, the provider and the dates that were filled, and another for the days that remain missing.
+
+#### Errors
+
+- **2, 3, 4.** log a warning and return: a gap that cannot be filled stays and the next refresh tries again. The caller never sees the error.
+
+Called after RegisterInstrument stores the history and after RefreshInstrument stores the bars, so the gaps of the whole stored series are repaired, not only those since the latest bar.
+
 ## PriceRefresher.RegisterInstrument(ctx Context, draft domain.Instrument) (domain.Instrument, error)
 
 1. Normalize and validate draft.
 2. Fetch the full available history through provider.FetchPrices for draft with a nil from.
 3. Register the instrument through store.RegisterInstrument.
 4. Store the bars through prices.Upsert.
-5. Return the instrument.
+5. Fill the gaps of the stored history through fillGaps.
+6. Return the instrument.
 
 #### Errors
 
@@ -59,7 +79,8 @@ Only the first two steps depend on the provider; the stage 6 registration capabi
 1. Read the latest stored price date through store.Prices.LatestDate.
 2. Choose the start: the earlier of from and the latest stored date, or the latest stored date when from is nil, or the full history when the instrument has no prices. Fetch bars through provider.FetchPrices for the instrument from that date inclusive.
 3. Store them through prices.Upsert.
-4. Return the result with the starting date and the number of bars.
+4. Fill the gaps of the stored series through fillGaps.
+5. Return the result with the starting date and the number of bars the provider returned; filled days are not counted.
 
 #### Errors
 
