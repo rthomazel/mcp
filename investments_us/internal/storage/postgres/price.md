@@ -47,7 +47,7 @@ An unknown instrument has no prices and returns nil, not an error.
 
 ## Prices.MissingDates(ctx Context, instrumentID int) ([]domain.Date, error)
 
-Return the days after the first and before the latest stored price date of the instrument that have no stored price, oldest first. An instrument with fewer than two stored dates has none. Calendar days, not sessions: the caller decides whether a missing day is a gap, as it is for a crypto instrument that trades every day.
+Return the days that have no stored price from the earlier of the first transaction and the first stored price of the instrument through its latest stored price, oldest first. An instrument with no stored price has none. Calendar days, not sessions: the caller decides whether a missing day is a gap, as it is for a crypto instrument that trades every day. A holding older than the first price starts the series at the holding, so the days before the provider's history are reported.
 
 #### Errors
 

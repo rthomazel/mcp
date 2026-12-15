@@ -29,11 +29,15 @@ ON CONFLICT (instrument_id, date) DO UPDATE SET
     adjusted_close = EXCLUDED.adjusted_close,
     volume = EXCLUDED.volume`
 
-	// timestamps keep the series free of the session time zone
+	// The series starts at the first holding when that is before the first price. timestamps keep
+	// it free of the session time zone. With no price the end is null and the series is empty.
 	missingPriceDatesSQL = `
 SELECT day::date
 FROM generate_series(
-    (SELECT min(date) FROM prices WHERE instrument_id = $1)::timestamp,
+    least(
+        (SELECT min(date) FROM prices WHERE instrument_id = $1),
+        (SELECT min(effective_date) FROM transactions WHERE instrument_id = $1)
+    )::timestamp,
     (SELECT max(date) FROM prices WHERE instrument_id = $1)::timestamp,
     interval '1 day') AS day
 WHERE NOT EXISTS (SELECT 1 FROM prices WHERE instrument_id = $1 AND date = day::date)
@@ -136,7 +140,7 @@ func (s *Prices) LatestDate(ctx context.Context, instrumentID int) (*domain.Date
 	return &date, nil
 }
 
-// MissingDates returns the days between the first and the latest stored price that have none.
+// MissingDates returns the days from the first holding or price to the latest price that have none.
 func (s *Prices) MissingDates(ctx context.Context, instrumentID int) ([]domain.Date, error) {
 	dates := []domain.Date{}
 

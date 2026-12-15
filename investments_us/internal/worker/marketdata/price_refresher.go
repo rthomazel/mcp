@@ -116,8 +116,8 @@ func (r *PriceRefresher) RefreshInstrument(ctx context.Context, instrument domai
 	return result
 }
 
-// fillGaps asks the filler for the days of a crypto series between its first and latest stored
-// price that have none, and stores what it has. Only missing days are written, so the primary's
+// fillGaps asks the filler for the days of a crypto series that have no price, from the first
+// holding or price through the latest stored price, and stores what it has. Only missing days are written, so the primary's
 // bars are never replaced. A failure leaves the gap, which the next refresh tries again, and is
 // only logged: the primary provider's refresh stands.
 func (r *PriceRefresher) fillGaps(ctx context.Context, instrument domain.Instrument) {

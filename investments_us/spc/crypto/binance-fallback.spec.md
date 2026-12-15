@@ -1,7 +1,7 @@
 ---
 id: 2026-12-15-crypto-binance-fallback
 type: spec
-summary: Fill days Tiingo has no crypto bar for from Binance's public daily candles, so a crypto holding has a continuous price history.
+summary: Fill days Tiingo has no crypto bar for, back to the first holding, from Binance's public daily candles, so a crypto holding has a continuous price history.
 author: Thom
 created: 2026-12-15
 agents: claude
@@ -24,9 +24,11 @@ The **fallback provider** is Binance, which serves daily candles for its spot pa
 endpoint that needs no key and reaches back years before the oldest gap. CoinGecko was considered
 and rejected: its free tier only serves the last 365 days, so it cannot fill an old gap.
 
-A **gap** is a UTC day after the first and before the latest stored day of a crypto instrument that
-has no stored price. Days before the first bar Tiingo has are not gaps, they are history the primary
-never had (see open questions), and days after the latest stored day are the primary's to publish.
+A **gap** is a UTC day of a crypto instrument with no stored price, from the first holding, or the
+first stored price when that is earlier, through the latest stored day. This includes the days between
+the first holding and the first bar Tiingo has, history the primary never had. Days after the latest
+stored day are the primary's to publish and are not gaps. The first holding is the date of the
+instrument's first transaction.
 
 Binance quotes in USDT. USDT is treated as USD: the project is USD-only and the difference is
 accepted, as it is for the stablecoin-quoted holdings themselves.
@@ -73,16 +75,14 @@ Nothing changes for the tools: a filled day is an ordinary stored price.
 
 ## Decisions
 
-- The fallback fills gaps only. Days before Tiingo's first bar for a coin are left alone: BNB trades
-  on Binance since 2017 and is held since 2020-04-04, but Tiingo starts at 2021-08-03. Extending the
-  history would change the stored all-time high of the instrument and with it the events of the
-  per-instrument all-time-high and drawdown monitors, so it is a separate decision.
-- The whole stored series is searched for gaps on every refresh. It is one query per held crypto
+- The history is filled back to the first holding, not only across the holes inside Tiingo's series.
+  BNB is held since 2020-04-04 and Tiingo starts at 2021-08-03, so the value history, snapshots and
+  the per-instrument all-time-high and drawdown monitors see the prices of that year too. Days
+  before the first holding are not filled: they do not matter to the portfolio.
+- A holding older than the pair's listing on Binance keeps its earliest days unfilled, and the
+  warning that gaps remain repeats on each refresh.
+- The whole series is searched for gaps on every refresh. It is one query per held crypto
   instrument and one Binance request per refresh that has a gap, twice a day.
-
-## Open questions
-
-- Extending the history of a coin back before Tiingo's first bar, see above.
 
 ## Refs
 

@@ -34,7 +34,7 @@ Set the provider that fills the days a crypto instrument has no price for, and r
 ## PriceRefresher.fillGaps(ctx Context, instrument domain.Instrument)
 
 1. Do nothing without a filler or for an instrument that is not crypto.
-2. Read the missing days through prices.MissingDates.
+2. Read the missing days through prices.MissingDates: the days with no price from the first holding or price through the latest price.
 3. Fetch from the first missing day through filler.FetchPrices.
 4. Keep only the bars of missing days and store them through prices.Upsert, so no stored price is replaced.
 5. Log a warning naming the instrument, the provider and the dates that were filled, and another for the days that remain missing.
@@ -43,7 +43,7 @@ Set the provider that fills the days a crypto instrument has no price for, and r
 
 - **2, 3, 4.** log a warning and return: a gap that cannot be filled stays and the next refresh tries again. The caller never sees the error.
 
-Called after RegisterInstrument stores the history and after RefreshInstrument stores the bars, so the gaps of the whole stored series are repaired, not only those since the latest bar.
+Called after RegisterInstrument stores the history and after RefreshInstrument stores the bars, so the gaps of the whole series are repaired, not only those since the latest bar, and the days between the first holding and the provider's first bar are filled.
 
 ## PriceRefresher.RegisterInstrument(ctx Context, draft domain.Instrument) (domain.Instrument, error)
 
