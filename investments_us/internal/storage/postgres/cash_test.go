@@ -111,6 +111,16 @@ func TestOnlyOneOpeningBalance(t *testing.T) {
 	require.ErrorIs(t, err, domain.ErrInvalidInput)
 }
 
+func TestCashAdjustmentAcceptsAnySign(t *testing.T) {
+	store := newTestStore(t)
+	when := date(2026, 3, 1)
+
+	for _, amount := range []string{"10", "-10", "0"} {
+		_, err := recordCash(t, store, domain.CashAdjustment, amount, when)
+		require.NoError(t, err)
+	}
+}
+
 func TestCashRebuildFromOnlyForEntriesThatMoveAStoredBalance(t *testing.T) {
 	store := newTestStore(t)
 	voo := registerETF(t, store, "VOO")

@@ -39,6 +39,7 @@ func TestRecordTransactionEvents(t *testing.T) {
 		{domain.EventSell, "-3", "1560", 6},
 		{domain.EventDividend, "0", "50", 7},
 		{domain.EventTax, "0", "-7.50", 7},
+		{domain.EventTax, "0", "7.50", 7},
 		{domain.EventSplit, "7", "", 8},
 		{domain.EventAdjustment, "0.1", "-50", 9},
 		{domain.EventAdjustment, "-0.1", "", 9},
@@ -55,7 +56,7 @@ func TestRecordTransactionEvents(t *testing.T) {
 	// Empty cash is stored as zero.
 	list, err := store.ListTransactions(context.Background(), domain.TransactionFilter{})
 	require.NoError(t, err)
-	require.Len(t, list, 7)
+	require.Len(t, list, 8)
 	assert.Equal(t, "0", string(list[0].CashAmount))
 }
 

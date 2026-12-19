@@ -18,7 +18,7 @@ snapshots stay securities only; this feature adds cash beside them.
 ## Concepts
 
 **Cash transactions** are account-level cash events that belong to no instrument: an
-opening balance, deposits, withdrawals, interest and account fees. They are distinct from
+opening balance, deposits, withdrawals, interest, account fees and adjustments. They are distinct from
 transactions, the instrument ledger. Together with the cash impact of transactions they
 make up the cash ledger.
 
@@ -28,8 +28,9 @@ equity has a history that is preserved like the securities snapshots.
 ## Behavior
 
 Cash is modelled explicitly and never treated as a security. Cash transactions are a
-separate record of five kinds, each with a sign convention: an opening balance
-(any sign, at most one), deposit and interest (positive), withdrawal and fee (negative).
+separate record of six kinds, each with a sign convention: an opening balance
+(any sign, at most one), an adjustment (any sign), deposit and interest (positive),
+withdrawal and fee (negative).
 Dividends, taxes and trades keep entering through the transaction ledger, and their
 cash impact counts toward cash from there. Nothing is entered twice.
 

@@ -4,12 +4,12 @@
 
 Tool add_cash_transaction. Appends one account-level cash entry through store.Cash.Record. There is no tool to change or delete one.
 
-Description shown to the agent: Append one cash entry that belongs to no instrument: the opening balance, a deposit, a withdrawal, interest or an account fee. Signs are enforced per kind: OPENING_BALANCE any sign, DEPOSIT and INTEREST positive, WITHDRAWAL and FEE negative. Only one opening balance can exist, and cash is reported only from its effective date onward, so record it first. Trades, dividends and taxes are not entered here; their cash impact is counted from add_transaction. Entries cannot be edited or deleted. A balance that goes negative is recorded and reported as an integrity error, never rejected. Returns the stored entry. When the entry changes a balance that cash snapshots already cover, the result includes rebuild_from, the date to pass to rebuild_snapshots; recording never rebuilds on its own.
+Description shown to the agent: Append one cash entry that belongs to no instrument: the opening balance, a deposit, a withdrawal, interest, an account fee or an adjustment. Signs are enforced per kind: OPENING_BALANCE and ADJUSTMENT any sign, DEPOSIT and INTEREST positive, WITHDRAWAL and FEE negative. Only one opening balance can exist, and cash is reported only from its effective date onward, so record it first. Trades, dividends and taxes are not entered here; their cash impact is counted from add_transaction. Entries cannot be edited or deleted. A balance that goes negative is recorded and reported as an integrity error, never rejected. Returns the stored entry. When the entry changes a balance that cash snapshots already cover, the result includes rebuild_from, the date to pass to rebuild_snapshots; recording never rebuilds on its own.
 
 - amount string, required decimal, signed per the kind
 - effective_date string, required YYYY-MM-DD, the date the event economically applies to
 - executed_at string, required RFC 3339
-- kind string, required, one of OPENING_BALANCE, DEPOSIT, WITHDRAWAL, INTEREST, FEE
+- kind string, required, one of OPENING_BALANCE, DEPOSIT, WITHDRAWAL, INTEREST, FEE, ADJUSTMENT
 - notes string, optional
 
 1. Read and parse the parameters.
@@ -33,7 +33,7 @@ Tool list_cash_transactions. Lists cash entries, newest first by effective date.
 Description shown to the agent: List cash entries, not trades, dividends or taxes, newest first by effective date, optionally for one kind and an inclusive effective-date range. Use list_transactions for the instrument ledger.
 
 - from string, optional YYYY-MM-DD, inclusive effective date
-- kind string, optional, one of OPENING_BALANCE, DEPOSIT, WITHDRAWAL, INTEREST, FEE
+- kind string, optional, one of OPENING_BALANCE, DEPOSIT, WITHDRAWAL, INTEREST, FEE, ADJUSTMENT
 - limit int, optional, default 100, maximum 500
 - to string, optional YYYY-MM-DD, inclusive effective date
 
