@@ -19,7 +19,8 @@ const (
 )
 
 // Instrument is a registered tradable. It also serves as an unsaved draft,
-// whose ID is ignored and assigned on insert.
+// whose ID is ignored and assigned on insert. Identifiers are those of the
+// current identity and are filled in by ListInstruments only.
 type Instrument struct {
 	ID             int
 	Symbol         string
@@ -27,6 +28,7 @@ type Instrument struct {
 	Name           string
 	Currency       string
 	InstrumentType string
+	Identifiers    []Identifier
 }
 
 // Normalize trims all fields and upper-cases symbol, exchange, currency and type.

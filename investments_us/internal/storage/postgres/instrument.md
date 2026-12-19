@@ -24,4 +24,4 @@ listInstrumentsSQL = select all instruments ordered by symbol, then exchange.
 
 ## Store.ListInstruments(ctx Context) ([]domain.Instrument, error)
 
-Select via listInstrumentsSQL and return all rows; an empty registry returns an empty slice, not nil.
+Select via listInstrumentsSQL, then attach each instrument's current identifiers from currentIdentifiers (see identity.md), and return all rows; an empty registry returns an empty slice, not nil.

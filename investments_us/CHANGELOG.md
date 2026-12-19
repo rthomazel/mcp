@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.11.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.11.0) feat: dated legal identities for instruments
+
+### feat
+
+- **(instruments)** an instrument keeps a history of legal identities: a name and security identifiers (CUSIP, ISIN, FIGI, SEDOL), each valid from a date. A merger or rename is recorded on the one instrument, so its position, cost, prices and snapshots stay in one place and no ledger entry is created. `record_instrument_identity` closes the current identity the day before the new one and sets the instrument's name, `get_instrument_identities` reads the history of one instrument, and `find_instrument_by_identifier` resolves an identifier and a date to the instrument that held it. `list_instruments` shows the current identifiers only. An identifier cannot belong to two instruments in overlapping periods. Ticker and exchange changes are not covered. See `spc/instrument-identity/spec.md`. A migration adds the `instrument_identities` and `instrument_identifiers` tables.
+
 ## [0.10.1](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.10.1) fix: crypto gaps before the first holding are not reported
 
 ### fix

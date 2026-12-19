@@ -49,7 +49,8 @@ func (s *Store) RegisterInstrument(ctx context.Context, draft domain.Instrument)
 	return instrument, nil
 }
 
-// ListInstruments returns every instrument ordered by symbol, then exchange.
+// ListInstruments returns every instrument ordered by symbol, then exchange,
+// with the identifiers of its current identity.
 func (s *Store) ListInstruments(ctx context.Context) ([]domain.Instrument, error) {
 	rows, err := s.db.QueryxContext(ctx, listInstrumentsSQL)
 	if err != nil {
@@ -71,6 +72,15 @@ func (s *Store) ListInstruments(ctx context.Context) ([]domain.Instrument, error
 
 	if err := rows.Err(); err != nil {
 		return nil, fmt.Errorf("listing instruments: %w", err)
+	}
+
+	current, err := s.currentIdentifiers(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	for index := range instruments {
+		instruments[index].Identifiers = current[instruments[index].ID]
 	}
 
 	return instruments, nil

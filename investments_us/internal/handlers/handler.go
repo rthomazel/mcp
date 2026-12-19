@@ -58,9 +58,43 @@ func (h *Handler) Register(s *server.MCPServer) {
 	), h.HandleAddInstrument)
 
 	s.AddTool(mcp.NewTool("list_instruments",
-		mcp.WithDescription("List every registered instrument with symbol, exchange, name, type and currency, ordered by symbol. Call this to learn which symbols exist and which need an exchange to be unambiguous."),
+		mcp.WithDescription("List every registered instrument with symbol, exchange, name, type and currency, ordered by symbol, and the current security identifiers when it has any. Call this to learn which symbols exist and which need an exchange to be unambiguous. The identity history is not listed; get_instrument_identities returns it for one instrument."),
 		mcp.WithReadOnlyHintAnnotation(true),
 	), h.HandleListInstruments)
+
+	s.AddTool(mcp.NewTool("record_instrument_identity",
+		mcp.WithDescription("Record a change of an instrument's legal identity, such as a merger into a successor fund under the same ticker or a rename: its name and security identifiers (CUSIP, ISIN, FIGI, SEDOL) from an effective date on. The instrument's quantities, cost, prices, snapshots and P&L are untouched and no ledger entry is created; its displayed name becomes the new name. The previous identity ends the day before. The first identity recorded for an instrument opens its history. Rejected when the date is not after the current identity's start, when the name and identifiers repeat the current identity, or when another instrument holds one of the identifiers in an overlapping period. It does not change the ticker or the exchange."),
+		mcp.WithString("symbol", mcp.Required(), mcp.Description("Ticker symbol of a registered instrument.")),
+		mcp.WithString("exchange", mcp.Description(exchangeText)),
+		mcp.WithString("name", mcp.Required(), mcp.Description("Legal name from the effective date on.")),
+		mcp.WithString("effective_date", mcp.Required(), mcp.Description("First day of the new identity, "+dateDescription)),
+		mcp.WithArray("identifiers", mcp.Description("Optional. Security identifiers of the new identity."), mcp.Items(map[string]any{
+			"type": "object",
+			"properties": map[string]any{
+				"type":  map[string]any{"type": "string", "enum": []string{"CUSIP", "ISIN", "FIGI", "SEDOL"}},
+				"value": map[string]any{"type": "string"},
+			},
+			"required": []string{"type", "value"},
+		})),
+		mcp.WithString("note", mcp.Description("Optional. Reason or source, up to 1000 characters.")),
+		mcp.WithReadOnlyHintAnnotation(false),
+		mcp.WithDestructiveHintAnnotation(false),
+	), h.HandleRecordInstrumentIdentity)
+
+	s.AddTool(mcp.NewTool("get_instrument_identities",
+		mcp.WithDescription("Read the identity history of one instrument, oldest first: each legal name and its security identifiers with the first day and last day it applied; the last day is null for the current identity. list_instruments shows only the current identifiers."),
+		mcp.WithString("symbol", mcp.Required(), mcp.Description("Ticker symbol of a registered instrument.")),
+		mcp.WithString("exchange", mcp.Description(exchangeText)),
+		mcp.WithReadOnlyHintAnnotation(true),
+	), h.HandleGetInstrumentIdentities)
+
+	s.AddTool(mcp.NewTool("find_instrument_by_identifier",
+		mcp.WithDescription("Find the instrument that held a security identifier on a date, for matching a broker statement row to an instrument. Returns the instrument, or null when none held it on that date."),
+		mcp.WithString("type", mcp.Required(), mcp.Enum("CUSIP", "ISIN", "FIGI", "SEDOL"), mcp.Description("Identifier type.")),
+		mcp.WithString("value", mcp.Required(), mcp.Description("Identifier value, such as US0378331005 for an ISIN.")),
+		mcp.WithString("date", mcp.Required(), mcp.Description("Date to resolve at, "+dateDescription)),
+		mcp.WithReadOnlyHintAnnotation(true),
+	), h.HandleFindInstrumentByIdentifier)
 
 	s.AddTool(mcp.NewTool("add_transaction",
 		mcp.WithDescription("Append one ledger entry for a registered instrument. Signs are enforced per event type, and only BUY and SELL may carry a fee: BUY has positive quantity_change and negative cash_amount, SELL negative quantity and positive cash, DIVIDEND zero quantity and positive cash, TAX zero quantity and negative cash, SPLIT a nonzero quantity and no cash, ADJUSTMENT a nonzero quantity with optional cash. Holdings are long-only: an entry that would make ownership negative at any point in the timeline, backdated ones included, fails and writes nothing, and the error names the instrument, date and running quantity. Entries cannot be edited or deleted. Returns the stored entry. A buy or other entry that adds quantity to an instrument that was not held also fetches that instrument's prices from its latest stored date through today, so a new or re-opened position is valued right away; the result reports how many bars were stored, or the error text when that fetch failed, in which case the entry is still recorded and refresh_prices retries. When the entry changes history that snapshots already cover, the result includes rebuild_from, the date to pass to rebuild_snapshots; recording never rebuilds on its own. A crypto entry's cash_amount counts toward its cost basis but never moves the cash balance, since crypto is bought outside the portfolio's cash."),

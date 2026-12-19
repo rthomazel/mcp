@@ -4,12 +4,15 @@
 
 1. RegisterInstrument(ctx Context, draft Instrument) (Instrument, error)
 2. ListInstruments(ctx Context) ([]Instrument, error)
-3. RecordTransaction(ctx Context, draft DraftTransaction) (RecordResult, error)
-4. ListTransactions(ctx Context, filter TransactionFilter) ([]Transaction, error)
-5. GetPositions(ctx Context, date *Date) (PositionsResult, error)
-6. GetPortfolio(ctx Context, date *Date) (Portfolio, error)
-7. GetStatus(ctx Context) (Status, error)
-8. GetValueHistory(ctx Context, filter HistoryFilter) (ValueHistory, error)
+3. RecordInstrumentIdentity(ctx Context, draft DraftIdentity) (Identity, error)
+4. ListInstrumentIdentities(ctx Context, instrumentID int) ([]Identity, error)
+5. FindInstrumentByIdentifier(ctx Context, identifier Identifier, date Date) (*Instrument, error)
+6. RecordTransaction(ctx Context, draft DraftTransaction) (RecordResult, error)
+7. ListTransactions(ctx Context, filter TransactionFilter) ([]Transaction, error)
+8. GetPositions(ctx Context, date *Date) (PositionsResult, error)
+9. GetPortfolio(ctx Context, date *Date) (Portfolio, error)
+10. GetStatus(ctx Context) (Status, error)
+11. GetValueHistory(ctx Context, filter HistoryFilter) (ValueHistory, error)
 
 The generic store, for everything that has no narrower store: instruments, the ledger and the read-only reports. Groups of related methods have their own stores below. Tests mock each store with mockery. Implemented by internal/storage/postgres.
 Each method of every store is a self-contained unit of work in its own transaction; composing several store calls into one transaction is not supported.
@@ -20,7 +23,19 @@ Normalizes and validates draft, then inserts it. Returns ErrInvalidInput, or Err
 
 ### ListInstruments(ctx Context) ([]Instrument, error)
 
-Returns every instrument ordered by symbol, then exchange; an empty registry is an empty slice.
+Returns every instrument ordered by symbol, then exchange, each with the identifiers of its current identity; an empty registry is an empty slice.
+
+### RecordInstrumentIdentity(ctx Context, draft DraftIdentity) (Identity, error)
+
+Normalizes and validates draft, then appends the identity to the instrument's chain: the open identity ends the day before the draft's date, the new one opens, and the instrument's name becomes the draft's. Returns ErrInvalidInput, ErrInstrumentNotFound, or ErrInvalidInput for a date not after the current identity's start, a repeat of the current identity, or an identifier another instrument holds in an overlapping period. Nothing is written on error. It touches no ledger, price or snapshot row.
+
+### ListInstrumentIdentities(ctx Context, instrumentID int) ([]Identity, error)
+
+The instrument's identities, oldest first; empty when none was recorded. Returns ErrInstrumentNotFound.
+
+### FindInstrumentByIdentifier(ctx Context, identifier Identifier, date Date) (*Instrument, error)
+
+The instrument whose identity held the identifier on date, nil when none did. Returns ErrInvalidInput for an unknown identifier type.
 
 ### RecordTransaction(ctx Context, draft DraftTransaction) (RecordResult, error)
 
