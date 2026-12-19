@@ -139,8 +139,8 @@ func validateSigns(event EventType, quantity, cash int) error {
 		quantityOK, cashOK = quantity == 0, cash > 0
 		quantityRule, cashRule = "zero", "positive"
 	case EventTax:
-		quantityOK, cashOK = quantity == 0, cash < 0
-		quantityRule, cashRule = "zero", "negative"
+		quantityOK, cashOK = quantity == 0, cash != 0
+		quantityRule, cashRule = "zero", "non-zero"
 	case EventSplit:
 		quantityOK, cashOK = quantity != 0, cash == 0
 		quantityRule, cashRule = "non-zero", "zero"

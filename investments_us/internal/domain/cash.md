@@ -5,6 +5,7 @@ CashDeposit = "DEPOSIT"
 CashWithdrawal = "WITHDRAWAL"
 CashInterest = "INTEREST"
 CashFee = "FEE"
+CashAdjustment = "ADJUSTMENT"
 
 # Types
 
@@ -69,7 +70,7 @@ A stored daily cash balance, one per snapshot date. Written with the securities 
 3. if executed at or effective date is zero, return ErrInvalidInput.
 4. if notes exceed maxNotesLength, return ErrInvalidInput.
 5. Check the sign by kind, returning ErrInvalidInput naming the amount:
-   1. OPENING_BALANCE: any sign, including zero.
+   1. OPENING_BALANCE and ADJUSTMENT: any sign, including zero.
    2. DEPOSIT and INTEREST: positive.
    3. WITHDRAWAL and FEE: negative.
 6. Return nil.

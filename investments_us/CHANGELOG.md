@@ -1,5 +1,12 @@
 # CHANGELOG
 
+## [0.12.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.12.0) feat: cash adjustments and tax reversals
+
+### feat
+
+- **(cash)** a new cash kind, `ADJUSTMENT`, takes any sign, for a signed correction that is none of the other kinds, such as a fee refund. A migration widens the cash sign constraint.
+- **(transactions)** a `TAX` entry takes any non-zero cash, so a withholding that the broker later refunds is recorded as a positive tax instead of being netted away. A migration replaces the event sign constraint; existing rows are unaffected.
+
 ## [0.11.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.11.0) feat: dated legal identities for instruments
 
 ### feat

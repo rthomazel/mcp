@@ -68,7 +68,7 @@ Effective date is supplied by the caller. There is no market calendar, so an eve
    1. BUY: quantity positive, cash negative.
    2. SELL: quantity negative, cash positive.
    3. DIVIDEND: quantity zero, cash positive.
-   4. TAX: quantity zero, cash negative.
+   4. TAX: quantity zero, cash non-zero; positive cash is allowed for a tax reversal.
    5. SPLIT: quantity non-zero, cash zero.
    6. ADJUSTMENT: quantity non-zero, cash any.
 6. if a fee is given and does not parse, or is negative, return ErrInvalidInput.

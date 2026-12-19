@@ -94,7 +94,7 @@ Six event types exist, each with a sign convention for quantity and cash.
 - Buy: quantity increases, cash is negative.
 - Sell: quantity decreases, cash is positive.
 - Dividend: no quantity change, cash is positive.
-- Tax: no quantity change, cash is negative.
+- Tax: no quantity change, cash is non-zero: negative for a withholding, positive for a reversal that refunds one.
 - Split: a quantity adjustment with no cash. Used for splits and reverse splits.
 - Adjustment: a quantity adjustment with optional cash. Used for reinvested
   dividends and manual fixes.

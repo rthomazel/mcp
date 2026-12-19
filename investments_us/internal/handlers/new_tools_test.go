@@ -80,6 +80,18 @@ func TestAddCashTransactionParsesAndReportsRebuildFrom(t *testing.T) {
 	assert.Equal(t, "100.5", body["cash_transaction"].(map[string]any)["amount"])
 }
 
+func TestAddCashAdjustmentAcceptsSignedAmount(t *testing.T) {
+	store := &cashStore{}
+
+	result, err := cashHandler(store).HandleAddCashTransaction(context.Background(), request(map[string]any{
+		"kind": "adjustment", "amount": "-10", "executed_at": "2026-11-03T15:00:00Z", "effective_date": "2026-11-03",
+	}))
+
+	decode(t, result, err)
+	assert.Equal(t, domain.CashAdjustment, store.cashDraft.Kind)
+	assert.Equal(t, "-10", string(store.cashDraft.Amount))
+}
+
 func TestAddCashTransactionRejectsBadInput(t *testing.T) {
 	handler := cashHandler(&cashStore{})
 

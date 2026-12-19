@@ -9,14 +9,15 @@ import (
 // CashKind is one of the Cash constants.
 type CashKind string
 
-// Cash kinds. Signs: the opening balance takes any, deposit and interest are
-// positive, withdrawal and fee are negative.
+// Cash kinds. Signs: the opening balance and adjustment take any sign, deposit
+// and interest are positive, withdrawal and fee are negative.
 const (
 	CashOpeningBalance CashKind = "OPENING_BALANCE"
 	CashDeposit        CashKind = "DEPOSIT"
 	CashWithdrawal     CashKind = "WITHDRAWAL"
 	CashInterest       CashKind = "INTEREST"
 	CashFee            CashKind = "FEE"
+	CashAdjustment     CashKind = "ADJUSTMENT"
 )
 
 // CashTransaction is an account-level cash event that belongs to no
@@ -90,6 +91,8 @@ func (c CashTransaction) Validate() error {
 	}
 
 	switch c.Kind {
+	case CashOpeningBalance, CashAdjustment:
+		// These kinds accept any sign, including zero.
 	case CashDeposit, CashInterest:
 		if amount.Sign() <= 0 {
 			return fmt.Errorf("%w: %s amount must be positive, got %s", ErrInvalidInput, c.Kind, amount)
@@ -124,7 +127,7 @@ func (f CashTransactionFilter) Normalize() (CashTransactionFilter, error) {
 
 func (k CashKind) valid() bool {
 	switch k {
-	case CashOpeningBalance, CashDeposit, CashWithdrawal, CashInterest, CashFee:
+	case CashOpeningBalance, CashDeposit, CashWithdrawal, CashInterest, CashFee, CashAdjustment:
 		return true
 	}
 
