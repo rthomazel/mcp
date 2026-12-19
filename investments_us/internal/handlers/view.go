@@ -16,6 +16,21 @@ type instrumentView struct {
 	Name           string `json:"name"`
 	InstrumentType string `json:"instrument_type"`
 	Currency       string `json:"currency"`
+	// Identifiers of the current identity, when it has any.
+	Identifiers []identifierView `json:"identifiers,omitempty"`
+}
+
+type identifierView struct {
+	Type  string `json:"type"`
+	Value string `json:"value"`
+}
+
+type identityView struct {
+	Name        string           `json:"name"`
+	Identifiers []identifierView `json:"identifiers"`
+	ValidFrom   string           `json:"valid_from"`
+	ValidTo     *string          `json:"valid_to"`
+	Note        string           `json:"note,omitempty"`
 }
 
 type transactionView struct {
@@ -173,6 +188,23 @@ func toInstrumentView(instrument domain.Instrument) instrumentView {
 	return instrumentView{
 		Symbol: instrument.Symbol, Exchange: instrument.Exchange, Name: instrument.Name,
 		InstrumentType: instrument.InstrumentType, Currency: instrument.Currency,
+		Identifiers: toIdentifierViews(instrument.Identifiers),
+	}
+}
+
+func toIdentifierViews(identifiers []domain.Identifier) []identifierView {
+	views := make([]identifierView, 0, len(identifiers))
+	for _, identifier := range identifiers {
+		views = append(views, identifierView{Type: identifier.Type, Value: identifier.Value})
+	}
+
+	return views
+}
+
+func toIdentityView(identity domain.Identity) identityView {
+	return identityView{
+		Name: identity.Name, Identifiers: toIdentifierViews(identity.Identifiers),
+		ValidFrom: formatDate(identity.ValidFrom), ValidTo: formatOptionalDate(identity.ValidTo), Note: identity.Note,
 	}
 }
 

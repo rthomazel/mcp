@@ -42,8 +42,10 @@ func driftOn(side string) *domain.AllocationDrift {
 	return &domain.AllocationDrift{
 		Date: day(11, 20), Unregistered: []string{"NOPE"},
 		Groups: []domain.GroupAllocation{
-			{Name: "us-core", AllocationPercent: "17.5", Side: side, StayStart: &stay,
-				Members: []domain.MemberAllocation{{Symbol: "VOO", AllocationPercent: "10"}}},
+			{
+				Name: "us-core", AllocationPercent: "17.5", Side: side, StayStart: &stay,
+				Members: []domain.MemberAllocation{{Symbol: "VOO", AllocationPercent: "10"}},
+			},
 			{Name: "gold", AllocationPercent: "7"},
 		},
 	}

@@ -42,7 +42,7 @@ If format and tests are passing, dev is complete. CI runs the linter.
 be more minimalistic: we need the right answer, call out hypotheses explicitly.
 avoid single letter vars if their scope is not small.
 when we refactor, minimize renames.
-run formatter as last step after making code changes.
+run formatter as last step after making code changes. Formatting files unrelated to the work is fine, keep what the formatter changes.
 go: run go mod tidy after making changes to go.mod and dependencies.
 go: avoid multi line if conditions with samber/lo functions.
 go: write functions in call order — entry point first, then the functions it calls, and so on.

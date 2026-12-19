@@ -18,6 +18,18 @@ type GenericStore interface {
 	RegisterInstrument(ctx context.Context, draft Instrument) (Instrument, error)
 	// ListInstruments returns every instrument ordered by symbol, then exchange.
 	ListInstruments(ctx context.Context) ([]Instrument, error)
+	// RecordInstrumentIdentity normalizes and validates draft, then closes the
+	// instrument's current identity the day before draft.EffectiveDate, opens the
+	// new one and sets the instrument's name. Returns ErrInstrumentNotFound, or
+	// ErrInvalidInput for a date not after the current identity's start, a repeat
+	// of the current identity, or an identifier held by another instrument.
+	RecordInstrumentIdentity(ctx context.Context, draft DraftIdentity) (Identity, error)
+	// ListInstrumentIdentities returns the instrument's identities, oldest first.
+	// Returns ErrInstrumentNotFound.
+	ListInstrumentIdentities(ctx context.Context, instrumentID int) ([]Identity, error)
+	// FindInstrumentByIdentifier returns the instrument that held the identifier
+	// on date, nil when none did. Returns ErrInvalidInput for an unknown type.
+	FindInstrumentByIdentifier(ctx context.Context, identifier Identifier, date Date) (*Instrument, error)
 	// RecordTransaction validates draft, serializes with other writers of the
 	// same instrument, inserts it and verifies the ledger stays long-only.
 	// Returns ErrInvalidInput, ErrInstrumentNotFound or a NegativeBalanceError.

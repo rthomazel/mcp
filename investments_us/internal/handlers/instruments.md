@@ -26,7 +26,7 @@ Description shown to the agent: Register a USD-quoted stock, ETF, fund or crypto
 
 Tool list_instruments. No parameters. Returns every instrument ordered by symbol, then exchange.
 
-Description shown to the agent: List every registered instrument with symbol, exchange, name, type and currency, ordered by symbol. Call this to learn which symbols exist and which need an exchange to be unambiguous.
+Description shown to the agent: List every registered instrument with symbol, exchange, name, type and currency, ordered by symbol, and the current security identifiers when it has any. Call this to learn which symbols exist and which need an exchange to be unambiguous. The identity history is not listed; get_instrument_identities returns it for one instrument.
 
 #### Errors
 

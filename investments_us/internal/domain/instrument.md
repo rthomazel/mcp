@@ -20,6 +20,9 @@ currencyUSD = "USD", the only supported currency.
 4. Name string
 5. Currency string
 6. InstrumentType string
+7. Identifiers []Identifier
+
+Identifiers are those of the instrument's current identity (see identity.md); only ListInstruments fills them, and registration ignores them. Name always follows the current identity once one is recorded.
 
 An Instrument also serves as a draft that is not yet saved: its ID is ignored and assigned on insert. Implementations name such variables draft.
 
