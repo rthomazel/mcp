@@ -43,6 +43,8 @@ type transactionView struct {
 	EffectiveDate  string  `json:"effective_date"`
 	Notes          *string `json:"notes"`
 	Fee            string  `json:"fee"`
+	// PriceCheck is on SPLIT entries only.
+	PriceCheck *priceCheckView `json:"price_check,omitempty"`
 }
 
 type positionView struct {
@@ -209,12 +211,20 @@ func toIdentityView(identity domain.Identity) identityView {
 }
 
 func toTransactionView(entry domain.Transaction, instrument domain.Instrument) transactionView {
-	return transactionView{
+	view := transactionView{
 		Symbol: instrument.Symbol, Exchange: instrument.Exchange, EventType: string(entry.EventType),
 		QuantityChange: string(entry.QuantityChange), CashAmount: string(entry.CashAmount),
 		ExecutedAt: entry.ExecutedAt.UTC().Format(time.RFC3339), EffectiveDate: formatDate(entry.EffectiveDate),
 		Notes: entry.Notes, Fee: string(entry.Fee),
 	}
+
+	if check := entry.PriceCheck; check != nil {
+		view.PriceCheck = &priceCheckView{
+			Outcome: check.Outcome, Ratio: optionalText(string(check.Ratio)), MatchedDate: formatOptionalDate(check.MatchedDate),
+		}
+	}
+
+	return view
 }
 
 func toPositionViews(positions []domain.Position, instruments map[int]domain.Instrument) []positionView {
@@ -388,13 +398,11 @@ type instrumentStatusView struct {
 	PriceIssue      *string `json:"price_issue"`
 }
 
-type splitCheckView struct {
-	Symbol        string  `json:"symbol"`
-	Exchange      string  `json:"exchange"`
-	EffectiveDate string  `json:"effective_date"`
-	Ratio         *string `json:"ratio"`
-	Outcome       string  `json:"outcome"`
-	MatchedDate   *string `json:"matched_date"`
+// priceCheckView is whether the price series confirms a split's date; matched_date is set only for a misdated split.
+type priceCheckView struct {
+	Outcome     string  `json:"outcome"`
+	Ratio       *string `json:"ratio"`
+	MatchedDate *string `json:"matched_date"`
 }
 
 type statusView struct {
@@ -408,7 +416,6 @@ type statusView struct {
 	NeedsAttention     []updateView           `json:"needs_attention"`
 	GivenUpEvents      []eventView            `json:"given_up_events"`
 	ExpiredEvents      []eventView            `json:"expired_events"`
-	Splits             []splitCheckView       `json:"splits"`
 }
 
 // eventView never carries the event payload.
@@ -539,17 +546,8 @@ func toStatusView(status domain.Status) statusView {
 		})
 	}
 
-	splits := make([]splitCheckView, 0, len(status.Splits))
-	for _, split := range status.Splits {
-		splits = append(splits, splitCheckView{
-			Symbol: split.Symbol, Exchange: split.Exchange, EffectiveDate: formatDate(split.EffectiveDate),
-			Ratio: optionalText(string(split.Ratio)), Outcome: split.Outcome, MatchedDate: formatOptionalDate(split.MatchedDate),
-		})
-	}
-
 	return statusView{
-		Splits: splits,
-		Date:   formatDate(status.Date), Healthy: status.Healthy, Reasons: status.Reasons, Instruments: instruments,
+		Date: formatDate(status.Date), Healthy: status.Healthy, Reasons: status.Reasons, Instruments: instruments,
 		LatestPriceDate: formatOptionalDate(status.LatestPriceDate), LatestSnapshotDate: formatOptionalDate(status.LatestSnapshotDate),
 		SnapshotMissing: status.SnapshotMissing, NeedsAttention: toUpdateViews(status.NeedsAttention),
 		GivenUpEvents: toEventViews(status.GivenUpEvents), ExpiredEvents: toEventViews(status.ExpiredEvents),

@@ -34,7 +34,8 @@ type Transaction struct {
 	ExecutedAt     time.Time
 	EffectiveDate  Date
 	Notes          *string
-	Fee            Decimal // zero when none; part of CashAmount, BUY and SELL only
+	Fee            Decimal     // zero when none; part of CashAmount, BUY and SELL only
+	PriceCheck     *SplitCheck // set on a SPLIT entry when listed: whether the price series confirms its date
 }
 
 // DraftTransaction is caller input that is not yet saved. An empty cash

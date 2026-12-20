@@ -35,6 +35,15 @@ func seedSplitPrices(t *testing.T, store *Stores, instrumentID int, start, effec
 	}
 }
 
+func listFor(t *testing.T, store *Stores, instrumentID int) []domain.Transaction {
+	t.Helper()
+
+	entries, err := store.ListTransactions(context.Background(), domain.TransactionFilter{InstrumentID: &instrumentID})
+	require.NoError(t, err)
+
+	return entries
+}
+
 func splitsOf(t *testing.T, store *Stores) []domain.SplitCheck {
 	t.Helper()
 
@@ -54,7 +63,14 @@ func TestSplitCheckConfirmsASplitOnTheDayThePricesChange(t *testing.T) {
 	// The close moves against the ratio that day; the adjusted close factor still shows the split.
 	seedSplitPrices(t, store, fund.ID, start, effective, "300", "100", "40")
 
-	assert.Empty(t, splitsOf(t, store))
+	assert.Empty(t, splitsOf(t, store), "a confirmed split is not a reason")
+
+	entries := listFor(t, store, fund.ID)
+	require.Len(t, entries, 2)
+	assert.Equal(t, domain.EventSplit, entries[0].EventType)
+	require.NotNil(t, entries[0].PriceCheck)
+	assert.Equal(t, domain.SplitConfirmed, entries[0].PriceCheck.Outcome)
+	assert.Nil(t, entries[1].PriceCheck, "only a split carries a check")
 }
 
 func TestSplitCheckReportsASplitRecordedADayEarly(t *testing.T) {
@@ -76,6 +92,11 @@ func TestSplitCheckReportsASplitRecordedADayEarly(t *testing.T) {
 	assert.Equal(t, effective, *split.MatchedDate)
 	assert.Equal(t, domain.Decimal("3.000000"), split.Ratio)
 	assert.False(t, status.Healthy)
+	entries := listFor(t, store, fund.ID)
+	require.NotNil(t, entries[0].PriceCheck)
+	assert.Equal(t, domain.SplitMisdated, entries[0].PriceCheck.Outcome)
+	assert.Equal(t, effective, *entries[0].PriceCheck.MatchedDate)
+
 	assert.Contains(t, status.Reasons, "SPL split recorded on 2026-03-05 but prices change on 2026-03-06 (ratio 3.000000); correct the ledger and rebuild snapshots")
 }
 

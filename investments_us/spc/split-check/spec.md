@@ -51,27 +51,35 @@ the step of any split, which is at least half again.
 
 ## Behavior
 
-Status reports, for each split in the ledger, one of four outcomes:
+Each split is judged one of four ways:
 
-- **Confirmed.** The matching date is the effective date. Nothing is reported.
-- **Misdated.** There is a matching date and it is not the effective date. This needs attention, and the reason names the
-  instrument, the recorded date, the matching date and the ratio.
+- **Confirmed.** The matching date is the effective date.
+- **Misdated.** There is a matching date and it is not the effective date. This needs attention.
 - **No match.** There are prices on both sides of the effective date, and no date in the window has a step within the
-  tolerance of the inverse ratio. This needs attention: the ratio, the date or the prices are wrong, and the check cannot say which.
-- **Unverified.** There is no price on or after the effective date, or none before it, so the step cannot be computed. This
-  is listed without affecting the verdict. A split recorded the evening before its effective date is in this state until the
-  next price refresh, which is expected. Missing prices for a held instrument are already status's to report.
+  tolerance of the inverse ratio. This needs attention: the ratio, the date or the prices are wrong, and the check cannot
+  say which.
+- **Unverified.** There is no price on or after the effective date, or none before it, so the step cannot be computed. A
+  split recorded the evening before its effective date is in this state until the next price refresh, which is expected,
+  and it never affects the verdict. Missing prices for a held instrument are already status's to report.
 
 The check covers every split in the ledger, not only those of held instruments, because a closed position's history feeds
 the value series and the all-time high.
 
-An item clears when the ledger is corrected: the next status call judges the entry as it now stands. Entries cannot be
-edited through the tools, so the reason says the correction is a ledger change followed by a snapshot rebuild from the
-earlier of the two dates, and points to the ledger replay document, where a past correction is written up.
+### Where it is reported
 
-### Where it runs
+Status carries no list of splits, because on a healthy ledger it would be an empty list on every call. A misdated or
+unmatched split is a reason, and so makes the verdict need attention; the reason names the instrument, the recorded date,
+the matching date when there is one and the ratio. It says the correction is a ledger change followed by a snapshot rebuild
+from the earlier of the two dates, since entries cannot be edited through the tools, and the ledger replay document records
+a past correction. An item clears when the ledger is corrected: the next status call judges the entry as it now stands.
 
-Only in status. Recording a split cannot check it, because the usual moment to record one is when the broker reports it,
+Listing the ledger entries of an instrument returns its splits with the outcome. Each SPLIT entry carries a price check
+holding the outcome of the four above, the ratio, and the matching date for a misdated one; other entries carry none. This
+is where an unverified split is visible, and where a confirmed one can be seen to be confirmed.
+
+### Where it is judged
+
+Recording a split cannot check it, because the usual moment to record one is when the broker reports it,
 before the first price on or after the effective date exists, so the outcome would be unverified almost every time. The
 ledger rebuild also wrote its entries with a script, bypassing the recording tool, so a check there would not have run.
 A check on the stored ledger, whenever status is read, sees both.

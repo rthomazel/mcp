@@ -1,5 +1,6 @@
 # Constants
 
+SplitConfirmed = "confirmed", the price series changes on the recorded date.
 SplitMisdated = "misdated", the price series changes on a different date than the recorded one.
 SplitNoMatch = "no_match", no date near the recorded one fits the split ratio.
 SplitUnverified = "unverified", there are no prices on one side of the recorded date, so the split cannot be judged.
@@ -8,14 +9,15 @@ SplitUnverified = "unverified", there are no prices on one side of the recorded 
 
 ## SplitCheck
 
-1. Symbol string
-2. Exchange string
-3. EffectiveDate Date, the date the ledger records the split on
-4. Ratio Decimal, shares after the split over shares before it, empty when there were no shares before
-5. Outcome string, one of the split constants
-6. MatchedDate *Date, the date the price series changes, set only for a misdated split
+1. InstrumentID int
+2. Symbol string
+3. Exchange string
+4. EffectiveDate Date, the date the ledger records the split on
+5. Ratio Decimal, shares after the split over shares before it, empty when there were no shares before
+6. Outcome string, one of the split constants
+7. MatchedDate *Date, the date the price series changes, set only for a misdated split
 
-A recorded split that the price series does not confirm. A confirmed split is not a SplitCheck. The store judges it, as in 2026-12-20-split-date-check.
+The result of checking one recorded split against the price series, judged by the store as in 2026-12-20-split-date-check. Status carries only the ones that need attention, and only as reasons; the full result for each split is on the listed ledger entry.
 
 ## InstrumentStatus
 
@@ -39,7 +41,7 @@ Price freshness of one held instrument. Stale uses the same threshold as the por
 8. NeedsAttention []Update, failed or incomplete runs not yet superseded, newest first, limited to defaultListLimit
 9. GivenUpEvents []Event, outbox events given up on and not yet expired, newest first, limited to defaultListLimit
 10. ExpiredEvents []Event, outbox events not fully handled and expired, including ones given up on earlier, newest first, limited to defaultListLimit
-11. Splits []SplitCheck, recorded splits the price series does not confirm, ordered by symbol, exchange and date, for held and sold instruments alike
+11. Splits []SplitCheck, recorded splits that need attention, ordered by symbol, exchange and date, for held and sold instruments alike. The handler does not return the list, only its reasons.
 
 The health view. The raw updates log stays available through Updates.List. A snapshot missing for a price date that was just fetched is reported as a fact, not hidden: it is expected until the next price refresh run or a rebuild.
 

@@ -49,7 +49,7 @@ Recording never rebuilds snapshots; telling the agent when a rebuild is needed i
 
 Tool list_transactions. Lists ledger entries, newest first by ledger order.
 
-Description shown to the agent: List ledger entries newest first by ledger order, optionally for one instrument, one event type such as DIVIDEND, and an inclusive effective-date range. Returns each entry with its symbol and exchange.
+Description shown to the agent: List ledger entries newest first by ledger order, optionally for one instrument, one event type such as DIVIDEND, and an inclusive effective-date range. Returns each entry with its symbol and exchange. A SPLIT entry also carries a price_check: whether the price series changes on its effective date (confirmed), on another date (misdated, with matched_date), or not at a size that fits its ratio (no_match), or cannot be judged yet because prices are missing on one side of the date (unverified).
 
 - exchange string, optional
 - event_type string, optional, one of BUY, SELL, DIVIDEND, TAX, SPLIT, ADJUSTMENT

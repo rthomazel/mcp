@@ -14,20 +14,22 @@ type InstrumentStatus struct {
 	PriceIssue      string // empty when fresh, otherwise PriceIssueMissing or PriceIssueStale
 }
 
-// Outcomes of checking a recorded split against the price series. A confirmed split is not reported.
+// Outcomes of checking a recorded split against the price series. Status reports only the ones that need attention.
 const (
+	SplitConfirmed  = "confirmed"  // the price series changes on the recorded date
 	SplitMisdated   = "misdated"   // the price series changes on another date than the recorded one
 	SplitNoMatch    = "no_match"   // no date near the recorded one fits the split ratio
 	SplitUnverified = "unverified" // prices on one side of the date are missing, so it cannot be judged
 )
 
-// SplitCheck is a recorded split that the price series does not confirm.
+// SplitCheck is the result of checking one recorded split against the price series.
 type SplitCheck struct {
+	InstrumentID  int
 	Symbol        string
 	Exchange      string
 	EffectiveDate Date
 	Ratio         Decimal // shares after the split over shares before
-	Outcome       string  // SplitMisdated, SplitNoMatch or SplitUnverified
+	Outcome       string  // one of the split constants
 	MatchedDate   *Date   // where the series changes; nil unless misdated
 }
 
@@ -43,7 +45,7 @@ type Status struct {
 	NeedsAttention     []Update
 	GivenUpEvents      []Event      // outbox events given up on and not yet expired, newest first
 	ExpiredEvents      []Event      // outbox events not fully handled and expired; never affect health
-	Splits             []SplitCheck // recorded splits the price series does not confirm, closed positions included
+	Splits             []SplitCheck // recorded splits that need attention, closed positions included; summarized in Reasons only
 }
 
 // Summarize fills Reasons and Healthy from the other fields.

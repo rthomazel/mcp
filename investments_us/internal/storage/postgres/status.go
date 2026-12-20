@@ -30,12 +30,14 @@ ORDER BY i.symbol, i.exchange`
 	// step of a date is the adjusted close factor of the day before over that of the date: the provider restates
 	// past adjusted closes by the split factor, so on the effective date the step is the inverse ratio whatever
 	// the market did. The match is the closest step within the window, inside the tolerance. $1 is the tolerance
-	// as a decimal, $2 the window in price dates either side of the effective date.
+	// as a decimal, $2 the window in price dates either side of the effective date, $3 an instrument to restrict
+	// to or null, $4 whether confirmed splits are returned too.
 	splitCheckSQL = `
 WITH running AS (
     SELECT t.instrument_id, t.event_type, t.quantity_change, t.effective_date,
            SUM(t.quantity_change) OVER (PARTITION BY t.instrument_id ORDER BY t.effective_date, t.executed_at, t.id) AS quantity_after
     FROM transactions t
+    WHERE $3::int IS NULL OR t.instrument_id = $3
 ), splits AS (
     SELECT instrument_id, effective_date, quantity_after / NULLIF(quantity_after - quantity_change, 0) AS ratio
     FROM running
@@ -73,11 +75,11 @@ WITH running AS (
                 ELSE 'misdated' END AS outcome
     FROM judged j
 )
-SELECT i.symbol, i.exchange, o.effective_date, ROUND(o.ratio, 6)::text, o.outcome,
+SELECT o.instrument_id, i.symbol, i.exchange, o.effective_date, ROUND(o.ratio, 6)::text, o.outcome,
        CASE WHEN o.outcome = 'misdated' THEN o.matched_date END AS matched_date
 FROM outcomes o
 JOIN instruments i ON i.id = o.instrument_id
-WHERE o.outcome <> 'confirmed'
+WHERE $4::bool OR o.outcome <> 'confirmed'
 ORDER BY i.symbol, i.exchange, o.effective_date`
 
 	// A price date is covered by a completed snapshots run for it or a completed rebuild containing it.
@@ -153,7 +155,7 @@ func (s *Store) GetStatus(ctx context.Context) (domain.Status, error) {
 		status.SnapshotMissing = !done
 	}
 
-	if status.Splits, err = s.splitChecks(ctx); err != nil {
+	if status.Splits, err = s.splitChecks(ctx, nil, false); err != nil {
 		return domain.Status{}, err
 	}
 
@@ -205,8 +207,10 @@ func (s *Store) heldInstrumentStatus(ctx context.Context, today domain.Date) ([]
 	return instruments, nil
 }
 
-func (s *Store) splitChecks(ctx context.Context) ([]domain.SplitCheck, error) {
-	rows, err := s.db.QueryxContext(ctx, splitCheckSQL, splitMatchTolerance, splitMatchWindow)
+// splitChecks judges the recorded splits of one instrument, or of all when instrumentID is nil, and leaves out the
+// confirmed ones unless withConfirmed.
+func (s *Store) splitChecks(ctx context.Context, instrumentID *int, withConfirmed bool) ([]domain.SplitCheck, error) {
+	rows, err := s.db.QueryxContext(ctx, splitCheckSQL, splitMatchTolerance, splitMatchWindow, instrumentID, withConfirmed)
 	if err != nil {
 		return nil, fmt.Errorf("checking splits against prices: %w", err)
 	}
@@ -221,7 +225,7 @@ func (s *Store) splitChecks(ctx context.Context) ([]domain.SplitCheck, error) {
 			matched sql.NullTime
 		)
 
-		if err := rows.Scan(&check.Symbol, &check.Exchange, &check.EffectiveDate, &ratio, &check.Outcome, &matched); err != nil {
+		if err := rows.Scan(&check.InstrumentID, &check.Symbol, &check.Exchange, &check.EffectiveDate, &ratio, &check.Outcome, &matched); err != nil {
 			return nil, fmt.Errorf("scanning split check: %w", err)
 		}
 
