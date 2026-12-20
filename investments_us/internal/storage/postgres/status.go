@@ -9,6 +9,9 @@ import (
 )
 
 const (
+	splitMatchTolerance = "0.10"
+	splitMatchWindow    = 5
+
 	heldFreshnessSQL = `
 SELECT i.id, i.symbol, i.exchange, p.date, ($1::date - p.date) AS age_days
 FROM (
@@ -22,6 +25,62 @@ LEFT JOIN LATERAL (
     SELECT MAX(date) AS date FROM prices WHERE instrument_id = i.id AND date <= $1::date
 ) p ON true
 ORDER BY i.symbol, i.exchange`
+
+	// Each split's ratio is the share count after it over the count before, from the ledger in order. The price
+	// step of a date is the adjusted close factor of the day before over that of the date: the provider restates
+	// past adjusted closes by the split factor, so on the effective date the step is the inverse ratio whatever
+	// the market did. The match is the closest step within the window, inside the tolerance. $1 is the tolerance
+	// as a decimal, $2 the window in price dates either side of the effective date, $3 an instrument to restrict
+	// to or null, $4 whether confirmed splits are returned too.
+	splitCheckSQL = `
+WITH running AS (
+    SELECT t.instrument_id, t.event_type, t.quantity_change, t.effective_date,
+           SUM(t.quantity_change) OVER (PARTITION BY t.instrument_id ORDER BY t.effective_date, t.executed_at, t.id) AS quantity_after
+    FROM transactions t
+    WHERE $3::int IS NULL OR t.instrument_id = $3
+), splits AS (
+    SELECT instrument_id, effective_date, quantity_after / NULLIF(quantity_after - quantity_change, 0) AS ratio
+    FROM running
+    WHERE event_type = 'SPLIT'
+), ranked AS (
+    SELECT p.instrument_id, p.date, p.adjusted_close / p.close AS factor,
+           ROW_NUMBER() OVER (PARTITION BY p.instrument_id ORDER BY p.date) AS rn
+    FROM prices p
+    WHERE p.instrument_id IN (SELECT instrument_id FROM splits)
+), steps AS (
+    SELECT cur.instrument_id, cur.date, cur.rn, prev.factor / cur.factor AS step
+    FROM ranked cur
+    JOIN ranked prev ON prev.instrument_id = cur.instrument_id AND prev.rn = cur.rn - 1
+), anchored AS (
+    SELECT s.instrument_id, s.effective_date, s.ratio,
+           (SELECT MIN(r.rn) FROM ranked r WHERE r.instrument_id = s.instrument_id AND r.date >= s.effective_date) AS effective_rn
+    FROM splits s
+), judged AS (
+    SELECT a.instrument_id, a.effective_date, a.ratio, a.effective_rn, best.date AS matched_date, best.rn AS matched_rn
+    FROM anchored a
+    LEFT JOIN LATERAL (
+        SELECT st.date, st.rn
+        FROM steps st
+        WHERE st.instrument_id = a.instrument_id
+          AND st.rn BETWEEN a.effective_rn - $2::int AND a.effective_rn + $2::int
+          AND ABS(st.step * a.ratio - 1) <= $1::numeric
+        ORDER BY ABS(st.step * a.ratio - 1), st.date
+        LIMIT 1
+    ) best ON a.effective_rn IS NOT NULL
+), outcomes AS (
+    SELECT j.*,
+           CASE WHEN j.ratio IS NULL OR j.effective_rn IS NULL OR j.effective_rn = 1 THEN 'unverified'
+                WHEN j.matched_date IS NULL THEN 'no_match'
+                WHEN j.matched_rn = j.effective_rn THEN 'confirmed'
+                ELSE 'misdated' END AS outcome
+    FROM judged j
+)
+SELECT o.instrument_id, i.symbol, i.exchange, o.effective_date, ROUND(o.ratio, 6)::text, o.outcome,
+       CASE WHEN o.outcome = 'misdated' THEN o.matched_date END AS matched_date
+FROM outcomes o
+JOIN instruments i ON i.id = o.instrument_id
+WHERE $4::bool OR o.outcome <> 'confirmed'
+ORDER BY i.symbol, i.exchange, o.effective_date`
 
 	// A price date is covered by a completed snapshots run for it or a completed rebuild containing it.
 	latestCompletedSnapshotSQL = `
@@ -96,6 +155,10 @@ func (s *Store) GetStatus(ctx context.Context) (domain.Status, error) {
 		status.SnapshotMissing = !done
 	}
 
+	if status.Splits, err = s.splitChecks(ctx, nil, false); err != nil {
+		return domain.Status{}, err
+	}
+
 	if status.NeedsAttention, err = s.queryUpdates(ctx, attentionSQL, domain.UpdateFilter{}.ResolvedLimit()); err != nil {
 		return domain.Status{}, err
 	}
@@ -142,4 +205,42 @@ func (s *Store) heldInstrumentStatus(ctx context.Context, today domain.Date) ([]
 	}
 
 	return instruments, nil
+}
+
+// splitChecks judges the recorded splits of one instrument, or of all when instrumentID is nil, and leaves out the
+// confirmed ones unless withConfirmed.
+func (s *Store) splitChecks(ctx context.Context, instrumentID *int, withConfirmed bool) ([]domain.SplitCheck, error) {
+	rows, err := s.db.QueryxContext(ctx, splitCheckSQL, splitMatchTolerance, splitMatchWindow, instrumentID, withConfirmed)
+	if err != nil {
+		return nil, fmt.Errorf("checking splits against prices: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	checks := []domain.SplitCheck{}
+
+	for rows.Next() {
+		var (
+			check   domain.SplitCheck
+			ratio   sql.NullString
+			matched sql.NullTime
+		)
+
+		if err := rows.Scan(&check.InstrumentID, &check.Symbol, &check.Exchange, &check.EffectiveDate, &ratio, &check.Outcome, &matched); err != nil {
+			return nil, fmt.Errorf("scanning split check: %w", err)
+		}
+
+		check.Ratio = domain.Decimal(ratio.String)
+
+		if matched.Valid {
+			check.MatchedDate = &matched.Time
+		}
+
+		checks = append(checks, check)
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("checking splits against prices: %w", err)
+	}
+
+	return checks, nil
 }

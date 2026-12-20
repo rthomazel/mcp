@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/jmoiron/sqlx"
 
@@ -181,5 +182,39 @@ func (s *Store) ListTransactions(ctx context.Context, filter domain.TransactionF
 		return nil, fmt.Errorf("listing transactions: %w", err)
 	}
 
+	if err := s.attachSplitChecks(ctx, filter.InstrumentID, transactions); err != nil {
+		return nil, err
+	}
+
 	return transactions, nil
+}
+
+// attachSplitChecks sets PriceCheck on the SPLIT entries in transactions.
+func (s *Store) attachSplitChecks(ctx context.Context, instrumentID *int, transactions []domain.Transaction) error {
+	hasSplit := slices.ContainsFunc(transactions, func(entry domain.Transaction) bool { return entry.EventType == domain.EventSplit })
+	if !hasSplit {
+		return nil
+	}
+
+	checks, err := s.splitChecks(ctx, instrumentID, true)
+	if err != nil {
+		return err
+	}
+
+	for index := range transactions {
+		entry := &transactions[index]
+		if entry.EventType != domain.EventSplit {
+			continue
+		}
+
+		for _, check := range checks {
+			if check.InstrumentID == entry.InstrumentID && check.EffectiveDate.Equal(entry.EffectiveDate) {
+				entry.PriceCheck = &check
+
+				break
+			}
+		}
+	}
+
+	return nil
 }

@@ -53,7 +53,8 @@ Rebuild is never triggered here; the caller decides.
 
 1. Normalize filter with TransactionFilter.Normalize.
 2. Select via listTransactionsSQL with the filters.
-3. Return the rows; empty results are an empty slice.
+3. if any row is a SPLIT, judge the recorded splits through splitChecks for the filtered instrument, or all when there is none, confirmed ones included, and set each SPLIT row's PriceCheck to the result with the same instrument and effective date.
+4. Return the rows; empty results are an empty slice.
 
 #### Errors
 
@@ -62,3 +63,7 @@ Rebuild is never triggered here; the caller decides.
 ---
 
 - **2.** if the query fails, return the wrapped error.
+
+---
+
+- **3.** if the split check fails, return the wrapped error.

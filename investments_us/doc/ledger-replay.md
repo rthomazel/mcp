@@ -128,3 +128,37 @@ the data is half replaced.
   instruments exist before retrying.
 - Keep the importer, statements and generated SQL out of the repository. They
   are the user's financial data. Only the method belongs here.
+- A corporate action's effective date is the ex-date, not the statement date.
+  The broker reports it the evening before (a Friday evening for a Monday
+  ex-date), and the importer used that report date, so each split took effect
+  a trading day early. See the correction below.
+
+## Correction: split effective dates
+
+Found after the rebuild. Every SPLIT entry carried the broker report date as its
+effective date. Between that date and the real ex-date the ledger held the
+post-split quantity while prices were still pre-split, so the snapshots
+overvalued the position by the split factor. For the latest split that made a
+one-day spike in the stocks value, which the portfolio monitors judge, and it
+also fed the ATH and recovery notifications.
+
+The ex-date is the first price date whose close drops by the split ratio. All
+splits in the ledger were off by one trading day, a Friday report date for a
+Monday ex-date included.
+
+How it was fixed, in place:
+
+1. `pg_dump -Fc` of the live database, verified with `pg_restore -l`.
+2. One transaction that updates `effective_date` only, for exactly the SPLIT
+   rows, and aborts unless it touched the expected number of rows.
+   `executed_at` keeps the broker timestamp, which is what the entries were
+   imported with.
+3. `rebuild_snapshots` for each changed span (the report date through the
+   ex-date), with the reason in the updates log.
+4. Checked: the position on the day before the ex-date is the pre-split
+   quantity, the stocks value no longer jumps on the split day, status healthy.
+
+Later rebuilds should derive the date from prices, or from the next trading day
+after the statement date, and check each split against the price series.
+Notifications already sent were computed on the old series and are not
+recomputed.

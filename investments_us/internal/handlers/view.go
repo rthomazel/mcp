@@ -43,6 +43,8 @@ type transactionView struct {
 	EffectiveDate  string  `json:"effective_date"`
 	Notes          *string `json:"notes"`
 	Fee            string  `json:"fee"`
+	// PriceCheck is on SPLIT entries only.
+	PriceCheck *priceCheckView `json:"price_check,omitempty"`
 }
 
 type positionView struct {
@@ -209,12 +211,20 @@ func toIdentityView(identity domain.Identity) identityView {
 }
 
 func toTransactionView(entry domain.Transaction, instrument domain.Instrument) transactionView {
-	return transactionView{
+	view := transactionView{
 		Symbol: instrument.Symbol, Exchange: instrument.Exchange, EventType: string(entry.EventType),
 		QuantityChange: string(entry.QuantityChange), CashAmount: string(entry.CashAmount),
 		ExecutedAt: entry.ExecutedAt.UTC().Format(time.RFC3339), EffectiveDate: formatDate(entry.EffectiveDate),
 		Notes: entry.Notes, Fee: string(entry.Fee),
 	}
+
+	if check := entry.PriceCheck; check != nil {
+		view.PriceCheck = &priceCheckView{
+			Outcome: check.Outcome, Ratio: optionalText(string(check.Ratio)), MatchedDate: formatOptionalDate(check.MatchedDate),
+		}
+	}
+
+	return view
 }
 
 func toPositionViews(positions []domain.Position, instruments map[int]domain.Instrument) []positionView {
@@ -386,6 +396,13 @@ type instrumentStatusView struct {
 	Exchange        string  `json:"exchange"`
 	LatestPriceDate *string `json:"latest_price_date"`
 	PriceIssue      *string `json:"price_issue"`
+}
+
+// priceCheckView is whether the price series confirms a split's date; matched_date is set only for a misdated split.
+type priceCheckView struct {
+	Outcome     string  `json:"outcome"`
+	Ratio       *string `json:"ratio"`
+	MatchedDate *string `json:"matched_date"`
 }
 
 type statusView struct {

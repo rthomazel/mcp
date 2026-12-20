@@ -28,6 +28,7 @@ A string, one of the Event constants.
 7. EffectiveDate Date
 8. Notes *string
 9. Fee Decimal, zero when none, only on BUY and SELL; the part of the cash amount that was a fee
+10. PriceCheck *SplitCheck, set only on a SPLIT entry that was listed: whether the price series confirms its effective date
 
 ## DraftTransaction
 
