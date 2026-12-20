@@ -69,10 +69,8 @@ func (s *Status) Summarize() {
 		s.Reasons = append(s.Reasons, "no completed snapshot for "+s.LatestPriceDate.Format(time.DateOnly))
 	}
 
-	for _, split := range s.Splits {
-		if reason := split.reason(); reason != "" {
-			s.Reasons = append(s.Reasons, reason)
-		}
+	if count := s.splitsNeedingAttention(); count > 0 {
+		s.Reasons = append(s.Reasons, splitHint(count))
 	}
 
 	if len(s.NeedsAttention) > 0 {
@@ -86,17 +84,23 @@ func (s *Status) Summarize() {
 	s.Healthy = len(s.Reasons) == 0
 }
 
-// reason is empty for an unverified split, which never affects health.
-func (c SplitCheck) reason() string {
-	recorded := c.EffectiveDate.Format(time.DateOnly)
+// splitsNeedingAttention counts the misdated and unmatched splits; an unverified one never counts.
+func (s Status) splitsNeedingAttention() int {
+	count := 0
 
-	switch c.Outcome {
-	case SplitMisdated:
-		return fmt.Sprintf("%s split recorded on %s but prices change on %s (ratio %s); correct the ledger and rebuild snapshots",
-			c.Symbol, recorded, c.MatchedDate.Format(time.DateOnly), c.Ratio)
-	case SplitNoMatch:
-		return fmt.Sprintf("%s split recorded on %s has no price change that fits its ratio %s nearby", c.Symbol, recorded, c.Ratio)
-	default:
-		return ""
+	for _, split := range s.Splits {
+		if split.Outcome == SplitMisdated || split.Outcome == SplitNoMatch {
+			count++
+		}
 	}
+
+	return count
+}
+
+func splitHint(count int) string {
+	if count == 1 {
+		return "1 recorded split needs attention: its price change is on another date or fits no price change; see price_check on the split in list_transactions"
+	}
+
+	return fmt.Sprintf("%d recorded splits need attention: their price change is on another date or fits no price change; see price_check on each split in list_transactions", count)
 }

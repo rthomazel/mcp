@@ -2,6 +2,8 @@ package postgres
 
 import (
 	"context"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -97,7 +99,9 @@ func TestSplitCheckReportsASplitRecordedADayEarly(t *testing.T) {
 	assert.Equal(t, domain.SplitMisdated, entries[0].PriceCheck.Outcome)
 	assert.Equal(t, effective, *entries[0].PriceCheck.MatchedDate)
 
-	assert.Contains(t, status.Reasons, "SPL split recorded on 2026-03-05 but prices change on 2026-03-06 (ratio 3.000000); correct the ledger and rebuild snapshots")
+	assert.True(t, slices.ContainsFunc(status.Reasons, func(reason string) bool {
+		return strings.Contains(reason, "1 recorded split needs attention")
+	}), status.Reasons)
 }
 
 func TestSplitCheckJudgesAReverseSplitAndAClosedPosition(t *testing.T) {
@@ -149,11 +153,6 @@ func TestSplitCheckReportsNoMatchAndLeavesUnverifiedOutOfTheVerdict(t *testing.T
 	assert.Equal(t, "NEW", status.Splits[1].Symbol)
 	assert.Equal(t, domain.SplitUnverified, status.Splits[1].Outcome)
 
-	joined := ""
-	for _, reason := range status.Reasons {
-		joined += reason + "\n"
-	}
-
-	assert.Contains(t, joined, "FLT split recorded on 2026-03-06 has no price change that fits")
-	assert.NotContains(t, joined, "NEW split")
+	joined := strings.Join(status.Reasons, "\n")
+	assert.Contains(t, joined, "1 recorded split needs attention", "the unmatched split counts and the unverified one does not")
 }

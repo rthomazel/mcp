@@ -51,10 +51,9 @@ The health view. The raw updates log stays available through Updates.List. A sna
 
 1. Add a reason for each instrument with a price issue, naming the symbol, the issue and the latest price date when there is one.
 2. if SnapshotMissing, add a reason naming Prices.LatestDate.
-3. for each Splits entry that is misdated, add a reason naming the symbol, the recorded date, the date the prices change and the ratio, and saying the ledger needs correcting and snapshots rebuilding.
-4. for each Splits entry with no match, add a reason naming the symbol, the recorded date and the ratio.
-5. if NeedsAttention is not empty, add a reason with the number of unresolved runs.
-6. if GivenUpEvents is not empty, add a reason with the number of events given up on.
-7. Set Healthy when there are no reasons.
+3. if any Splits entry is misdated or has no match, add one reason with their number, pointing to the price check on each split in the ledger listing.
+4. if NeedsAttention is not empty, add a reason with the number of unresolved runs.
+5. if GivenUpEvents is not empty, add a reason with the number of events given up on.
+6. Set Healthy when there are no reasons.
 
 Pure and deterministic; the store fills the facts and calls it last. ExpiredEvents add no reason: they are listed for visibility and never change the verdict. Neither do unverified splits.

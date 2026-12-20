@@ -36,5 +36,5 @@ func TestStatusViewHasNoSplitList(t *testing.T) {
 	body, err := json.Marshal(toStatusView(status))
 	require.NoError(t, err)
 	assert.NotContains(t, string(body), `"splits"`)
-	assert.Contains(t, string(body), "AAA split recorded")
+	assert.Contains(t, string(body), "1 recorded split needs attention")
 }

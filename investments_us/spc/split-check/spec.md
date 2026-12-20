@@ -67,11 +67,12 @@ the value series and the all-time high.
 
 ### Where it is reported
 
-Status carries no list of splits, because on a healthy ledger it would be an empty list on every call. A misdated or
-unmatched split is a reason, and so makes the verdict need attention; the reason names the instrument, the recorded date,
-the matching date when there is one and the ratio. It says the correction is a ledger change followed by a snapshot rebuild
-from the earlier of the two dates, since entries cannot be edited through the tools, and the ledger replay document records
-a past correction. An item clears when the ledger is corrected: the next status call judges the entry as it now stands.
+Status carries no list of splits, because on a healthy ledger it would be an empty list on every call. It carries one
+reason when any split is misdated or unmatched, which also makes the verdict need attention: how many splits need
+attention, and that the price check on each split in the ledger listing says which and why. An unverified split is not
+counted. The correction itself is a ledger change followed by a snapshot rebuild from the earlier of the two dates, since
+entries cannot be edited through the tools; the ledger replay document records a past correction. The reason clears when
+the ledger is corrected: the next status call judges the entries as they now stand.
 
 Listing the ledger entries of an instrument returns its splits with the outcome. Each SPLIT entry carries a price check
 holding the outcome of the four above, the ratio, and the matching date for a misdated one; other entries carry none. This
