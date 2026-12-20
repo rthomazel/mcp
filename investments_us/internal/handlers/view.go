@@ -388,6 +388,15 @@ type instrumentStatusView struct {
 	PriceIssue      *string `json:"price_issue"`
 }
 
+type splitCheckView struct {
+	Symbol        string  `json:"symbol"`
+	Exchange      string  `json:"exchange"`
+	EffectiveDate string  `json:"effective_date"`
+	Ratio         *string `json:"ratio"`
+	Outcome       string  `json:"outcome"`
+	MatchedDate   *string `json:"matched_date"`
+}
+
 type statusView struct {
 	Date               string                 `json:"date"`
 	Healthy            bool                   `json:"healthy"`
@@ -399,6 +408,7 @@ type statusView struct {
 	NeedsAttention     []updateView           `json:"needs_attention"`
 	GivenUpEvents      []eventView            `json:"given_up_events"`
 	ExpiredEvents      []eventView            `json:"expired_events"`
+	Splits             []splitCheckView       `json:"splits"`
 }
 
 // eventView never carries the event payload.
@@ -529,8 +539,17 @@ func toStatusView(status domain.Status) statusView {
 		})
 	}
 
+	splits := make([]splitCheckView, 0, len(status.Splits))
+	for _, split := range status.Splits {
+		splits = append(splits, splitCheckView{
+			Symbol: split.Symbol, Exchange: split.Exchange, EffectiveDate: formatDate(split.EffectiveDate),
+			Ratio: optionalText(string(split.Ratio)), Outcome: split.Outcome, MatchedDate: formatOptionalDate(split.MatchedDate),
+		})
+	}
+
 	return statusView{
-		Date: formatDate(status.Date), Healthy: status.Healthy, Reasons: status.Reasons, Instruments: instruments,
+		Splits: splits,
+		Date:   formatDate(status.Date), Healthy: status.Healthy, Reasons: status.Reasons, Instruments: instruments,
 		LatestPriceDate: formatOptionalDate(status.LatestPriceDate), LatestSnapshotDate: formatOptionalDate(status.LatestSnapshotDate),
 		SnapshotMissing: status.SnapshotMissing, NeedsAttention: toUpdateViews(status.NeedsAttention),
 		GivenUpEvents: toEventViews(status.GivenUpEvents), ExpiredEvents: toEventViews(status.ExpiredEvents),

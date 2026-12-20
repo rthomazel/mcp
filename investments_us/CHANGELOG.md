@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.13.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.13.0) feat: status checks recorded splits against the price series
+
+### feat
+
+- **(status)** `get_status` compares every split in the ledger, sold instruments included, with the price series and lists the ones the prices do not confirm. The check reads the step in the adjusted close factor, which the provider restates by the split factor, so a day's market move does not hide the split: it looks for the date within five price dates of the recorded one whose step fits the ratio, within ten percent. A split whose price change falls on another date is reported as misdated with both dates, and one with no price change that fits its ratio as no match; both are reasons and make the verdict need attention. A split that cannot be judged yet, because there is no price on or after its date, is listed and does not change the verdict. The ledger rebuild had dated splits by the broker's report date, one trading day early, which valued a position at the split factor times its worth for a day. See `spc/split-check/spec.md`.
+
 ## [0.12.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.12.0) feat: cash adjustments and tax reversals
 
 ### feat

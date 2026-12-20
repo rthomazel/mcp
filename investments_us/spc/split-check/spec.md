@@ -4,6 +4,7 @@ type: spec
 summary: A status check that a recorded split takes effect on the day the price series shows the split, so a split dated a day off is reported instead of silently misvaluing the position.
 author: Thom
 created: 2026-12-20
+updated: 2026-12-20
 agents: claude
 ---
 
@@ -11,7 +12,7 @@ agents: claude
 
 ## Status
 
-Draft. The decisions marked open below are recommendations, not agreed.
+Agreed. The decision marked open below is a recommendation.
 
 ## Intent
 
@@ -31,16 +32,22 @@ so the mistake is visible the day it is made and not when a notification looks o
 three-for-one split, one fifth for a one-for-five reverse split. The count before is the position on the day before the
 split's effective date, so a split recorded as a bare quantity change still has a ratio.
 
-**Price step.** For two consecutive price dates, the earlier close divided by the later close. Across a split the step is
-close to the split ratio, moved by whatever the market did that day. On any other day it is close to one.
+**Price step.** For two consecutive price dates, how much the adjusted close moved relative to the close: the earlier
+day's adjusted close over its close, divided by the later day's. The provider restates past adjusted closes after a split
+by exactly the split factor, so the step is the inverse of the split ratio on the day the split takes effect, whatever the
+market did that day. On any other day it is close to one, moved a few percent at most by a dividend.
 
 **Window.** The price dates from a few trading days before the effective date to a few after it. A broker report date and
 the real effective date are never far apart, so the search stays near the recorded date.
 
-**Matching date.** The date in the window whose price step is closest to the split ratio, when it is within the tolerance.
+**Matching date.** The date in the window whose price step, multiplied by the split ratio, is closest to one, when it is
+within the tolerance of one.
 
-The check judges the real closing price, as valuation does. Adjusted closes are not used: they move for dividends as well,
-and the ledger does not rely on them.
+The step uses the factor between the adjusted close and the close, not the move of the close itself. The close on a split
+day also carries that day's market move, which for a split in the ledger was large enough to put the raw step fourteen and
+nineteen percent from the ratio. The factor does not, so a tolerance of ten percent holds for every split in the ledger.
+The factor does move for dividends, by a few percent for a high-yield name, which stays inside the tolerance and far from
+the step of any split, which is at least half again.
 
 ## Behavior
 
@@ -50,7 +57,7 @@ Status reports, for each split in the ledger, one of four outcomes:
 - **Misdated.** There is a matching date and it is not the effective date. This needs attention, and the reason names the
   instrument, the recorded date, the matching date and the ratio.
 - **No match.** There are prices on both sides of the effective date, and no date in the window has a step within the
-  tolerance of the ratio. This needs attention: the ratio, the date or the prices are wrong, and the check cannot say which.
+  tolerance of the inverse ratio. This needs attention: the ratio, the date or the prices are wrong, and the check cannot say which.
 - **Unverified.** There is no price on or after the effective date, or none before it, so the step cannot be computed. This
   is listed without affecting the verdict. A split recorded the evening before its effective date is in this state until the
   next price refresh, which is expected. Missing prices for a held instrument are already status's to report.
@@ -76,7 +83,7 @@ example around a halted or delisted name, and the choice of date is the operator
 
 ## Configuration
 
-None at first. The window and the tolerance are fixed.
+None. The window and the tolerance are fixed.
 
 ## Non-goals
 
@@ -90,12 +97,13 @@ None at first. The window and the tolerance are fixed.
 
 ## Decisions
 
-- Open: the window is five trading days either side of the effective date. The observed error was one day; five leaves room
+- The window is five trading days either side of the effective date. The observed error was one day; five leaves room
   for a late report and keeps a coincidental large move from matching.
-- Open: the tolerance is a quarter of the ratio, so a three-for-one split matches a step between about 2.25 and 3.75. A
-  split day carries a market move on top of the ratio, and one case in the ledger was off by about fourteen percent. A
-  tolerance this wide would also accept a large genuine move on a day with no split, which is why the match must be the
-  closest step in the window and why a split with no step in range is reported.
+- The tolerance is ten percent of the ratio. The match must be the closest step in the window, so a dividend step cannot
+  win over the split step.
+- The check uses the adjusted close factor and not the raw move of the close. A raw step needed a tolerance of about a
+  fifth to confirm correctly dated splits, which would also accept a large ordinary move, and ten percent would have
+  reported two correct splits in the ledger as no match.
 - Open: an unverified split never affects the verdict. The alternative is to flag one that stays unverified longer than a
   week, which would catch a split recorded for a name whose prices stopped.
 
@@ -103,7 +111,8 @@ None at first. The window and the tolerance are fixed.
 
 - A split recorded on the day before the price series changes is reported as misdated, with both dates, and is not reported
   once its effective date is corrected.
-- A split whose effective date is the first price date at the new level is confirmed and not reported.
+- A split whose effective date is the first price date at the new level is confirmed and not reported, including when
+  the close moved against the ratio that day.
 - A reverse split is judged the same way, with a ratio below one.
 - A split with prices only before its effective date is unverified and does not change the verdict.
 - A split whose window has no step near its ratio is reported as no match.
