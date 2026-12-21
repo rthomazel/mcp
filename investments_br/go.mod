@@ -1,10 +1,10 @@
 module github.com/rthomazel/mcp/investments_br
 
-go 1.27.4
+go 1.27.5
 
 require (
 	github.com/jmoiron/sqlx v1.4.0
-	github.com/mark3labs/mcp-go v1.7.0
+	github.com/mark3labs/mcp-go v1.9.0
 	github.com/rthomazel/mcp/pkg v0.0.0
 	github.com/shopspring/decimal v1.6.0
 	github.com/stretchr/testify v1.12.1
@@ -26,6 +26,7 @@ require (
 	golang.org/x/mod v0.41.0 // indirect
 	golang.org/x/sync v0.23.0 // indirect
 	golang.org/x/text v0.41.0 // indirect
+	golang.org/x/time v0.15.0 // indirect
 	golang.org/x/tools v0.51.0 // indirect
 	mvdan.cc/gofumpt v0.12.0 // indirect
 )
