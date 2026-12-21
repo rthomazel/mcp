@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.8.3](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.8.3) fix: reject unknown tool arguments
+
+### fix
+
+- **(tools)** a tool call that passes an argument the tool does not declare fails with an error naming it and listing the parameters the tool takes, instead of ignoring it. A misspelled filter, such as `type` for `event_type`, used to return everything unfiltered.
+
 ## [0.8.2](https://github.com/rthomazel/mcp/releases/tag/investments_br/v0.8.2) fix: retry rates the Central Bank fails to serve
 
 ### fix

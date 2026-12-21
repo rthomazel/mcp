@@ -1,5 +1,11 @@
 # CHANGELOG
 
+## [0.13.1](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.13.1) fix: reject unknown tool arguments
+
+### fix
+
+- **(tools)** a tool call that passes an argument the tool does not declare fails with an error naming it and listing the parameters the tool takes, instead of ignoring it. A misspelled filter, such as `type` for `event_type`, used to return everything unfiltered.
+
 ## [0.13.0](https://github.com/rthomazel/mcp/releases/tag/investments_us/v0.13.0) feat: status checks recorded splits against the price series
 
 ### feat
