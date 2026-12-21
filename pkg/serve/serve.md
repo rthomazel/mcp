@@ -6,9 +6,13 @@ Install a text slog handler on stderr at info level, then log at info level that
 
 ## Stdio(name string, version string, register func(*MCPServer)) error
 
-1. Build the MCP server of the name and version.
+1. Build the MCP server of the name and version, with a tool call check that rejects arguments the tool does not declare.
 2. Let register add its tools.
 3. Serve over stdio.
+
+#### Unknown arguments
+
+A call whose arguments include a name missing from the tool's declared parameters returns a tool error "unknown parameter x; tool takes: a, b" (or "takes no parameters") without running the tool. A call to a tool the server does not know goes on to the server's own not-found handling.
 
 #### Errors
 

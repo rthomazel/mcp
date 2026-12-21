@@ -17,9 +17,15 @@ func SetupLogging(name, version string) {
 }
 
 // Stdio builds the MCP server of the name and version, lets register add its
-// tools and serves over stdio until the client goes away.
+// tools and serves over stdio until the client goes away. A tool call with an
+// argument the tool does not declare fails instead of ignoring it.
 func Stdio(name, version string, register func(*server.MCPServer)) error {
-	mcpServer := server.NewMCPServer(name, version)
+	var mcpServer *server.MCPServer
+
+	mcpServer = server.NewMCPServer(name, version,
+		server.WithToolHandlerMiddleware(rejectUnknownArguments(func(tool string) *server.ServerTool {
+			return mcpServer.GetTool(tool)
+		})))
 	register(mcpServer)
 
 	if err := server.ServeStdio(mcpServer); err != nil {
