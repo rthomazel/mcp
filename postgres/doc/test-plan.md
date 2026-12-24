@@ -15,7 +15,7 @@ Tests the env-var parsing pipeline. Covers:
 - All defaults are applied when no env vars are set (except `DATABASE_URL`)
 - Missing `DATABASE_URL` returns an error
 - Each duration var (`QUERY_TIMEOUT`) rejects invalid values and accepts valid Go duration strings
-- Each integer var (`POOL_SIZE`, `MAX_ROWS`) rejects non-integers and values < 1
+- Each integer var (`MAX_ROWS`) rejects non-integers and values < 1
 - Each bool var (`ALLOW_DML`, etc.) rejects invalid values and accepts `true`/`false`/`1`/`0`
 - Comma-separated schema lists are split and trimmed correctly (including whitespace around commas)
 - Setting `DENIED_SCHEMAS` overrides the default list entirely (not appended)

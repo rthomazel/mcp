@@ -132,8 +132,9 @@ All config is env-var only — no flags, no config files. Pattern matches `bench
 | `DATABASE_URL`               | _(required)_ | PostgreSQL DSN (`postgres://user:pass@host:5432/dbname`)                                                                      |
 | `POSTGRES_MCP_MAX_ROWS`      | `500`        | Row cap — rows are streamed and collection stops at this limit, not truncated after fetch                                     |
 | `POSTGRES_MCP_QUERY_TIMEOUT` | `30s`        | Per-query timeout applied at the `context.WithTimeout` call site and via `SET LOCAL statement_timeout` inside the transaction |
-| `POSTGRES_MCP_POOL_SIZE`     | `5`          | Max connection pool size                                                                                                      |
 | `POSTGRES_MCP_TRANSPORT`     | _(unset)_    | `mcpo` or `mcp-proxy` for HTTP wrapping, same as bench                                                                        |
+
+The pool is fixed at one connection, so calls are serialized per process; there is no pool size setting.
 
 ---
 

@@ -71,8 +71,9 @@ All config is environment variables. Copy `.env-default` to `.env` and edit.
 | `POSTGRES_MCP_DENIED_SCHEMAS`        | `pg_toast,pg_catalog,information_schema` | Comma-separated introspection blocklist |
 | `POSTGRES_MCP_MAX_ROWS`              | `500`                                    | Row cap per query                       |
 | `POSTGRES_MCP_QUERY_TIMEOUT`         | `30s`                                    | Per-query timeout                       |
-| `POSTGRES_MCP_POOL_SIZE`             | `5`                                      | Max connection pool size                |
 | `POSTGRES_MCP_TRANSPORT`             | _(unset)_                                | `mcpo` or `mcp-proxy` for HTTP mode     |
+
+The server keeps a single database connection, so calls are serialized per process. There is no pool size setting.
 
 **Security note:** tool-level flags are a first-line guard. The real enforcement boundary is the database user’s own grants. Connect with a restricted role.
 
