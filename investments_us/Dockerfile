@@ -1,5 +1,5 @@
 # ── Stage 1: build ──────────────────────────────────────────────────────────────────────────────
-FROM golang:1.27.4-alpine AS builder
+FROM golang:1.27.5-alpine AS builder
 
 # the build context is the repository root: the server replaces github.com/rthomazel/mcp/pkg with ../pkg
 WORKDIR /build
