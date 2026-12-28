@@ -67,7 +67,7 @@ jobs:
         with:
           go-version-file: pkg/go.mod
 
-      - uses: golangci/golangci-lint-action@v9.3.0
+      - uses: golangci/golangci-lint-action@v10.0.0
         with:
           version: v2.15
           working-directory: pkg
