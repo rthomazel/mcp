@@ -107,7 +107,7 @@ The held set to exclude comes from the Brazil portfolio server for this half.
   the caller presenting its token and the callee checking it against the cluster, with only a read-only holdings view exposed.
   That keeps the portfolio databases private and puts no secret in configuration.
   It depends on the servers running in the cluster: today the investments servers run under Compose on LGA, and K3s hosts only AMS,
-  until the planned move of the stack to K3s. Until then a configured list or a periodic export is the fallback.
+  until the move of the stack to K3s, which is on the roadmap. Until then a configured list or a periodic export is the fallback.
 - Whether the discovery history keeps a link to a position once a discovered name is bought, or stops at the decision.
 - Which provider for the bulk files, after checking coverage, history depth, delisted names, adjusted prices and cost.
 - Which signals ship first, and whether the ranking is a weighted score or a set of named screens.
