@@ -11,8 +11,12 @@ agents: claude
 
 ## Status
 
-Idea only. Decided: it is built as a separate server in this repository, not inside the Investments MCP.
-A Brazil component is wanted too, limited to a small set of instrument kinds, funds first.
+Idea only. Decided so far:
+
+- It is a separate server in this repository, not part of the Investments MCP, working name investments_market (the other two are investments_us and investments_br).
+- The international (US) core comes first.
+- A Brazil component, funds first, is a follow-up inside the same server. It has its own tables and its own data process, and shares only the server, the feed shape and the plumbing with the US side.
+
 Everything else below is to be decided.
 
 ## Idea
@@ -63,6 +67,7 @@ Rank on a combination, not a single filter:
 
 ## Brazil component
 
+Follow-up work, after the US core exists. Separate tables and a separate ingestion process, behind the same server and tools.
 Discover a limited set of Brazilian instruments, starting with investment funds, in the same feed.
 The Brazil portfolio server already reads fund quotas from the CVM daily files, one zip per month with a quota per fund class or subclass per day, so the source is known and free.
 Listed Brazilian stocks, with prices from brapi, are a possible later addition, not part of the first cut.
@@ -93,8 +98,12 @@ The held set to exclude comes from the Brazil portfolio server for this half.
 
 ## To be decided
 
-- Name and layout of the new server, and which shared packages it reuses (scheduling, notification outbox, MCP plumbing).
+- Which shared packages the new server reuses (scheduling, notification outbox, MCP plumbing).
   It has its own database, as the other servers do.
+- How investments_market reads what is held from the two portfolio servers, which own that data and have separate databases:
+  a read-only tool call through the gateway, a read-only database role, a periodic export, or a configured list.
+  The choice sets how fresh the exclusion is and how tightly the servers depend on each other.
+- Whether the discovery history keeps a link to a position once a discovered name is bought, or stops at the decision.
 - Which provider for the bulk files, after checking coverage, history depth, delisted names, adjusted prices and cost.
 - Which signals ship first, and whether the ranking is a weighted score or a set of named screens.
 - Whether the feed is pulled by the agent on request, pushed as a daily Telegram digest through the notification outbox, or both.
