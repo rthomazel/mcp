@@ -11,7 +11,8 @@ agents: claude
 
 ## Status
 
-Idea only. Everything below is to be decided.
+Idea only. The idea is settled enough to try; what it needs next is a spike to prove it is useful before any design.
+Everything else below is to be decided.
 
 ## Idea
 
@@ -51,6 +52,21 @@ Exact hours, the break and holiday schedules are to be verified.
 - It tells the operator before the open that a large move is coming, which the daily snapshots cannot.
 - Nasdaq-100 futures are a proxy for large technology stocks, which dominate many portfolios.
 - The same shape could later watch other index futures, such as the S&P 500, and a global event would show up in more than one.
+
+## Spike
+
+A throwaway experiment, outside the servers and with no production code, to answer one question: would this alert have been worth receiving?
+
+- Take a few months of historical after-hours futures prices, bars of a minute or five minutes.
+- For each night, compute the move since the 4:00 PM close and judge it as the monitor would, in standard deviations of the usual after-hours move.
+- Count the alerts at a few thresholds: how many a month, how many in the middle of the night, how many on Sunday evenings.
+- Compare each alert with what followed: the Nasdaq-100 move at the next open and over the next day, and whether the operator's holdings moved with it.
+- Repeat the run with the cheaper stand-in, the extended-hours price of a Nasdaq-100 ETF, to see whether it is good enough and the futures feed is not needed.
+
+It is useful if there are only a few alerts a month, most of them are followed by a real move at the open, and the stand-in, if it is to replace the futures, finds nearly the same nights.
+It is not worth building if alerts are mostly noise, if they rarely come before anything the operator would act on, or if the move is already clear from the pre-market by the time the operator is awake.
+History for the spike should be a one-off download or a provider's free credits, not a subscription; whether a provider offers trial credit is to be checked.
+The result decides whether this becomes a spec and which data source it uses.
 
 ## Gaps to resolve
 
