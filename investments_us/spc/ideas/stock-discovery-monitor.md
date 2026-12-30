@@ -11,7 +11,9 @@ agents: claude
 
 ## Status
 
-Idea only. Everything below is to be decided, including whether this lives in the Investments MCP or as a separate server.
+Idea only. Decided: it is built as a separate server in this repository, not inside the Investments MCP.
+A Brazil component is wanted too, limited to a small set of instrument kinds, funds first.
+Everything else below is to be decided.
 
 ## Idea
 
@@ -59,6 +61,22 @@ Rank on a combination, not a single filter:
 - Proximity to or a break of the 52-week high.
 - Catalyst-driven movement: a large move on abnormal volume, as opposed to drift.
 
+## Brazil component
+
+Discover a limited set of Brazilian instruments, starting with investment funds, in the same feed.
+The Brazil portfolio server already reads fund quotas from the CVM daily files, one zip per month with a quota per fund class or subclass per day, so the source is known and free.
+Listed Brazilian stocks, with prices from brapi, are a possible later addition, not part of the first cut.
+
+Funds are not stocks, so the signals differ:
+
+- No volume and no intraday move. The quota is published after the next business day.
+- Momentum and drawdown recovery on the quota, and consistency of returns, measured against a benchmark such as the CDI rate, since most Brazilian funds are judged against it.
+- Fund-specific signals, if the daily file or the CVM registry carries them: net inflows and redemptions, net assets and number of shareholders. Not verified here.
+- A far larger and messier universe than the stock one: many classes and subclasses, closed or exclusive funds, funds of funds, and funds with minimums or lock-ups the operator cannot buy. Eligibility filters matter more than ranking.
+
+Brazil prices and returns are in BRL and the US ones in USD, so the feed ranks within a market and does not mix the two scales into one score.
+The held set to exclude comes from the Brazil portfolio server for this half.
+
 ## Gaps to resolve
 
 - **Universe hygiene.** The universe includes penny stocks, thin issues, ETFs, funds, warrants and preferred shares.
@@ -75,8 +93,8 @@ Rank on a combination, not a single filter:
 
 ## To be decided
 
-- One server or two. The hub idea says to consolidate only if the shared core does not bend.
-  Here the data volume (a market-wide table against a handful of holdings), the refresh job and the audience of the tools all differ, which points to a separate server in this repository with its own database, reusing the shared packages for scheduling, notifications and the MCP plumbing. Not decided.
+- Name and layout of the new server, and which shared packages it reuses (scheduling, notification outbox, MCP plumbing).
+  It has its own database, as the other servers do.
 - Which provider for the bulk files, after checking coverage, history depth, delisted names, adjusted prices and cost.
 - Which signals ship first, and whether the ranking is a weighted score or a set of named screens.
 - Whether the feed is pulled by the agent on request, pushed as a daily Telegram digest through the notification outbox, or both.
@@ -88,3 +106,4 @@ Rank on a combination, not a single filter:
 
 - 2026-11-15-technical-indicators
 - 2026-11-13-financial-automation-hub
+- 2026-12-01-brazil-prices
