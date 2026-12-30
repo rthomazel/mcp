@@ -115,6 +115,49 @@ Funds are not stocks, so the signals differ:
 Brazil prices and returns are in BRL and the US ones in USD, so the feed ranks within a market and does not mix the two scales into one score.
 The held set to exclude comes from the Brazil portfolio server for this half.
 
+## Access to the portfolio servers
+
+The market server needs to know what is held, and it reads that from the portfolio servers' own APIs, never from their tables.
+Once the servers run in the cluster, a caller proves who it is with a Kubernetes service account token, and the callee decides what that caller may do.
+Chosen over a static key per pair of servers, which never expires and has to be rotated by hand, and over mutual TLS, which needs a certificate authority and renewal the cluster does not provide.
+Encrypting traffic inside the cluster is a separate decision.
+
+Caller:
+
+- Its deployment runs under its own service account and mounts a projected token whose audience is the callee and which expires in about 10 minutes; the kubelet refreshes the file, so nothing is rotated by hand.
+- The HTTP client reads the token file on every request and sends it as a bearer token, never keeping it for the life of the process.
+
+Callee, in a middleware in front of every internal route:
+
+1. A missing or malformed header is a 401.
+2. The token is looked up in a cache keyed by the token. A hit is used as it is.
+3. A miss goes to the cluster's token review API with the callee's own name as the audience, which checks the signature, the expiry, the audience and that the pod still exists. Concurrent misses for the same token make one call.
+4. A token that is not authenticated is a 401. The identity of one that is, which includes its namespace, goes to the authorization check.
+5. The check compares the identity with a table of what each caller may do, a setting of the callee, one row per caller. Not allowed is a 403.
+
+Notes:
+
+- A cache entry lives about 30 seconds and never past the token's expiry, which is also how long a deleted pod can still call. A rejected token is cached a few seconds so a bad client cannot turn every request into a cluster call.
+- If the cluster API cannot be reached, a cached token keeps working until its entry expires and an uncached one is refused with a 503, never let through.
+- The identity includes the namespace, so a QA caller is never accepted by prod.
+- A caller not in the table can call nothing. The market server would hold one row, a read-only holdings permission, on each portfolio server.
+- The review sits behind an interface so tests use a fake. Outside a cluster a setting makes every caller one fixed identity and logs a warning, and without it or a cluster the server refuses to start, so a broken setup never leaves the API open. The cluster manifests never set it.
+- Tokens are never logged; the log line carries the identity and the route.
+- The implementation is a small package shared by the servers: the middleware, the cache and the client transport. It belongs in the shared packages of this repository.
+
+## Deployment
+
+Once on K3s, the market server follows the layout the stack is moving to:
+
+- Two namespaces, qa and prod, each with its own database and login role, so QA never holds production credentials.
+- A deployment for the tools, and a CronJob for the daily ingestion and ranking run, with concurrency forbidden and finished jobs cleaned up after a few hours. A run can also be started by hand from the CronJob.
+- Manifests as a base with an overlay per environment.
+- Secrets in the secret manager, one folder per server, synced into Kubernetes secrets; a changed secret restarts the pods through a rolling update.
+- Settings that are not secret, such as the schedule, the thresholds and the table of allowed callers, live in the manifests and change with a release.
+- A merge deploys to QA; a commit promotes to prod after it has run healthy in QA, and a deploy that does not become ready is undone automatically.
+
+There are no event streams: the data arrives as daily files, so PostgreSQL is the only store.
+
 ## Gaps to resolve
 
 - **Universe hygiene.** The universe includes penny stocks, thin issues, ETFs, funds, warrants and preferred shares.
@@ -136,10 +179,8 @@ The held set to exclude comes from the Brazil portfolio server for this half.
 - How investments_market reads what is held from the two portfolio servers, which own that data and have separate databases:
   a read-only tool call through the gateway, a read-only database role, a periodic export, or a configured list.
   The choice sets how fresh the exclusion is and how tightly the servers depend on each other.
-  Leaning: the servers call each other directly inside the cluster, authenticating with Kubernetes service account tokens,
-  the caller presenting its token and the callee checking it against the cluster, with only a read-only holdings view exposed.
-  That keeps the portfolio databases private and puts no secret in configuration.
-  It depends on the servers running in the cluster: today the investments servers run under Compose on LGA, and K3s hosts only AMS,
+  Leaning: direct calls inside the cluster with Kubernetes service account tokens, see Access to the portfolio servers.
+  It depends on the servers running in the cluster: today the investments servers run under Compose on LGA,
   until the move of the stack to K3s, which is on the roadmap. Until then a configured list or a periodic export is the fallback.
 - Whether the discovery history keeps a link to a position once a discovered name is bought, or stops at the decision.
 - Which provider for the bulk files, after checking coverage, history depth, delisted names, adjusted prices and cost.
