@@ -15,7 +15,8 @@ Idea only. Decided so far:
 
 - It is a separate server in this repository, not part of the Investments MCP, working name investments_market (the other two are investments_us and investments_br).
 - The international (US) core comes first.
-- A Brazil component, funds first, is a follow-up inside the same server. It has its own tables and its own data process, and shares only the server, the feed shape and the plumbing with the US side.
+- A Brazil component, funds first, is a follow-up to the US core. Whatever its home, it has its own tables and its own data process.
+  Whether it joins investments_market or becomes a separate Brazil project is undecided and still to be discussed, see the Brazil component.
 
 Everything else below is to be decided.
 
@@ -97,7 +98,9 @@ A monitor reads the day's ranking after the run and records one event, which bec
 
 ## Brazil component
 
-Follow-up work, after the US core exists. Separate tables and a separate ingestion process, behind the same server and tools.
+Follow-up work, after the US core exists. Separate tables and a separate ingestion process.
+Open: one server for both markets, with the Brazil side as a distinct area, or a separate Brazil project, as the portfolio side has investments_us and investments_br.
+The leaning toward one server is only that the agent tools, the report and the Telegram digest would be shared; nothing is decided, and the hub idea's rule applies, to consolidate only if the shared core does not bend.
 Discover a limited set of Brazilian instruments, starting with investment funds, in the same feed.
 The Brazil portfolio server already reads fund quotas from the CVM daily files, one zip per month with a quota per fund class or subclass per day, so the source is known and free.
 Listed Brazilian stocks, with prices from brapi, are a possible later addition, not part of the first cut.
