@@ -19,6 +19,20 @@ Everything else below is to be decided.
 The stock market is closed most of the day, but Nasdaq-100 futures keep trading.
 A monitor that watches them only while the stock market is closed, and notifies the operator when they move by an unusual amount, would say that something happened overnight or before the open without waiting for the next daily snapshot.
 
+## Intention
+
+The purpose is to predict what the market does next, not to report what already happened: the overnight move is meant to be an early signal of the coming session.
+That is a claim to test, not assume, and it splits into three different claims of very different strength:
+
+- **The open.** The cash market opens near where the futures trade, because the two are tied together by arbitrage, so a large overnight move is expected to show up as a gap at the open.
+  This is close to mechanical, and so it is the least informative: it says the move will not be undone by 9:30 AM, which tells the operator early but forecasts little.
+- **Direction after the open.** Whether the overnight move continues or reverses during the session and the next days.
+  This is the real prediction, and the one most likely to be weak, because the overnight price already contains what the market knew; large gaps often partly reverse and often continue, depending on the cause.
+- **Size of moves.** Volatility tends to cluster, so an unusually large overnight move may predict an unusually large day, in either direction.
+  This is the best-established of the three and may be where the alert is most useful, as a warning rather than a forecast of direction.
+
+The monitor is worth building to the extent that it says something about the second and third claims; the first is already known the moment the market opens.
+
 ## What NQ is
 
 NQ is the CME E-mini Nasdaq-100 futures contract: a futures contract on the Nasdaq-100 index, not an index and not a stock.
@@ -60,11 +74,17 @@ A throwaway experiment, outside the servers and with no production code, to answ
 - Take a few months of historical after-hours futures prices, bars of a minute or five minutes.
 - For each night, compute the move since the 4:00 PM close and judge it as the monitor would, in standard deviations of the usual after-hours move.
 - Count the alerts at a few thresholds: how many a month, how many in the middle of the night, how many on Sunday evenings.
-- Compare each alert with what followed: the Nasdaq-100 move at the next open and over the next day, and whether the operator's holdings moved with it.
+- Compare each alert with what followed, in three separate measures: the move from the close to the next open, the move from the open to the next close, and the size of the next day's range or move against its usual size.
+  Compare each against the nights with no alert, and against simple baselines such as always guessing a continuation, so a result is not just the market's average drift.
+- Check the operator's holdings too: whether they moved with the index after an alert, which is what matters for a personal alert.
 - Repeat the run with the cheaper stand-in, the extended-hours price of a Nasdaq-100 ETF, to see whether it is good enough and the futures feed is not needed.
 
-It is useful if there are only a few alerts a month, most of them are followed by a real move at the open, and the stand-in, if it is to replace the futures, finds nearly the same nights.
-It is not worth building if alerts are mostly noise, if they rarely come before anything the operator would act on, or if the move is already clear from the pre-market by the time the operator is awake.
+It shows value if there are only a few alerts a month and the alert nights differ measurably from the others in the open-to-close direction or, more likely, in the size of the next day's move.
+A move at the open that merely matches the overnight move is expected and is not evidence of prediction.
+It is not worth building if the alert nights look like all other nights after the open, if alerts are mostly noise, or if the move is already clear from the pre-market by the time the operator is awake.
+If it works mainly as a volatility warning, the alert should say so and not imply a direction.
+Honest testing matters more than a good-looking result: with a few dozen alert nights a month's worth of rules can fit by luck, so fix the thresholds and the measures before looking at outcomes, try a handful of thresholds, not many, and keep a period of history unseen until the end.
+The stand-in counts as good enough if it finds nearly the same nights as the futures.
 History for the spike should be a one-off download or a provider's free credits, not a subscription; whether a provider offers trial credit is to be checked.
 The result decides whether this becomes a spec and which data source it uses.
 
