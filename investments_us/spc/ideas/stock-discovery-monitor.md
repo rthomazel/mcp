@@ -25,8 +25,8 @@ A monitor that scans the US equity universe every trading day and surfaces compa
 It looks for improving momentum, relative strength, unusual volume, 52-week highs and catalyst-driven moves, not a list of the day's top gainers.
 The output is a ranked discovery feed: the operator reviews unfamiliar names and decides which deserve research.
 
-LLM analysis of a company and its news may be layered on top for the names that rank well.
-The core ranking must work without it.
+The LLM analysis of a company and its news is done by the agent, not by the server: the server ranks and reports, the agent reads and digs into the names that look interesting.
+The server therefore holds no model credential and the core works without any LLM.
 
 ## How it differs from the existing server
 
@@ -64,6 +64,36 @@ Rank on a combination, not a single filter:
 - Volume well above the stock's own recent norm.
 - Proximity to or a break of the 52-week high.
 - Catalyst-driven movement: a large move on abnormal volume, as opposed to drift.
+
+## Agent tools
+
+The server exposes MCP tools, like the portfolio servers, for the agent to browse and act on the feed.
+Names and shapes are to be designed; the kinds of thing the agent needs:
+
+- Read the ranked feed for a date and market, with the signals that put each name there.
+- Look at one candidate in detail: recent price and volume history, the indicators, and when and how it ranked before.
+- Record the operator's decision on a name: dismissed, watching, research, bought.
+- List past decisions and what is being watched.
+- Read the daily report, below.
+- Report the status of the data: the last ingested day, failed runs and gaps, as the portfolio servers do.
+
+## Daily report
+
+After each ingestion and ranking run the server writes a report for the day: the ranked feed in a form the agent can read in one call, with what changed since yesterday, such as new entrants, names that dropped out and names still on the list.
+The agent reads it to answer what is interesting today and to decide which names to research.
+Reports are kept, so a past day can be read again.
+Whether the report is structured data, text or both is to be decided.
+
+## Telegram notifications
+
+A scheduled digest of what is moving in the market, sent to the operator over Telegram.
+It reuses what the portfolio servers already have: the event outbox, scheduled monitors and the Telegram channel with categories, through the shared packages, with a market category of its own so it can be routed apart from the portfolio and system chats.
+A monitor reads the day's ranking after the run and records one event, which becomes the message.
+
+- The schedule and what qualifies, such as the top few names or only those above a score, live in a versioned configuration file like the monitors configuration, changeable without a restart.
+- The data is end of day, so the digest says what moved at the last close and is not real time.
+  Something is popping now would need intraday data, which is a separate idea.
+- Brazil, when it arrives, can be its own section or its own message.
 
 ## Brazil component
 
@@ -111,13 +141,15 @@ The held set to exclude comes from the Brazil portfolio server for this half.
 - Whether the discovery history keeps a link to a position once a discovered name is bought, or stops at the decision.
 - Which provider for the bulk files, after checking coverage, history depth, delisted names, adjusted prices and cost.
 - Which signals ship first, and whether the ranking is a weighted score or a set of named screens.
-- Whether the feed is pulled by the agent on request, pushed as a daily Telegram digest through the notification outbox, or both.
+- Whether the report is structured data, text or both, and how much of it the Telegram digest repeats.
 - How decisions are recorded: dismissed, watching, promoted to research, bought.
 - Whether to store computed indicators or compute them on request; at this scale, storing the latest day's indicators for the universe is likely worth it.
-- Which LLM analysis to attach to a shortlisted name, and when.
+- Whether the agent's analysis of a name is saved back to the server, for example as a note on the candidate, so it is not redone.
 
 ## Related
 
 - 2026-11-15-technical-indicators
+- 2026-11-21-notifications
+- 2026-11-22-monitors-configuration
 - 2026-11-13-financial-automation-hub
 - 2026-12-01-brazil-prices
